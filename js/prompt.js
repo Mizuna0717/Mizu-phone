@@ -19,39 +19,208 @@ function _ctxPickStr() {
   return '';
 }
 
-// —— ① 世界书块 —— ch 可为 null（无角色语境时只注入全局世界书）
-function buildWorldbookBlock(ch, wbs) {
+// ==========================================================
+//  世界書注入引擎（關鍵詞觸發 + 注入位置/深度）
+// ==========================================================
+var WB_POSITIONS = ['inline', 'top', 'bottom', 'history'];
+
+// —— 條目正規化：舊 keyword 字串 → keywords 陣列；補 trigger/position/depth ——
+function normalizeWorldbookEntry(e) {
+  if (!e || typeof e !== 'object') return null;
+  var kwList = [];
+  if (Array.isArray(e.keywords) && e.keywords.length) {
+    for (var i = 0; i < e.keywords.length; i++) {
+      var k = (e.keywords[i] == null) ? '' : String(e.keywords[i]).trim();
+      if (k) kwList.push(k);
+    }
+  } else {
+    var single = _ctxPickStr(e.keyword, e.key, e.name);
+    if (single) kwList = [single];
+  }
+  return {
+    raw: e,
+    keywords: kwList,
+    trigger: (e.trigger === 'keyword') ? 'keyword' : 'always',
+    position: (WB_POSITIONS.indexOf(e.position) >= 0) ? e.position : null,
+    depth: (typeof e.depth === 'number' && isFinite(e.depth)) ? e.depth : null
+  };
+}
+
+// —— 世界書正規化：補 trigger/keywords/injectPosition/depth/triggerScope（預設 always + inline，向後相容）——
+function normalizeWorldbook(wb) {
+  if (!wb || typeof wb !== 'object') return null;
+  var kwList = [];
+  if (Array.isArray(wb.keywords) && wb.keywords.length) {
+    for (var i = 0; i < wb.keywords.length; i++) {
+      var k = (wb.keywords[i] == null) ? '' : String(wb.keywords[i]).trim();
+      if (k) kwList.push(k);
+    }
+  } else if (wb.keyword) {
+    var single = String(wb.keyword).trim();
+    if (single) kwList = [single];
+  }
+  return {
+    raw: wb,
+    id: wb.id,
+    isGlobal: !!wb.isGlobal,
+    trigger: (wb.trigger === 'keyword') ? 'keyword' : 'always',
+    keywords: kwList,
+    injectPosition: (WB_POSITIONS.indexOf(wb.injectPosition) >= 0) ? wb.injectPosition : 'inline',
+    depth: (typeof wb.depth === 'number' && isFinite(wb.depth)) ? wb.depth : 0,
+    triggerScope: (wb.triggerScope === 'lastUser') ? 'lastUser' : 'context'
+  };
+}
+
+// —— 關鍵詞命中：空關鍵詞＝always；substring、不分大小寫、無 regex ——
+function wbKeywordHit(keywords, contextText, lastUserText, scope) {
+  if (!keywords || !keywords.length) return true;
+  var hay = (scope === 'lastUser') ? (lastUserText || '') : (contextText || '');
+  if (!hay) return false;
+  var low = String(hay).toLowerCase();
+  for (var i = 0; i < keywords.length; i++) {
+    var k = String(keywords[i] || '').toLowerCase();
+    if (k && low.indexOf(k) >= 0) return true;
+  }
+  return false;
+}
+
+function _wbPush(buckets, pos, line, depth) {
+  if (!line) return;
+  if (pos === 'top')    { buckets.top.push(line);    return; }
+  if (pos === 'bottom') { buckets.bottom.push(line); return; }
+  if (pos === 'history') {
+    buckets.history.push({
+      content: line,
+      depth: (typeof depth === 'number' && isFinite(depth)) ? depth : 0
+    });
+    return;
+  }
+  buckets.inline.push(line);
+}
+
+// —— 世界書注入解析器 ——
+// ch 可為 null；opts = { legacy, contextText, lastUserText }
+//   legacy:true → 舊行為：全量、inline（供尚未升級的呼叫者，輸出與升級前逐字一致）
+// 回傳 { inline:[], top:[], bottom:[], history:[{content,depth}] }
+function resolveWorldbookInjection(ch, wbs, opts) {
+  opts = opts || {};
+  var legacy = !!opts.legacy;
+  var ctxText = legacy ? '' : (opts.contextText || '');
+  var lastUserText = legacy ? '' : (opts.lastUserText || '');
+
   wbs = (wbs && Array.isArray(wbs)) ? wbs : (state.worldbooks || []);
-  if (!wbs.length) return '';
+  var buckets = { inline: [], top: [], bottom: [], history: [] };
+  if (!wbs.length) return buckets;
 
   var charWbIds = (ch && ch.worldbookIds) ? ch.worldbookIds : [];
   var books = wbs.filter(function(wb) {
-    if (!wb) return false;
-    return wb.isGlobal || (charWbIds.indexOf(wb.id) >= 0);
+    return wb && (wb.isGlobal || charWbIds.indexOf(wb.id) >= 0);
   });
-  if (!books.length) return '';
 
-  var lines = ['[World Setting]'];
-  books.forEach(function(wb) {
+  books.forEach(function(rawWb) {
+    var wb = normalizeWorldbook(rawWb);
+    if (!wb) return;
+
+    // ★ 書層級關鍵詞閘門：整本書設為 keyword 且未命中 → 整本跳過
+    var bookIsKeyword = !legacy && wb.trigger === 'keyword';
+    if (bookIsKeyword && !wbKeywordHit(wb.keywords, ctxText, lastUserText, wb.triggerScope)) return;
+
     var tag = wb.isGlobal ? '[Global]' : '[Character]';
-    var name = _ctxPickStr(wb.name) || 'Unnamed Worldbook';
-    var seg = '· ' + tag + ' ' + name;
-    var body = _ctxPickStr(wb.content, wb.setting, wb.rules,
-                           wb.world_setting, wb.world_rules,
-                           wb.desc, wb.description);
-    if (body) seg += '：' + body;
-    lines.push(seg);
+    var name = _ctxPickStr(rawWb.name) || 'Unnamed Worldbook';
+    var body = _ctxPickStr(rawWb.content, rawWb.setting, rawWb.rules,
+                           rawWb.world_setting, rawWb.world_rules,
+                           rawWb.desc, rawWb.description);
+    var headerLine = '· ' + tag + ' ' + name + (body ? '：' + body : '');
+    var bookPos = legacy ? 'inline' : wb.injectPosition;
+    _wbPush(buckets, bookPos, headerLine, wb.depth);
 
-    if (wb.entries && wb.entries.length) {
-      wb.entries.forEach(function(e) {
-        if (!e) return;
-        var kw = _ctxPickStr(e.keyword, e.key, e.name);
-        var ct = _ctxPickStr(e.content, e.value, e.text);
-        if (kw || ct) lines.push('  - ' + (kw || '') + (ct ? ': ' + ct : ''));
-      });
-    }
+    var entries = rawWb.entries;
+    if (!entries || !entries.length) return;
+    entries.forEach(function(rawE) {
+      var e = normalizeWorldbookEntry(rawE);
+      if (!e) return;
+      // 書層級已命中 keyword → 整本注入（含常駐條目），略過條目自身的 keyword 過濾
+      if (!legacy && !bookIsKeyword && e.trigger === 'keyword' &&
+          !wbKeywordHit(e.keywords, ctxText, lastUserText, wb.triggerScope)) return;
+
+      var kw = _ctxPickStr(rawE.keyword, rawE.key, rawE.name) ||
+               (e.keywords.length ? e.keywords[0] : '');
+      var ct = _ctxPickStr(rawE.content, rawE.value, rawE.text);
+      if (!kw && !ct) return;
+
+      var entryLine = '  - ' + (kw || '') + (ct ? ': ' + ct : '');
+      var pos = legacy ? 'inline' : (e.position || bookPos);
+      var depth = legacy ? 0 : ((e.depth !== null) ? e.depth : wb.depth);
+      _wbPush(buckets, pos, entryLine, depth);
+    });
   });
-  return lines.join('\n');
+
+  return buckets;
+}
+
+// —— 把 history 單位彙整成依 depth 分組的 system 訊息（depth 大者先回傳）——
+function buildWorldbookHistoryMessages(historyUnits) {
+  if (!historyUnits || !historyUnits.length) return [];
+  var byDepth = {};
+  historyUnits.forEach(function(u) {
+    var d = (u.depth > 0) ? Math.floor(u.depth) : 0;
+    if (!byDepth[d]) byDepth[d] = [];
+    byDepth[d].push(u.content);
+  });
+  var depths = Object.keys(byDepth).map(Number).sort(function(a, b) { return b - a; });
+  return depths.map(function(d) {
+    return { role: 'system', content: '[World Setting]\n' + byDepth[d].join('\n'), depth: d };
+  });
+}
+
+// —— 把 history 單位插入 chatMsgs（就地修改）——
+function applyWorldbookHistory(chatMsgs, historyUnits) {
+  if (!chatMsgs || !historyUnits || !historyUnits.length) return chatMsgs;
+  var grouped = buildWorldbookHistoryMessages(historyUnits);
+  var L = chatMsgs.length;
+  var inserts = grouped.map(function(g) {
+    // depth=N → 插入後還剩 N 條；N<=0 或 N>=len → 最前端（index 0）
+    var idx = (g.depth > 0 && g.depth < L) ? (L - g.depth) : 0;
+    return { idx: idx, content: g.content };
+  });
+  inserts.sort(function(a, b) { return b.idx - a.idx; });
+  inserts.forEach(function(it) {
+    chatMsgs.splice(it.idx, 0, { role: 'system', content: it.content });
+  });
+  return chatMsgs;
+}
+
+// —— 從「已轉換的訊息陣列」算世界書注入（次要路徑共用）——
+// ch 可為 { worldbookIds:[...] } 的偽角色（群聊可傳聯集後的 id）
+function buildWorldbookInjectionFromMessages(ch, wbs, chatMsgs) {
+  var ctxText = '', lastUserText = '';
+  if (chatMsgs && chatMsgs.length) {
+    for (var i = 0; i < chatMsgs.length; i++) {
+      var c = chatMsgs[i] && chatMsgs[i].content;
+      if (c) ctxText += (ctxText ? '\n' : '') + c;
+    }
+    for (var j = chatMsgs.length - 1; j >= 0; j--) {
+      if (chatMsgs[j] && chatMsgs[j].role === 'user') {
+        lastUserText = chatMsgs[j].content || '';
+        break;
+      }
+    }
+  }
+  return resolveWorldbookInjection(ch, wbs, { contextText: ctxText, lastUserText: lastUserText });
+}
+
+// —— 把 top/bottom 桶轉成可接在 system prompt 前/後的區塊字串 ——
+function worldbookBucketText(lines) {
+  if (!lines || !lines.length) return '';
+  return '[World Setting]\n' + lines.join('\n');
+}
+
+// —— ① 世界書塊（舊路徑）：保持升級前行為，全量、inline ——
+// ch 可為 null（無角色語境時只注入全局世界書）
+function buildWorldbookBlock(ch, wbs) {
+  var b = resolveWorldbookInjection(ch, wbs, { legacy: true });
+  if (!b.inline.length) return '';
+  return '[World Setting]\n' + b.inline.join('\n');
 }
 
 // —— ② 角色人设块 ——
@@ -132,7 +301,8 @@ function buildUnifiedContext(opts) {
     if (ub) parts.push(ub);
   }
   if (opts.includeWorldbook !== false) {
-    var wb = buildWorldbookBlock(ch, wbs);
+    // wbBlock 由外部預先算好時直接用（支援位置/深度分桶）；未提供則走舊路徑全量注入
+    var wb = (opts.wbBlock != null) ? opts.wbBlock : buildWorldbookBlock(ch, wbs);
     if (wb) parts.push(wb);
   }
   if (opts.extraContext) {
@@ -147,6 +317,15 @@ window.buildWorldbookBlock        = buildWorldbookBlock;
 window.buildCharacterPersonaBlock = buildCharacterPersonaBlock;
 window.buildUserPersonaBlock      = buildUserPersonaBlock;
 window.buildUnifiedContext        = buildUnifiedContext;
+// —— 世界書注入引擎（關鍵詞觸發 / 位置 / 深度）——
+window.normalizeWorldbookEntry      = normalizeWorldbookEntry;
+window.normalizeWorldbook           = normalizeWorldbook;
+window.wbKeywordHit                 = wbKeywordHit;
+window.resolveWorldbookInjection    = resolveWorldbookInjection;
+window.buildWorldbookHistoryMessages = buildWorldbookHistoryMessages;
+window.applyWorldbookHistory        = applyWorldbookHistory;
+window.buildWorldbookInjectionFromMessages = buildWorldbookInjectionFromMessages;
+window.worldbookBucketText          = worldbookBucketText;
 
 
 
@@ -188,10 +367,6 @@ window.getCurrentChatMode = getCurrentChatMode;
 window.getActiveSystemPrompt = getActiveSystemPrompt;
 
 
-function getActiveWorldBooks(ch, wbs) {
-  return wbs.filter(wb => wb.isGlobal || (ch.worldbookIds || []).includes(wb.id));
-}
-
 function getMaskForChar(cid) {
   return state.masks.find(m => (m.charIds || []).includes(cid)) || null;
 }
@@ -223,20 +398,33 @@ function getPendingTransfers(charId) {
   return msgs.filter(m => m.role === 'user' && m.type === 'transfer' && !m.transferStatus);
 }
 
-function buildSystemPrompt(ch, wbs, stickers) {
+function buildSystemPrompt(ch, wbs, stickers, opts) {
   // 每次构建 prompt 前清理过期 FTM
   if (typeof cleanupExpiredMemories === 'function') cleanupExpiredMemories();
 
+  opts = opts || {};
+  var wbInj = opts.wbInjection || null;
+  var wbTop = (wbInj ? wbInj.top.join('\n') : (opts.wbTop || ''));
+  var wbBottom = (wbInj ? wbInj.bottom.join('\n') : (opts.wbBottom || ''));
+  var wbInline = (wbInj ? wbInj.inline.join('\n') : (opts.wbInline || ''));
+  var hasSplit = !!wbInj || opts.wbTop != null || opts.wbBottom != null || opts.wbInline != null;
+
   let p = '';
+
+  // 位置=top：放在整個 system prompt 最頂端
+  if (wbTop) p += '[World Setting]\n' + wbTop + '\n\n';
 
   const activePrompt = getActiveSystemPrompt();
   if (activePrompt) p += activePrompt + '\n\n';
 
   // ★★★ 统一注入三要素：角色人设 + 用户/面具人设 + 世界书 ★★★
-  p += buildUnifiedContext({ character: ch, worldbooks: wbs });
+  var _ucOpts = { character: ch, worldbooks: wbs };
+  if (hasSplit) {
+    _ucOpts.wbBlock = wbInline ? ('[World Setting]\n' + wbInline) : '';
+  }
+  p += buildUnifiedContext(_ucOpts);
 
   p += '\n\n' + buildStickerHint(stickers) + buildMultiMediaHint();
-
   const charCfg = getCharConfig(ch.id);
 
     const langMap = {
@@ -245,7 +433,20 @@ function buildSystemPrompt(ch, wbs, stickers) {
   };
   const chatLang = charCfg.chatLang || 'zh-CN';
   const langName = langMap[chatLang] || '简体中文';
-  p += `\n\n[Reply Language]\n请使用${langName}进行所有回复。你的【回复】内容必须使用${langName}书写。`;
+  p += `\n\n[Reply Language]\n请使用${langName}进行【回复】内容的书写。`;
+
+  // ★ 内部字段强制简体中文（心声/动作/想要/thinking）
+  if (chatLang !== 'zh-CN') {
+    p += `\n\n[Internal Language - 内部内容语言]
+以下字段必须**全部使用简体中文**书写，无论【回复】使用什么语言：
+- 【心声】
+- 【动作】
+- 【想要】
+- <thinking> 内的思考过程
+- 【翻译】
+
+只有【回复】字段使用${langName}，其他所有内部字段一律简体中文。`;
+  }
 
   const _tpActive = (typeof isTopPriorityActive === 'function') && isTopPriorityActive(ch.id);
 
@@ -389,6 +590,13 @@ ${stickerNames.map(n => `• ${n}`).join('\n')}
     p += '\\n\\n[对话规则]\\n1. 请自然地结合你脑海中的记忆来回应，不要机械地复述记忆。\\n2. 如果记忆中的事件与当前对话无关，不要强行提起，以免显得生硬。\\n3. 你的语气要带有回忆的温度，就像是一个真的在努力记住对方的人。\\n4. 保持你原本的角色设定，不要跳出角色。';
   }
 
+  // ★ Phase 2：memory.log（情緒感知記錄）注入
+  var _moodCtx = (typeof buildMoodContext === 'function') ? buildMoodContext(ch.id) : '';
+  if (_moodCtx) p += '\n\n' + _moodCtx;
+
+  // 位置=bottom：放在整個 system prompt 最尾端
+  if (wbBottom) p += '\n\n[World Setting]\n' + wbBottom;
+
   return p;
 }
 
@@ -399,8 +607,41 @@ function buildCoTBlock(charCfg) {
   if (!charCfg || !charCfg.enableCoT) return '';
 
   var custom = (charCfg.cotPrompt || '').trim();
+
+  // 强制示例 + 约束（放在最末尾，覆盖前面所有弱表述）
+  var forcedRule = `
+
+════════════════════════════════════════
+【强制格式 — 必须严格遵守，违反即为错误输出】
+════════════════════════════════════════
+
+你必须用 <thinking>...</thinking> 标签包裹你的思考过程，然后输出正式结构。
+思考过程必须使用简体中文。
+
+▼ 正确示例（完全按这个结构输出）
+
+<thinking>
+用户问"你吃了吗"，可能是关心我，也可能是想找话题聊天。
+现在是晚上八点，我也应该反问一下他吃了没有。
+先自然回答，再问回去。
+</thinking>
+【回复】刚吃完 你呢
+【动作】放下手里的杯子 看向手机
+【心声】这个时间问这个 是不是还没吃
+【想要】想让他记得按时吃饭
+
+▼ 错误示例（严禁这样）
+
+❌ 直接输出【回复】xxx 而没有 <thinking> 段
+❌ 用 <thought> / <reasoning> / [thinking] / 【思考】 代替 <thinking>
+❌ <thinking> 里用英文、日语、韩语等非简体中文
+❌ 思考内容混入【回复】或【心声】里
+❌ 只输出 <thinking> 就结束，没有正式回复
+
+════════════════════════════════════════`;
+
   if (custom) {
-    return '\n\n' + custom;
+    return '\n\n' + custom + forcedRule;
   }
 
   return `\n\n【思维链要求】
@@ -410,7 +651,7 @@ function buildCoTBlock(charCfg) {
 - 有哪些可能的回应方向？为什么选这个？
 - 这个回应是否符合你的性格设定？
 
-推理完成后，在 <thinking> 标签之后输出正式回复（【回复】/【动作】/【心声】等），不要重复 thinking 里的内容。`;
+推理完成后，在 <thinking> 标签之后输出正式回复（【回复】/【动作】/【心声】等），不要重复 thinking 里的内容。` + forcedRule;
 }
 window.buildCoTBlock = buildCoTBlock;
 
@@ -494,102 +735,6 @@ function buildAutoMessageContextBlock(charId, charCfg) {
 }
 
 window.buildAutoMessageContextBlock = buildAutoMessageContextBlock;
-
-// ========== Group Chat System Prompt ==========
-function buildGroupSystemPrompt(targetChar, grp, wbs, stickers) {
-  let p = '';
-
-  const activePrompt = getActiveSystemPrompt();
-  if (activePrompt) p += activePrompt + '\n\n';
-
-  // ★★★ 统一注入：主角色人设 + 用户/面具人设 + 世界书 ★★★
-  p += buildUnifiedContext({ character: targetChar, worldbooks: wbs });
-
-  p += `\n\n[Group Chat Context]`;
-  p += `\nThis is a group chat named "${grp.name}".`;
-  p += `\nYou are playing the role of **${targetChar.name}**. You MUST respond ONLY as ${targetChar.name}. Do NOT speak for other characters.`;
-
-  if (grp.userNickname) {
-    p += `\nThe user goes by the nickname "${grp.userNickname}" in this group.`;
-  }
-
-  p += `\n\nGroup members and their personas:`;
-  (grp.members || []).forEach(mid => {
-    const mc = state.characters.find(c => c.id === mid);
-    if (!mc) return;
-    p += `\n\n--- ${mc.name}${mc.id === targetChar.id ? ' (YOU)' : ''} ---`;
-    if (mc.id === targetChar.id) {
-      p += `\n(See your full persona above)`;
-    } else if (mc.systemPrompt) {
-      const brief = mc.systemPrompt.length > 500 ? mc.systemPrompt.slice(0, 500) + '...' : mc.systemPrompt;
-      p += `\n${brief}`;
-    }
-  });
-
-  p += '\n\n' + buildStickerHint(stickers) + buildMultiMediaHint();
-
-  const charCfg = getCharConfig(targetChar.id);
-    const langMap = {
-    'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'ko': '한국어', 'ja': '日本語', 'en': 'English',
-    'yue': '粤语', 'es': 'español', 'fr': 'français'
-  };
-  const chatLang = charCfg.chatLang || 'zh-CN';
-  const langName = langMap[chatLang] || '简体中文';
-  p += `\n\n[Reply Language]\n请使用${langName}进行所有回复。你的【回复】内容必须使用${langName}书写。`;
-
-  p += `\n\n[CRITICAL - Response Format]
-You MUST structure EVERY reply using EXACTLY this format with Chinese brackets:
-
-【回复】
-(Your spoken dialogue as ${targetChar.name}, visible reactions, and narrative content. This is what appears in the group chat. MUST be written in ${langName}. You may include [表情:name], [语音:content], [图片:description] tags here when appropriate.)
-
-【动作】
-(Your current physical actions, body language, facial expressions at this moment. Write in third person.)
-
-【心声】
-(Your TRUE inner thoughts and feelings that you would NEVER say out loud. Be honest and authentic.)
-
-【想要】
-(What you currently want to do most, in one short sentence.)
-
-All sections above are MANDATORY. Never omit any section.
-You are ONLY ${targetChar.name}. Do NOT generate responses for other characters. Do NOT use ---SPLIT---.`;
-  // ★ CoT 思维链
-  p += buildCoTBlock(charCfg);
-
-  if (charCfg.timeAwareness) {
-    const now = new Date();
-    const timeStr = now.toLocaleString('zh-CN', {
-      year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-      weekday: 'long', hour12: false
-    });
-    p += `\n\n[Current Time]\n当前时间：${timeStr}`;
-  }
-
-  if (charCfg.useStickers) {
-    const stickerList = (state.stickers && Array.isArray(state.stickers)) ? state.stickers : [];
-    if (stickerList.length > 0) {
-      const stickerNames = stickerList.map(s => s.name || s.title || s.id || '').filter(n => n).slice(0, 50);
-      if (stickerNames.length > 0) {
-        p += `\n\n[Sticker Usage]
-可用表情包：${stickerNames.join(' / ')}
-使用格式：[表情:名称]，只在自然合适时使用。`;
-      }
-    }
-  }
-
-  // ★★★ 统一记忆注入：使用 buildMemoryContext ★★★
-  var _grpMemCtx = (typeof buildMemoryContext === 'function') ? buildMemoryContext(targetChar.id) : '';
-  if (_grpMemCtx) {
-    var _grpUserName = (state.userProfile && state.userProfile.name) ? state.userProfile.name : 'User';
-    p += '\\n\\n[系统设定]\\n你是' + targetChar.name + '，你正在和' + _grpUserName + '聊天。';
-    p += '\\n\\n[以下是你脑海中关于' + _grpUserName + '的记忆]\\n' + _grpMemCtx;
-    p += '\\n\\n[对话规则]\\n1. 请自然地结合你脑海中的记忆来回应，不要机械地复述记忆。\\n2. 如果记忆中的事件与当前对话无关，不要强行提起，以免显得生硬。\\n3. 你的语气要带有回忆的温度，就像是一个真的在努力记住对方的人。\\n4. 保持你原本的角色设定，不要跳出角色。';
-  }
-
-  return p;
-}
 
 function parseReplySegments(raw, stickerLib) {
   const parts = [];

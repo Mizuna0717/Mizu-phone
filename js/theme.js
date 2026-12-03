@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 //  Theme Editor — Navigation
 // ============================================================
 
@@ -29,17 +29,17 @@ function showThemeSuccessDialog(title, subtitle, onClose) {
           '</svg>' +
         '</div>' +
         '<div style="font-size:17px;font-weight:700;color:#1d1d1f;letter-spacing:-.3px;margin-bottom:6px;">' +
-          (title || '已应用') +
+          (title || T('themeApplied')) +
         '</div>' +
         '<div style="font-size:13px;color:#8e8e93;line-height:1.5;margin-bottom:24px;">' +
-          (subtitle || '设置已保存') +
+          (subtitle || T('themeSaved')) +
         '</div>' +
       '</div>' +
       '<div style="padding:0 20px 20px;">' +
         '<button id="themeSuccessOk" style="width:100%;padding:13px;border:none;' +
           'background:#1d1d1f;color:#fff;border-radius:12px;font-size:15px;font-weight:600;' +
           'cursor:pointer;font-family:inherit;transition:transform .1s,opacity .1s;">' +
-          '完成' +
+          T('themeDone') +
         '</button>' +
       '</div>' +
     '</div>';
@@ -74,9 +74,6 @@ window.showThemeSuccessDialog = showThemeSuccessDialog;
 
 // ═══════════════════════════════════════════
 //  移动端 click 修复：全局代理
-// ═══════════════════════════════════════════
-// ═══════════════════════════════════════════
-//  移动端 click 修复：全局代理
 //  - 处理 <button onclick="...">
 //  - 处理 <label> 内嵌 file input
 // ═══════════════════════════════════════════
@@ -86,6 +83,14 @@ window.showThemeSuccessDialog = showThemeSuccessDialog;
   document.addEventListener('touchend', function(e) {
     var btn = e.target.closest('.te-btn, .te-upload-btn, .te-general-apply-btn');
     if (!btn) return;
+
+    // ★ 元素本身已有 ontouchend（例如 Apply）→ 已自行處理並 preventDefault，
+    //   代理層不可再執行 onclick，否則同一次觸控會套用兩次。
+    if (btn.hasAttribute('ontouchend')) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
 
     // ★ 防抖
     var now = Date.now();
@@ -143,7 +148,7 @@ function applyAllGeneralSettingsSafe() {
     }
   } catch (e) {
     console.error('[ApplyAll] ❌ 报错:', e);
-    alert('应用失败: ' + e.message);
+    alert(Tf('themeApplyFailed', { error: e.message }));
   }
 }
 window.applyAllGeneralSettingsSafe = applyAllGeneralSettingsSafe;
@@ -153,19 +158,28 @@ window.applyAllGeneralSettingsSafe = applyAllGeneralSettingsSafe;
 // ============================================================
 const CALL_CSS_FILES = ['css/call.css', 'css/chat-extras.css'];
 
-function extractCallCSS(src, fileLabel) {
+// 抽取符合 matcher 的規則；@media/@supports 會保留外層並抽取內層符合的規則。
+function _extractCssRules(src, matcher, fileLabel) {
 	var blocks = [];
-	var re = /([^{}]+)\{([^{}]*)\}/g;
-	var m;
-	while ((m = re.exec(src)) !== null) {
-		var sel = m[1].trim();
-		if (!sel || sel.charAt(0) === '@') continue;
-		if (/call/i.test(sel)) {
-			blocks.push(sel + ' {\n' + m[2].trim() + '\n}');
+	_parseCssBlocks(src).forEach(function(b) {
+		if (!b.prelude) return;
+		if (b.prelude.charAt(0) === '@') {
+			if (!_isNestedAtRule(b.prelude)) return;
+			var inner = [];
+			_parseCssBlocks(b.body).forEach(function(c) {
+				if (!c.prelude || c.prelude.charAt(0) === '@') return;
+				if (matcher(c.prelude)) inner.push(c.prelude + ' {\n' + c.body.trim() + '\n}');
+			});
+			if (inner.length) blocks.push(b.lead + b.prelude + ' {\n' + inner.join('\n\n') + '\n}');
+			return;
 		}
-	}
-	if (!blocks.length) return '';
-	return '/* === From ' + fileLabel + ' === */\n' + blocks.join('\n\n');
+		if (matcher(b.prelude)) blocks.push(b.lead + b.prelude + ' {\n' + b.body.trim() + '\n}');
+	});
+	return blocks.length ? '/* === From ' + fileLabel + ' === */\n' + blocks.join('\n\n') : '';
+}
+
+function extractCallCSS(src, fileLabel) {
+	return _extractCssRules(src, function(sel) { return /call/i.test(sel); }, fileLabel);
 }
 
 function loadCallSourceCSS() {
@@ -344,8 +358,6 @@ function openThemeEditor(type) {
     initMeetingArchiveEditor();
 } else if (type === 'call') {
     initCallInterfaceEditor();
-} else {
-    loadThemeCSS(type);
 }
 	}
 }
@@ -363,13 +375,8 @@ function closeThemeEditor() {
 //  Font Size Module
 // ============================================================
 
-const FONT_SIZE_MAP = {
-	small:  '13px',
-	medium: '15px',
-	large:  '17px',
-	xlarge: '20px',
-};
-
+// ★ Font Size 控制項只影響 AO3 閱讀器正文（ao3.js 讀 state.theme.general.fontSize）；
+//   全站樣式皆為 px，寫入根字級或 --global-font-size 不會生效，故不再寫入。
 function initFontSizeEditor() {
 	const saved = (window.state && window.state.theme && window.state.theme.fontSize)
 		|| localStorage.getItem('theme-font-size') || 'medium';
@@ -377,20 +384,7 @@ function initFontSizeEditor() {
 	if (sel) sel.value = saved;
 }
 
-
-
-
-
-
-
-
-
-
-
 function applyFontSize(value) {
-	const size = FONT_SIZE_MAP[value] || '15px';
-	document.documentElement.style.setProperty('--global-font-size', size);
-	document.documentElement.style.fontSize = size;
 	localStorage.setItem('theme-font-size', value);
 	if (window.state) {
 		if (!window.state.theme) window.state.theme = {};
@@ -602,11 +596,7 @@ function renderAfterPreview(params) {
 		document.head.appendChild(scopedStyle);
 	}
 	const custom = params.customCSS || '';
-	const scoped = custom.replace(/(^|\})\s*([^{@\s][^{]*)\{/g, function(match, brace, sel) {
-		var prefixed = sel.split(',').map(function(s) { return '#bubble-preview-after ' + s.trim(); }).join(', ');
-		return brace + ' ' + prefixed + ' {';
-	});
-	scopedStyle.textContent = scoped;
+	scopedStyle.textContent = scopeCSS(custom, '#bubble-preview-after');
 }
 
 // ============================================================
@@ -659,23 +649,6 @@ function _onCSSChange() {
 //  Bubble Editor — Apply
 // ============================================================
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function applyBubbleParams() {
 	var params = readParamControls();
 	saveBubbleState(params);
@@ -716,13 +689,24 @@ function copyBubbleSourceCSS() {
 
 		function extract(src) {
 			var blocks = [];
-			var re = /([^{}]+)\{([^{}]*)\}/g;
-			var m;
-			while ((m = re.exec(src)) !== null) {
-				var sel = m[1].trim();
-				var relevant = bubbleSelectors.some(function(s) { return sel.indexOf(s) !== -1; });
-				if (relevant) blocks.push(sel + ' {\n' + m[2].trim() + '\n}');
-			}
+			_parseCssBlocks(src).forEach(function(b) {
+				if (!b.prelude) return;
+				if (b.prelude.charAt(0) === '@') {
+					if (!_isNestedAtRule(b.prelude)) return;
+					var inner = [];
+					_parseCssBlocks(b.body).forEach(function(c) {
+						if (!c.prelude || c.prelude.charAt(0) === '@') return;
+						if (bubbleSelectors.some(function(s) { return c.prelude.indexOf(s) !== -1; })) {
+							inner.push(c.prelude + ' {\n' + c.body.trim() + '\n}');
+						}
+					});
+					if (inner.length) blocks.push(b.prelude + ' {\n' + inner.join('\n\n') + '\n}');
+					return;
+				}
+				if (bubbleSelectors.some(function(s) { return b.prelude.indexOf(s) !== -1; })) {
+					blocks.push(b.prelude + ' {\n' + b.body.trim() + '\n}');
+				}
+			});
 			return blocks.join('\n\n');
 		}
 
@@ -887,33 +871,72 @@ function renderChatInterfaceAfter(css) {
 	styleEl.textContent = scopeCSS(css || '', '#ci-mock-after');
 }
 
+// ── CSS block parser（支撐 scopeCSS 與 extract* 的 @media 處理）──
+function _stripPreludeComments(raw) {
+	var lead = '';
+	var m = raw.match(/^(?:\s|\/\*[\s\S]*?\*\/)+/);
+	if (m) lead = m[0];
+	return { lead: lead, prelude: raw.slice(lead.length).trim() };
+}
+
+function _parseCssBlocks(css) {
+	var blocks = [];
+	var i = 0;
+	var n = css.length;
+	while (i < n) {
+		var brace = css.indexOf('{', i);
+		if (brace === -1) {
+			if (css.slice(i).trim()) blocks.push({ lead: css.slice(i), prelude: '', body: '' });
+			break;
+		}
+		var parsed = _stripPreludeComments(css.slice(i, brace));
+		var depth = 0;
+		var end = -1;
+		for (var k = brace; k < n; k++) {
+			var ch = css.charAt(k);
+			if (ch === '{') depth++;
+			else if (ch === '}') { depth--; if (depth === 0) { end = k; break; } }
+		}
+		if (end === -1) {
+			blocks.push({ lead: css.slice(i), prelude: '', body: '' });
+			break;
+		}
+		blocks.push({ lead: parsed.lead, prelude: parsed.prelude, body: css.slice(brace + 1, end) });
+		i = end + 1;
+	}
+	return blocks;
+}
+
+function _isNestedAtRule(prelude) {
+	return /^@(media|supports|container|layer)\b/i.test(prelude);
+}
+
 // Prefix every selector in a CSS string with a scope selector.
-// Leaves @-rules (media/keyframes) blocks intact where possible.
+// Nested @media/@supports blocks are recursed into so their rules are scoped too.
 function scopeCSS(css, scope) {
 	if (!css) return '';
-	return css.replace(/(^|\})\s*([^{}@]+)\{/g, function(match, brace, selectors) {
-		var scoped = selectors.split(',').map(function(sel) {
+	var out = '';
+	_parseCssBlocks(css).forEach(function(b) {
+		if (!b.prelude) { out += b.lead; return; }
+		if (b.prelude.charAt(0) === '@') {
+			out += b.lead + b.prelude + ' {' +
+				(_isNestedAtRule(b.prelude) ? scopeCSS(b.body, scope) : b.body) + '}';
+			return;
+		}
+		var scoped = b.prelude.split(',').map(function(sel) {
 			sel = sel.trim();
-			if (!sel) return sel;
-			return scope + ' ' + sel;
+			return sel ? scope + ' ' + sel : sel;
 		}).join(', ');
-		return brace + ' ' + scoped + ' {';
+		out += b.lead + scoped + ' {' + b.body + '}';
 	});
+	return out;
 }
 
 // Extract chat-interface-relevant rule blocks from the source CSS files
 function extractChatInterfaceCSS(src, fileLabel) {
-	var blocks = [];
-	var re = /([^{}]+)\{([^{}]*)\}/g;
-	var m;
-	while ((m = re.exec(src)) !== null) {
-		var sel = m[1].trim();
-		if (!sel || sel.charAt(0) === '@') continue;
-		var relevant = CHAT_INTERFACE_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
-		if (relevant) blocks.push(sel + ' {\n' + m[2].trim() + '\n}');
-	}
-	if (!blocks.length) return '';
-	return '/* === From ' + fileLabel + ' === */\n' + blocks.join('\n\n');
+	return _extractCssRules(src, function(sel) {
+		return CHAT_INTERFACE_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
+	}, fileLabel);
 }
 
 function loadChatInterfaceSourceCSS() {
@@ -929,24 +952,6 @@ function loadChatInterfaceSourceCSS() {
 		return parts.join('\n\n');
 	});
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function applyChatInterfaceCSS() {
 	var textarea = document.getElementById('te-css-chat');
@@ -1014,16 +1019,9 @@ const HEART_PANEL_SELECTORS = [
 ];
 
 function extractHeartPanelCSS(src) {
-	var blocks = [];
-	var re = /([^{}]+)\{([^{}]*)\}/g;
-	var m;
-	while ((m = re.exec(src)) !== null) {
-		var sel = m[1].trim();
-		if (!sel || sel.charAt(0) === '@') continue;
-		var relevant = HEART_PANEL_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
-		if (relevant) blocks.push(sel + ' {\n' + m[2].trim() + '\n}');
-	}
-	return blocks.length ? '/* === From css/chat-extras.css === */\n' + blocks.join('\n\n') : '';
+	return _extractCssRules(src, function(sel) {
+		return HEART_PANEL_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
+	}, 'css/chat-extras.css');
 }
 
 function loadHeartPanelSourceCSS() {
@@ -1084,24 +1082,6 @@ function renderHeartPanelAfter(css) {
 	styleEl.textContent = scopeCSS(css || '', '#hp-mock-after');
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function applyHeartPanelCSS() {
 	var textarea = document.getElementById('te-css-heart');
 	if (!textarea) return;
@@ -1151,28 +1131,8 @@ function resetHeartPanelCSS() {
 }
 
 // ============================================================
-//  Generic CSS Management (other editors)
+//  Generic CSS Management（目前僅 Call Interface 使用）
 // ============================================================
-
-function loadThemeCSS(type) {
-	var textarea = document.getElementById('te-css-' + type);
-	if (!textarea) return;
-	var saved = localStorage.getItem('theme-css-' + type);
-	if (saved) textarea.value = saved;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function applyThemeCSS(type) {
 	var textarea = document.getElementById('te-css-' + type);
@@ -1180,7 +1140,7 @@ function applyThemeCSS(type) {
 	var css = textarea.value;
 	localStorage.setItem('theme-css-' + type, css);
 	// Mirror into state.theme for cloud sync
-	var themeKeyMap = { call: 'callScreen', topbar: 'chatTopBar', input: 'chatInput', cards: 'chatCards' };
+	var themeKeyMap = { call: 'callScreen' };
 	var stateKey = themeKeyMap[type] || type;
 	if (window.state) {
 		if (!window.state.theme) window.state.theme = {};
@@ -1197,39 +1157,19 @@ function applyThemeCSS(type) {
 	showThemeFeedback('Applied');
 }
 
-function copyThemeSource(type) {
-	var textarea = document.getElementById('te-css-' + type);
-	if (!textarea) return;
-	navigator.clipboard.writeText(textarea.value).then(function() {
-		showThemeFeedback('Copied');
-	}).catch(function(err) {
-		console.error('Copy failed:', err);
-	});
-}
-
-function resetThemeCSS(type) {
-	var textarea = document.getElementById('te-css-' + type);
-	if (!textarea) return;
-	localStorage.removeItem('theme-css-' + type);
-	textarea.value = '';
-	var styleEl = document.getElementById('custom-theme-' + type);
-	if (styleEl) styleEl.remove();
-	showThemeFeedback('Reset');
-}
-
 // ============================================================
 //  Feedback
 // ============================================================
 
 // ─── 页面 → 标签 ───
 var _THEME_APPLY_LABELS = {
-  'screen-theme-fontsize': '通用设置',
-  'screen-theme-bubble':   '气泡样式',
-  'screen-theme-chat':     '聊天界面',
-  'screen-theme-meeting':  'Meeting 样式',
-  'screen-theme-heart':    '心声面板',
-  'screen-theme-archive':  '存档卡片',
-  'screen-theme-call':     '通话界面'
+  'screen-theme-fontsize': 'themeLabelFontsize',
+  'screen-theme-bubble':   'themeLabelBubble',
+  'screen-theme-chat':     'themeLabelChat',
+  'screen-theme-meeting':  'themeLabelMeeting',
+  'screen-theme-heart':    'themeLabelHeart',
+  'screen-theme-archive':  'themeLabelArchive',
+  'screen-theme-call':     'themeLabelCall'
 };
 
 // ─── 验证 Apply 是否真的写入了东西 ───
@@ -1291,11 +1231,12 @@ function showThemeFeedback(message) {
 	var ok = _validateThemeApply(sid);
 
 	if (ok === true) {
-		var label = _THEME_APPLY_LABELS[sid] || '设置';
+		var label = T(_THEME_APPLY_LABELS[sid] || 'themeSettings');
 		console.log('[Theme] Apply 验证通过 |', label);
-		showThemeSuccessDialog('已应用', label + ' 已保存 · 可退出查看效果');
+		showThemeSuccessDialog(T('themeApplied'), Tf('themeSavedDetail', { label: label }));
 	} else if (ok === false) {
-		console.warn('[Theme] Apply 验证失败 | screen:', sid, '（style 或 state 没写入）');
+		console.warn('[Theme] Apply 验证失败 | screen:', sid, '（style 或 state 没写入）'); // i18n-ignore
+		try { if (typeof showToast === 'function') showToast(T('themeToast04dc67')); } catch (e) {}
 	} else {
 		console.log('[Theme] 当前页面不在 Apply 映射中，不弹窗');
 	}
@@ -1375,16 +1316,9 @@ function buildMeetingMockHTML() {
 }
 
 function extractMeetingStyleCSS(src) {
-	var blocks = [];
-	var re = /([^{}]+)\{([^{}]*)\}/g;
-	var m;
-	while ((m = re.exec(src)) !== null) {
-		var sel = m[1].trim();
-		if (!sel || sel.charAt(0) === '@') continue;
-		var relevant = MEETING_STYLE_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
-		if (relevant) blocks.push(sel + ' {\n' + m[2].trim() + '\n}');
-	}
-	return blocks.length ? '/* === From css/meeting.css === */\n' + blocks.join('\n\n') : '';
+	return _extractCssRules(src, function(sel) {
+		return MEETING_STYLE_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
+	}, 'css/meeting.css');
 }
 
 function loadMeetingStyleSourceCSS() {
@@ -1450,24 +1384,6 @@ function renderMeetingStyleAfter(css) {
 	}
 	styleEl.textContent = scopeCSS(css || '', '#ms-mock-after');
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function applyMeetingStyleCSS() {
 	var textarea = document.getElementById('te-css-meeting');
@@ -1648,16 +1564,9 @@ function buildArchiveMockHTML() {
 }
 
 function extractMeetingArchiveCSS(src) {
-	var blocks = [];
-	var re = /([^{}]+)\{([^{}]*)\}/g;
-	var m;
-	while ((m = re.exec(src)) !== null) {
-		var sel = m[1].trim();
-		if (!sel || sel.charAt(0) === '@') continue;
-		var relevant = MEETING_ARCHIVE_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
-		if (relevant) blocks.push(sel + ' {\n' + m[2].trim() + '\n}');
-	}
-	return blocks.length ? '/* === From css/meeting.css === */\n' + blocks.join('\n\n') : '';
+	return _extractCssRules(src, function(sel) {
+		return MEETING_ARCHIVE_SELECTORS.some(function(s) { return sel.indexOf(s) !== -1; });
+	}, 'css/meeting.css');
 }
 
 function loadMeetingArchiveSourceCSS() {
@@ -1724,24 +1633,6 @@ function renderMeetingArchiveAfter(css) {
 	styleEl.textContent = scopeCSS(css || '', '#archive-mock-after');
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function applyMeetingArchiveCSS() {
 	var textarea = document.getElementById('te-css-archive');
 	if (!textarea) return;
@@ -1797,14 +1688,14 @@ function resetMeetingArchiveCSS() {
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', function() {
-	// Restore font size
+	// Restore font size（僅 AO3 閱讀器使用，不寫入根字級）
 	var savedFontSize = localStorage.getItem('theme-font-size');
-	if (savedFontSize && FONT_SIZE_MAP[savedFontSize]) {
-		document.documentElement.style.setProperty('--global-font-size', FONT_SIZE_MAP[savedFontSize]);
-		document.documentElement.style.fontSize = FONT_SIZE_MAP[savedFontSize];
+	if (savedFontSize) {
 		if (window.state) {
 			if (!window.state.theme) window.state.theme = {};
 			window.state.theme.fontSize = savedFontSize;
+			if (!window.state.theme.general) window.state.theme.general = {};
+			window.state.theme.general.fontSize = savedFontSize;
 		}
 	}
 
@@ -1911,27 +1802,66 @@ function _getGeneralState() {
 	} catch(e) { console.warn('[General] Failed to parse theme-general:', e); }
 	if (!result) result = defaults;
 
-	// ★★★ 关键：从 state 合并图标图片（LS 里现在只有 name/type，图片在 state）
-	if (window.state && window.state.theme && window.state.theme.general &&
-	    window.state.theme.general.homeIcons) {
-		var stateIcons = window.state.theme.general.homeIcons;
-		if (!result.homeIcons) result.homeIcons = {};
-		Object.keys(stateIcons).forEach(function(k) {
-			var si = stateIcons[k];
-			if (!si) return;
-			if (!result.homeIcons[k]) result.homeIcons[k] = {};
-			// name 从 state 补
-			if (!result.homeIcons[k].name && si.name) {
-				result.homeIcons[k].name = si.name;
+	// ★★★ 从 state 合并（LS 里可能有旧值，也可能因为图片太大写入失败）
+	if (window.state && window.state.theme && window.state.theme.general) {
+		var stateG = window.state.theme.general;
+
+		// ★ 合并 desktopBackground（LS 里可能因 dataUrl 太大没写入成功）
+		if (stateG.desktopBackground && stateG.desktopBackground.value) {
+			// 只有 state 的更新时才覆盖 LS 的旧值
+			var lsBg = result.desktopBackground;
+			if (!lsBg || !lsBg.value || lsBg.value.length < stateG.desktopBackground.value.length) {
+				result.desktopBackground = stateG.desktopBackground;
 			}
-			// icon.value 从 state 补（LS 里是空的）
-			if (si.icon && si.icon.value) {
-    result.homeIcons[k].icon = {
-        type: si.icon.type,
-        value: si.icon.value
-    };
-}
-		});
+		}
+
+		// ★ 合并 desktopIcon
+		if (stateG.desktopIcon && stateG.desktopIcon.value) {
+			var lsIcon = result.desktopIcon;
+			if (!lsIcon || !lsIcon.value || lsIcon.value.length < stateG.desktopIcon.value.length) {
+				result.desktopIcon = stateG.desktopIcon;
+			}
+		}
+
+		// ★ 合并 chatBackground
+		if (stateG.chatBackground && stateG.chatBackground.value) {
+			var lsChat = result.chatBackground;
+			if (!lsChat || !lsChat.value || lsChat.value.length < stateG.chatBackground.value.length) {
+				result.chatBackground = stateG.chatBackground;
+			}
+		}
+
+				// ★ 合并 homeIcons（兼容字符串型 icon — 修复历史脏数据）
+		if (stateG.homeIcons) {
+			var stateIcons = stateG.homeIcons;
+			if (!result.homeIcons) result.homeIcons = {};
+			Object.keys(stateIcons).forEach(function(k) {
+				var si = stateIcons[k];
+				if (!si) return;
+				if (!result.homeIcons[k]) result.homeIcons[k] = {};
+				if (!result.homeIcons[k].name && si.name) {
+					result.homeIcons[k].name = si.name;
+				}
+
+				// ★ 兼容 icon 是字符串的情况
+				var iconVal = '';
+				var iconType = 'local';
+				if (typeof si.icon === 'string') {
+					iconVal = si.icon;
+					iconType = 'local';
+				} else if (si.icon && si.icon.value) {
+					iconVal = si.icon.value;
+					iconType = si.icon.type || 'local';
+				}
+
+				if (iconVal) {
+					result.homeIcons[k].icon = {
+						type: iconType,
+						value: iconVal
+					};
+				}
+			});
+		}
 	}
 	return result;
 }
@@ -2101,7 +2031,9 @@ function _applyDesktopIconStyle(value) {
 			'  background-size: contain;',
 			'  background-repeat: no-repeat;',
 			'  background-position: center;',
-			'}'
+			'}',
+			/* 逐圖示已有自訂圖時，不要被全域 icon 的 ::after 蓋住 */
+			'#screen-home .app-icon:has(.home-icon-custom-img)::after { display: none !important; }'
 		].join('\n');
 	} else {
 		styleEl.textContent = '';

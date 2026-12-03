@@ -1,0 +1,31 @@
+<!-- ====== YUME — WORLDBOOK EDIT ====== -->
+<div class="screen yu" id="screen-yume-wb-edit">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="nav('screen-yume-worldbook')" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title" id="yumeWbEditTitle" data-i18n="yumeNewWb">New Entry</span>
+  </div>
+  <div class="screen-body" style="padding:16px">
+    <div class="yu-set-card" style="padding:12px">
+      <div class="yu-field"><span data-i18n="yumeWbName">Name</span>
+        <input class="yu-input" id="yumeWbName" placeholder="Name"></div>
+      <div class="yu-field"><span data-i18n="yumeWbTrigger">Trigger</span>
+        <select class="yu-select" id="yumeWbTrigger" onchange="yumeToggleWbTrigger()">
+          <option value="always" data-i18n="yumeAlways">Always</option>
+          <option value="keyword" data-i18n="yumeKeyword">Keyword</option>
+        </select></div>
+      <div class="yu-field" id="yumeWbKeywordsRow" style="display:none"><span data-i18n="yumeKeywords">Keywords</span>
+        <input class="yu-input" id="yumeWbKeywords" placeholder="comma, separated"></div>
+      <div class="yu-field"><span data-i18n="yumeWbPosition">Position</span>
+        <select class="yu-select" id="yumeWbPosition">
+          <option value="inline" data-i18n="yumeInline">Inline</option>
+          <option value="top" data-i18n="yumeTop">Top</option>
+          <option value="bottom" data-i18n="yumeBottom">Bottom</option>
+        </select></div>
+      <textarea class="yu-textarea" id="yumeWbContent" data-i18n="yumeWbContent" placeholder="Content..." rows="7"></textarea>
+    </div>
+    <button class="yu-btn wide" onclick="yumeSaveWb()" data-i18n="yumeSave">Save</button>
+    <button class="yu-btn wide ghost" id="yumeWbDeleteBtn" onclick="yumeDeleteWb()" style="display:none" data-i18n="yumeDelete">Delete</button>
+  </div>
+</div>

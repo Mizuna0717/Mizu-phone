@@ -3,15 +3,31 @@
 // ★★★ 情绪指示条已隐藏（后台正常记录，前端不渲染） ★★★
 
 // ★ CoT 思维链卡片
+var COT_DISPLAY_MAX = 12000;   // 單則思考最多顯示字數（避免 localStorage 被超長思考灌爆）
+
 function _buildCotCardHtml(reasoning, compact) {
   if (!reasoning) return '';
-  return '<div class="msg-cot-card collapsed' + (compact ? ' compact' : '') + '" onclick="this.classList.toggle(\'collapsed\')">' +
+  var text = String(reasoning);
+  var clipNote = '';
+  if (text.length > COT_DISPLAY_MAX) {
+    text = text.slice(0, COT_DISPLAY_MAX);
+    clipNote = '<div class="msg-cot-clip">' + T('cotClipped') + '</div>';
+  }
+  return '<div class="msg-cot-card collapsed' + (compact ? ' compact' : '') + '"' +
+      ' data-cot="1" onclick="this.classList.toggle(\'collapsed\')">' +
     '<div class="msg-cot-head">' +
       '<svg viewBox="0 0 14 14"><path d="M4 5l3 4 3-4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '<span class="msg-cot-title">' + T('cotTitle') + '</span>' +
     '</div>' +
-    '<div class="msg-cot-body">' + esc(reasoning) + '</div>' +
+    '<div class="msg-cot-body">' + esc(text) + '</div>' +
+    clipNote +
   '</div>';
+}
+
+/* ── 只有思考、沒有正文時的佔位氣泡（模型輸出被 max_tokens 截斷） ── */
+function _buildCotOnlyBubble(msg) {
+  var label = (msg && msg.truncated) ? T('cotOnlyTruncated') : T('cotOnlyNoBody');
+  return '<div class="msg-bubble msg-bubble-cotonly">' + esc(label) + '</div>';
 }
 
 function renderGroupChat(grp) {
@@ -121,15 +137,37 @@ function renderGroupChat(grp) {
       h += rowOpen + buildTransferBubble(d.amount || d, d.note || '', msg.id, sent, msg.transferStatus) + rowClose;
     } else if (msg.type === 'call') {
       h += rowOpen + buildCallBubble(msg.callType || 'voice', msg.id, sent, msg.callStatus, msg.callDuration) + rowClose;
+    } else if (msg.type === 'together-invite') {
+      // ★ Phase 2：Together 邀請卡片（群聊）
+      h += rowOpen + buildTogetherInviteBubble(msg) + rowClose;
+    } else if (msg.type === 'ao3-fanfic-card') {
+      // ★ AO3 同人文分享卡片
+      h += rowOpen + buildAo3FanficBubble(msg) + rowClose;
+    } else if (msg.type === 'forum-post-card') {
+      // ★ 論壇帖子分享卡片
+      h += rowOpen + buildForumPostBubble(msg) + rowClose;
+    } else if (msg.type === 'together-reaction') {
+      // ★ 場景 B：房間內即時回饋（旁白式小聲評論）
+      h += '<div class="msg-row ' + side + gpClass + multiClass + ' tgr-row ' + selected +
+        '" data-msgid="' + msg.id + '">' + checkSvg +
+        '<div class="msg-avatar"' + avatarOnclick + '>' + avHtml + '</div>' +
+        buildTogetherReactionBubble(msg) + '</div>';
     } else {
       var editedMark = msg.edited
         ? '<span style="font-size:10px;opacity:.4;margin-left:6px">(edited)</span>'
         : '';
 
       if (!sent) {
+        // ★ 只有思考、沒有正文（輸出被截斷）→ 思考卡 + 說明氣泡
+        if (msg.cotOnly) {
+          h += _buildCotCardHtml(msg.reasoning, true);
+          h += rowOpen + _buildCotOnlyBubble(msg) + rowClose;
+          return;
+        }
+
         var segs = parseReplySegments(msg.content, state.stickers);
 
-                // ★ 群聊 CoT 卡片（用预处理 map）
+        // ★ 群聊 CoT 卡片（用预处理 map；原生 reasoning 一律顯示）
         var _thisReasoning = _reasoningMap[msg.id];
         if (_thisReasoning) {
           h += _buildCotCardHtml(_thisReasoning, true);
@@ -334,6 +372,51 @@ function renderChat() {
       return;
     }
 
+    // ★ Phase 2：Together 邀請卡片
+    if (msg.type === 'together-invite') {
+      h += '<div class="msg-row ' + side + gpClass + multiClass + ' ' + selected +
+        '" data-msgid="' + msg.id + '">' + checkSvg +
+        '<div class="msg-avatar">' + av + '</div>' +
+        buildTogetherInviteBubble(msg) + '</div>';
+      return;
+    }
+
+    // ★ AO3 同人文分享卡片（群聊）
+    if (msg.type === 'ao3-fanfic-card') {
+      h += '<div class="msg-row ' + side + gpClass + multiClass + ' ' + selected +
+        '" data-msgid="' + msg.id + '">' + checkSvg +
+        '<div class="msg-avatar">' + av + '</div>' +
+        buildAo3FanficBubble(msg) + '</div>';
+      return;
+    }
+
+    // ★ 論壇帖子分享卡片（群聊）
+    if (msg.type === 'forum-post-card') {
+      h += '<div class="msg-row ' + side + gpClass + multiClass + ' ' + selected +
+        '" data-msgid="' + msg.id + '">' + checkSvg +
+        '<div class="msg-avatar">' + av + '</div>' +
+        buildForumPostBubble(msg) + '</div>';
+      return;
+    }
+
+    // ★ 場景 B：房間內即時回饋（旁白式小聲評論）
+    if (msg.type === 'together-reaction') {
+      h += '<div class="msg-row ' + side + gpClass + multiClass + ' tgr-row ' + selected +
+        '" data-msgid="' + msg.id + '">' + checkSvg +
+        '<div class="msg-avatar">' + av + '</div>' +
+        buildTogetherReactionBubble(msg) + '</div>';
+      return;
+    }
+
+    // ★ 使用者主動邀請 Together → AI 回覆（文字 + 進入 Together 按鈕）
+    if (!sent && msg.together && msg.togetherButton) {
+      h += '<div class="msg-row ' + side + gpClass + multiClass + ' ' + selected +
+        '" data-msgid="' + msg.id + '">' + checkSvg +
+        '<div class="msg-avatar">' + av + '</div>' +
+        buildTogetherReplyBubble(msg) + '</div>';
+      return;
+    }
+
     var quoteHtml = '';
     if (msg.quoteRef) {
       var qm = msgs.find(function (m) { return m.id === msg.quoteRef.id; });
@@ -383,15 +466,24 @@ function renderChat() {
           quoteHtml + fmtMsg(msg.content) + editedMark + '</div>' + rowClose;
       }
     } else {
+      // ★ 只有思考、沒有正文（輸出被截斷）→ 思考卡 + 說明氣泡
+      if (msg.cotOnly) {
+        h += _buildCotCardHtml(msg.reasoning, false);
+        h += rowOpen + _buildCotOnlyBubble(msg) + rowClose;
+        return;
+      }
+
       var segs = parseReplySegments(msg.content, state.stickers);
       var recvExtras = buildMsgExtraActions(msg.id, true, false);
       var lastTextIdx = segs.reduce(function (acc, seg, idx) {
         return seg.type === 'text' ? idx : acc;
       }, -1);
 
-            // ★ 单聊 CoT 卡片（用预处理后的 map 判断，确保在多段消息第一条上方）
+      // ★ 单聊 CoT 卡片（用预处理后的 map 判断，确保在多段消息第一条上方）
+      //   顯示規則：只要有思考就顯示（原生 reasoning_content 收不回去，也不該白算）
+      //   CoT 開關只決定「Prompt 要不要要求思考」，不用來隱藏已產生的思考。
       var _thisReasoning = _reasoningMap[msg.id];
-      if (_thisReasoning && charCfg && charCfg.enableCoT) {
+      if (_thisReasoning) {
         h += _buildCotCardHtml(_thisReasoning, false);
       }
 
@@ -452,3 +544,5 @@ function renderChat() {
 window.renderChat        = renderChat;
 window.renderGroupChat   = renderGroupChat;
 window._buildCotCardHtml = _buildCotCardHtml;
+window._buildCotOnlyBubble = _buildCotOnlyBubble;
+window.COT_DISPLAY_MAX   = COT_DISPLAY_MAX;

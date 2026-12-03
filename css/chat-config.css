@@ -67,7 +67,7 @@
 #screen-chat-settings .cs-num-input {
 	text-align: right;
 	max-width: 64px;
-	font-size: 15px;
+	font-size: 14px;
 	font-weight: 500;
 	color: #1d1d1f;
 	background: transparent;
@@ -230,7 +230,7 @@
 }
 
 #screen-chat-settings .form-select {
-	font-size: 15px;
+	font-size: 14px;
 	color: #8e8e93;
 	background: transparent;
 	border: none;

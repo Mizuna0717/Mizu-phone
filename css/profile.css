@@ -3,11 +3,15 @@
 /* ===== iMessage Bottom Tabs ===== */
 .imsg-bottom-tabs {
   display: flex;
-  background: rgba(248, 248, 250, .94);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid #e5e5ea;
+  margin: 0 var(--dock-inset-x, 12px) var(--dock-gap, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  background: var(--dock-bg, rgba(255, 255, 255, 0.8));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: var(--dock-border, 0.5px solid rgba(255, 255, 255, 0.5));
+  border-radius: var(--dock-radius, 999px);
+  box-shadow: var(--dock-shadow, 0 8px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6));
   flex-shrink: 0;
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding: 4px 6px;
 }
 
 .imsg-bottom-tab {
@@ -565,7 +569,7 @@
   border: none;
   border-bottom: 1.5px solid #e0e0e0;
   outline: none;
-  font-size: 16px;
+  font-size: 14px;
   color: #333;
   padding: 10px 0;
   background: transparent;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="css/chat-extras.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/worldbook.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/phone.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/ao3.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/memory.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/together.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/phone-message.css" media="print" onload="this.media='all'">
@@ -46,10 +47,14 @@
     <link rel="stylesheet" href="css/mcp.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/shop.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/couple.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/game.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/meeting.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/call.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/social.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/theme.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/plaza.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/channel.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/yume.css" media="print" onload="this.media='all'">
 
     <!-- 预连接 -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -240,35 +245,27 @@
         #loadingIndicator.mizu-fadeout .mizu-shimmer { opacity: 0 !important; transition: opacity .5s ease; animation-play-state: paused; }
 
         /* ===== iPhone 全屏 / 安全区适配 ===== */
-html, body {
-    height: var(--app-height, 100dvh);
-    overscroll-behavior: none;
-    -webkit-tap-highlight-color: transparent;
+/* 背景交由各 .screen 根元素全幅铺满（含安全区），
+   安全区只作内容内距，绝不另涂纯色补丁 */
+html {
+    height: 100%;
+    overflow: hidden;
 }
 body {
+    height: 100%;
     overflow: hidden;
-    background: #f2f2f7; 
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #f2f2f7;
     box-sizing: border-box;
 }
+/* 核心：高度完全由 visualViewport 控制，避免 iOS 推挤 */
 .app, #app {
-    height: 100%;
+    height: var(--vv-height, 100dvh);
     min-height: 0;
-}
-/* 顶部安全区黑色背景，避免状态栏下露白 */
-@supports (padding: env(safe-area-inset-top)) {
-    body::before {
-        content: '';
-        position: fixed;
-        top: 0; left: 0; right: 0;
-        height: env(safe-area-inset-top);
-        background: #f2f2f7;
-        z-index: 99998;
-        pointer-events: none;
-    }
+    /* 如果 iOS 还是硬推页面，这里的 transform 会把它按在正确的位置 */
+    transform: translateY(var(--vv-offset, 0px));
+    transition: height 0.1s ease-out;
 }
     </style>
 
@@ -308,19 +305,64 @@ body {
                 clearTimeout(_loadingTimeout);
             });
         })();
-        (function () {
-    function setAppHeight() {
-        var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-        document.documentElement.style.setProperty('--app-height', h + 'px');
-    }
-    if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', setAppHeight);
-        window.visualViewport.addEventListener('scroll', setAppHeight);
-    }
-    window.addEventListener('resize', setAppHeight);
-    window.addEventListener('orientationchange', setAppHeight);
-    setAppHeight();
-})();
+
+        (function fixIOSKeyboardScroll() {
+            'use strict';
+
+            function pinActiveChat() {
+                var ae = document.activeElement;
+                if (!ae) return;
+                if (ae.tagName !== 'TEXTAREA' && ae.tagName !== 'INPUT') return;
+                var screen = ae.closest ? ae.closest('.screen') : null;
+                if (!screen) return;
+                var nodes = screen.querySelectorAll('.chat-messages, .call-messages, .pmsg-chat-messages, .mtg-chat-scroll');
+                for (var i = 0; i < nodes.length; i++) {
+                    var el = nodes[i];
+                    if (el && el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+                }
+            }
+
+            function setAppHeight() {
+                if (!window.visualViewport) return;
+                var vv = window.visualViewport;
+                
+                // 强制把高度和偏移量写入 CSS 变量，接管 iOS 的推挤
+                document.documentElement.style.setProperty('--vv-height', vv.height + 'px');
+                // 只有键盘弹起（可视高度明显变小）时才补偿 offsetTop；
+                // 键盘关闭时强制归零，避免 .app 被推下、露出 body 背景
+                var kb = vv.height < (window.innerHeight - 80);
+                document.documentElement.style.setProperty('--vv-offset', (kb ? vv.offsetTop : 0) + 'px');
+                
+                // 彻底拦截 iOS 的 window 滚动
+                window.scrollTo(0, 0);
+
+                // 键盘弹起后，把正在输入的聊天记录钉到最底部
+                pinActiveChat();
+            }
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', setAppHeight);
+                window.visualViewport.addEventListener('scroll', setAppHeight);
+            }
+            window.addEventListener('resize', setAppHeight);
+            
+            // 监听滚动，只要不是 0 就强制拉回
+            window.addEventListener('scroll', function() {
+                if (window.scrollY !== 0) window.scrollTo(0, 0);
+            }, { passive: false });
+
+            // 每次点击输入框也强制归位
+            document.addEventListener('focusin', function (e) {
+                if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') {
+                    setTimeout(setAppHeight, 50);
+                    setTimeout(setAppHeight, 200);
+                    setTimeout(setAppHeight, 500);
+                }
+            }, true);
+
+            setAppHeight();
+            console.log('✅ iOS 键盘防推挤脚本已加载');
+        })();
     </script>
 </head>
 <body>
@@ -364,22 +406,22 @@ body {
             </div>
             <div class="auth-brand">Mizu Phone</div>
 
-            <h2 id="authTitle" class="auth-title">登录</h2>
+            <h2 id="authTitle" class="auth-title" data-i18n="homeText6d5eaf">登录</h2>
 
             <div id="authError" class="auth-error"></div>
 
             <!-- 登录表单 -->
             <div id="authLoginForm" class="auth-form">
                 <div class="auth-field">
-                    <label>QQ 号</label>
+                    <label data-i18n="homeText60d4aa">QQ 号</label>
                     <input type="text" id="loginQQ" inputmode="numeric" pattern="[0-9]*"
-                           placeholder="输入 QQ 号" autocomplete="username">
+                           data-i18n-placeholder="homeAttrPlaceholder9240d4" placeholder="输入 QQ 号" autocomplete="username">
                 </div>
                 <div class="auth-field">
-                    <label>密码</label>
+                    <label data-i18n="homeText0b97c6">密码</label>
                     <div class="auth-pwd-wrap">
                         <input type="password" id="loginPassword"
-                               placeholder="输入密码" autocomplete="current-password">
+                               data-i18n-placeholder="homeAttrPlaceholder9741dd" placeholder="输入密码" autocomplete="current-password">
                         <button type="button" class="auth-pwd-toggle" data-target="loginPassword">
                             <svg class="pwd-icon-show" viewBox="0 0 24 24" fill="none"
                                  stroke="currentColor" stroke-width="1.5"
@@ -397,29 +439,29 @@ body {
                         </button>
                     </div>
                 </div>
-                <button id="authLoginBtn" class="auth-submit-btn" type="button">登录</button>
+                <button id="authLoginBtn" class="auth-submit-btn" type="button" data-i18n="homeText6d5eaf">登录</button>
                 <div class="auth-switch">
-                    没有账号？<a href="#" id="switchToRegister">去注册</a>
+                    没有账号？<a href="#" id="switchToRegister" data-i18n="homeTextdc7aaa">去注册</a>
                 </div>
             </div>
 
             <!-- 注册表单 -->
             <div id="authRegisterForm" class="auth-form" style="display:none">
                 <div class="auth-field">
-                    <label>QQ 号</label>
+                    <label data-i18n="homeText60d4aa">QQ 号</label>
                     <input type="text" id="regQQ" inputmode="numeric" pattern="[0-9]*"
-                           placeholder="输入 QQ 号（纯数字）" autocomplete="username">
+                           data-i18n-placeholder="homeAttrPlaceholder0bb9ca" placeholder="输入 QQ 号（纯数字）" autocomplete="username">
                 </div>
                 <div class="auth-field">
-                    <label>用户名</label>
+                    <label data-i18n="homeTextd7f261">用户名</label>
                     <input type="text" id="regName"
-                           placeholder="输入显示名称" autocomplete="name">
+                           data-i18n-placeholder="homeAttrPlaceholder6000b5" placeholder="输入显示名称" autocomplete="name">
                 </div>
                 <div class="auth-field">
-                    <label>密码</label>
+                    <label data-i18n="homeText0b97c6">密码</label>
                     <div class="auth-pwd-wrap">
                         <input type="password" id="regPassword"
-                               placeholder="至少 6 位" autocomplete="new-password">
+                               data-i18n-placeholder="homeAttrPlaceholderfeb4a9" placeholder="至少 6 位" autocomplete="new-password">
                         <button type="button" class="auth-pwd-toggle" data-target="regPassword">
                             <svg class="pwd-icon-show" viewBox="0 0 24 24" fill="none"
                                  stroke="currentColor" stroke-width="1.5"
@@ -438,10 +480,10 @@ body {
                     </div>
                 </div>
                 <div class="auth-field">
-                    <label>确认密码</label>
+                    <label data-i18n="homeText33f294">确认密码</label>
                     <div class="auth-pwd-wrap">
                         <input type="password" id="regPasswordConfirm"
-                               placeholder="再次输入密码" autocomplete="new-password">
+                               data-i18n-placeholder="homeAttrPlaceholdere77e73" placeholder="再次输入密码" autocomplete="new-password">
                         <button type="button" class="auth-pwd-toggle" data-target="regPasswordConfirm">
                             <svg class="pwd-icon-show" viewBox="0 0 24 24" fill="none"
                                  stroke="currentColor" stroke-width="1.5"
@@ -459,9 +501,9 @@ body {
                         </button>
                     </div>
                 </div>
-                <button id="authRegisterBtn" class="auth-submit-btn" type="button">注册</button>
+                <button id="authRegisterBtn" class="auth-submit-btn" type="button" data-i18n="homeText6121b9">注册</button>
                 <div class="auth-switch">
-                    已有账号？<a href="#" id="switchToLogin">去登录</a>
+                    已有账号？<a href="#" id="switchToLogin" data-i18n="homeText3523af">去登录</a>
                 </div>
             </div>
 
@@ -481,6 +523,7 @@ body {
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js"></script>   <!-- ★ 新增这一行 -->
     <script src="js/db.js"></script> 
+    <script src="js/supabase-config.js"></script>   <!-- ★ 可選：覆寫 Supabase 連線（留空 = 用 auth.js 預設） -->
     <script src="js/auth.js"></script>
     <script src="js/screen-loader.js"></script>
     <script src="js/persist.js"></script>   <!-- ★ 新增这一行 -->

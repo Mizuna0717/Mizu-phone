@@ -34,20 +34,136 @@ function getUnconsolidatedSTM(charId) {
     .sort((a, b) => new Date(a.date) - new Date(b.date));
 }
 
+// ========== 通用小工具：時間衰減 / Embedding Base URL 正規化 / 檢索快取 ==========
+function _getTimeDecayRate() {
+  try {
+    var _r = (typeof state !== 'undefined' && state.settings && state.settings.retrieval) ? state.settings.retrieval : null;
+    if (_r && typeof _r.timeDecay === 'number' && _r.timeDecay > 0 && _r.timeDecay <= 1) return _r.timeDecay;
+  } catch (e) {}
+  return 0.99;
+}
+
+// 容錯：使用者可能貼上 https://host、https://host/v1、或完整 /v1/embeddings
+// 一律還原成「不含 /v1、不含 /embeddings」的基底，再由 embed() 拼接 /v1/embeddings
+function _normalizeEmbeddingBaseUrl(u) {
+  if (!u) return '';
+  var s = String(u).trim().replace(/\/+$/, '');
+  s = s.replace(/\/embeddings$/i, '');
+  s = s.replace(/\/v1$/i, '');
+  return s;
+}
+
+// ★ Embedding 實際連線設定
+//   source='lane'   → 使用 Memory 車道 API 的 URL / Key（未綁定時回落 Main）
+//   source='custom' → 使用記憶設定裡自填的 URL / Key
+function _effectiveEmbeddingCfg() {
+  var emb = (state.settings && state.settings.retrieval && state.settings.retrieval.embedding) || {};
+  var cfg = {
+    enabled: !!emb.enabled,
+    source: emb.source === 'lane' ? 'lane' : 'custom',
+    baseUrl: emb.baseUrl || '',
+    apiKey: emb.apiKey || '',
+    model: emb.model || '',
+    timeout: emb.timeout || 15
+  };
+  if (cfg.source === 'lane' && typeof getApiForLane === 'function') {
+    var laneApi = getApiForLane('memory');
+    if (laneApi && laneApi.url) {
+      cfg.baseUrl = laneApi._resolvedBase || laneApi.url;
+      cfg.apiKey = laneApi.key || '';
+      cfg.laneApiName = laneApi.name || laneApi.model || '';
+    }
+  }
+  return cfg;
+}
+window._effectiveEmbeddingCfg = _effectiveEmbeddingCfg;
+
+function _effectiveRetrievalCfg() {
+  var r = (state.settings && state.settings.retrieval) || {};
+  return {
+    mode: r.mode || 'auto',
+    topK: r.topK || 3,
+    timeDecay: r.timeDecay || 0.99,
+    embedding: _effectiveEmbeddingCfg()
+  };
+}
+
+// 非同步預取 → 同步讀取：Embedding 檢索結果快取（charId → { query, items, ts }）
+var _memRecallCache = {};
+var MEM_RECALL_TTL = 60000;
+function _clearRecallCache() { _memRecallCache = {}; }
+
+// Query 向量短暫快取：連續發送相似訊息時避免重複呼叫 Embedding API
+var _queryEmbCache = {};
+var QUERY_EMB_CACHE_MAX = 64;
+var QUERY_EMB_TTL = 300000; // 5 分鐘
+function _clearQueryEmbCache() { _queryEmbCache = {}; }
+
+async function _getQueryEmbedding(retriever, query) {
+  if (!retriever) return null;
+  var _cfg = _effectiveEmbeddingCfg();
+  var key = (_cfg.model || retriever.model || '') + '|' + (retriever.baseUrl || '') + '|' + _contentHash(String(query || ''));
+  var hit = _queryEmbCache[key];
+  if (hit && (Date.now() - hit.ts) < QUERY_EMB_TTL) return hit.vec;
+  var vecs = await retriever.embed([query]);
+  var vec = (vecs && vecs[0]) ? vecs[0] : null;
+  if (vec) {
+    _queryEmbCache[key] = { vec: vec, ts: Date.now() };
+    var keys = Object.keys(_queryEmbCache);
+    if (keys.length > QUERY_EMB_CACHE_MAX) {
+      keys.sort(function(a, b) { return _queryEmbCache[a].ts - _queryEmbCache[b].ts; });
+      keys.slice(0, keys.length - QUERY_EMB_CACHE_MAX).forEach(function(k) { delete _queryEmbCache[k]; });
+    }
+  }
+  return vec;
+}
+window._getQueryEmbedding = _getQueryEmbedding;
+window._clearQueryEmbCache = _clearQueryEmbCache;
+
+// ========== 中文 / 英文停用詞（提升效能：不再每次 tokenize 重建 Set）==========
+// 只保留純語法功能詞；「有/沒/不/要/能/會/可/應/該」等會影響語意的字已移除
+// （例如「不喜歡」與「喜歡」在檢索上必須能區分）。同時清掉原本重複的條目。
+var CJK_STOP = new Set([
+  '的','了','是','在','和','与','與','或','也','都','就','从','從','对','對','把','被','让','讓',
+  '但','因','为','為','所','以','这','這','那','而','又','到','过','過','着','著','其','等','很','太',
+  '更','最','只','还','還','需','应','應','该','該','已','将','將','正','再','却','卻','即','若','如',
+  '由','于','於','并','並','及','且','之','无','無','非','未','我','你','他','她','它','们','們',
+  '吗','嗎','呢','吧','啊','呀','哦','嗯'
+]);
+var ENG_STOP = new Set([
+  'the','a','an','is','are','was','were','be','been','being','have','has','had','do','does','did',
+  'will','would','could','should','may','might','shall','can','need','of','in','to','for','on','at',
+  'by','with','from','up','about','into','through','during','before','after','above','below','down',
+  'out','off','over','under','again','further','then','once','and','but','or','nor','so','yet','both',
+  'either','neither','not','only','own','same','than','too','very','just','because','as','until','while',
+  'although','though','if','unless','when','where','who','which','that','this','these','those','am',
+  'i','you','he','she','it','we','they','me','him','her','us','them','my','your','his','its','our','their'
+]);
+
 // ========== TF-IDF 检索器 ==========
 class TfidfRetriever {
-  // 分词：中文按字切分，英文按空格，过滤停用词
+  // 分詞：中文採「單字 + bigram」、英文按單詞，並過濾停用詞
+  // bigram 能保留「下雨」「喜歡」「咖啡」等詞組語意，顯著提升中文召回命中率
   _tokenize(text) {
     if (!text) return [];
-    var STOP = new Set(['的','了','是','在','我','你','他','她','它','们','和','与','或','也','都','就','从','对','把','被','让','但','因','为','所','以','这','那','有','没','不','而','又','到','过','着','时','上','下','里','中','后','前','当','其','等','很','太','更','最','只','还','要','能','会','可','应','该','已','将','正','再','却','即','若','如','由','于','并','及','且','且','之','以','与','不','无','非','未','否']);
     var tokens = [];
-    // 中文字符逐字
-    var cjk = text.match(/[\u4e00-\u9fff\u3040-\u309f\uac00-\ud7af]/g) || [];
-    cjk.forEach(function(c) { if (!STOP.has(c)) tokens.push(c); });
-    // 英文单词
+    var cjkRuns = text.match(/[\u4e00-\u9fff\u3040-\u309f\uac00-\ud7af]+/g) || [];
+    for (var r = 0; r < cjkRuns.length; r++) {
+      var run = cjkRuns[r];
+      for (var i = 0; i < run.length; i++) {
+        var c = run.charAt(i);
+        if (!CJK_STOP.has(c)) tokens.push(c);
+        if (i + 1 < run.length) {
+          var a = run.charAt(i), b = run.charAt(i + 1);
+          // 兩字都是純語法功能詞的 bigram（如「我的」「是在」）不具檢索價值
+          if (!(CJK_STOP.has(a) && CJK_STOP.has(b))) tokens.push(a + b);
+        }
+      }
+    }
     var eng = text.toLowerCase().match(/[a-z]{2,}/g) || [];
-    var engStop = new Set(['the','a','an','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','shall','can','need','dare','ought','used','of','in','to','for','on','at','by','with','from','up','about','into','through','during','before','after','above','below','to','from','up','down','in','out','off','over','under','again','further','then','once','and','but','or','nor','so','yet','both','either','neither','not','only','own','same','than','too','very','just','because','as','until','while','although','though','if','unless','when','where','who','which','that','this','these','those','am','i','you','he','she','it','we','they','me','him','her','us','them','my','your','his','its','our','their']);
-    eng.forEach(function(w) { if (!engStop.has(w)) tokens.push(w); });
+    for (var e = 0; e < eng.length; e++) {
+      if (!ENG_STOP.has(eng[e])) tokens.push(eng[e]);
+    }
     return tokens;
   }
 
@@ -127,10 +243,10 @@ class TfidfRetriever {
       var memVec = self._tfidfVec(self._tf(memTokenSets[i]), idf);
       var sim = self._cosine(queryVec, memVec);
 
-      // 时间衰减：最近的记忆权重更高
+      // 时间衰减：最近的记忆权重更高（讀取使用者設定 state.settings.retrieval.timeDecay）
       var ts = mem.timestamp || (mem.date ? new Date(mem.date + 'T00:00:00').getTime() : now);
       var daysSince = Math.max(0, (now - ts) / MS_PER_DAY);
-      var decay = Math.pow(0.99, daysSince);
+      var decay = Math.pow(_getTimeDecayRate(), daysSince);
 
       return { score: sim * decay, memory: mem };
     });
@@ -148,7 +264,7 @@ window._tfidfRetriever = _tfidfRetriever;
 // ========== Embedding 检索器 ==========
 class EmbeddingRetriever {
   constructor(baseUrl, apiKey, model, timeout) {
-    this.baseUrl = (baseUrl || '').replace(/\/+$/, '');
+    this.baseUrl = _normalizeEmbeddingBaseUrl(baseUrl);
     this.apiKey = apiKey || '';
     this.model = model || 'text-embedding-3-small';
     this.timeout = (timeout > 0 ? timeout : 15) * 1000;
@@ -157,6 +273,13 @@ class EmbeddingRetriever {
   async embed(texts) {
     if (!this.baseUrl || !this.apiKey) throw new Error('Embedding: missing baseUrl or apiKey');
     var url = this.baseUrl + '/v1/embeddings';
+    // ★ 診斷計數：確認批次化是否生效（1 次呼叫 = 1 個 batch）
+    if (typeof window !== 'undefined') {
+      var _n = Array.isArray(texts) ? texts.length : 1;
+      window.__embedApiCalls = (window.__embedApiCalls || 0) + 1;
+      window.__embedTextCount = (window.__embedTextCount || 0) + _n;
+      window.__embedLastBatchSize = _n;
+    }
     var ctrl = new AbortController();
     var tid = setTimeout(function() { ctrl.abort(); }, this.timeout);
     try {
@@ -167,13 +290,22 @@ class EmbeddingRetriever {
         signal: ctrl.signal
       });
       clearTimeout(tid);
-      if (!resp.ok) throw new Error('Embedding API error: ' + resp.status);
+      if (!resp.ok) {
+        var body = await resp.text().catch(function () { return ''; });
+        throw (typeof ApiError !== 'undefined')
+          ? ApiError.fromHttp(resp.status, body, url)
+          : new Error('Embedding API error: ' + resp.status);
+      }
       var data = await resp.json();
       // 返回向量数组（按 index 排序）
       var sorted = (data.data || []).slice().sort(function(a, b) { return a.index - b.index; });
       return sorted.map(function(d) { return d.embedding; });
     } catch (e) {
       clearTimeout(tid);
+      if (typeof ApiError !== 'undefined') {
+        if (e && e.name === 'AbortError') throw ApiError.markTimeout(url);
+        if (!e.status && !e.apiCode) e = ApiError.enrichNetworkError(e, url);
+      }
       throw e;
     }
   }
@@ -189,36 +321,6 @@ class EmbeddingRetriever {
     var denom = Math.sqrt(na) * Math.sqrt(nb);
     return denom > 0 ? dot / denom : 0;
   }
-
-  async retrieve(query, memories, topK) {
-    topK = topK || 3;
-    if (!memories || memories.length === 0) return [];
-    // 只使用已有 embedding 缓存的记忆（不在此处补算，避免大量 API 调用）
-    var withEmb = memories.filter(function(m) { return Array.isArray(m.embedding) && m.embedding.length > 0; });
-    if (withEmb.length === 0) return [];
-
-    var queryEmb;
-    try {
-      var vecs = await this.embed([query]);
-      queryEmb = vecs[0];
-    } catch (e) {
-      console.warn('[EmbeddingRetriever] embed query failed:', e);
-      return [];
-    }
-
-    var self = this;
-    var now = Date.now();
-    var MS_PER_DAY = 86400000;
-    var scored = withEmb.map(function(mem) {
-      var sim = self._cosine(queryEmb, mem.embedding);
-      var ts = mem.timestamp || (mem.date ? new Date(mem.date + 'T00:00:00').getTime() : now);
-      var daysSince = Math.max(0, (now - ts) / MS_PER_DAY);
-      var decay = Math.pow(0.99, daysSince);
-      return { score: sim * decay, memory: mem };
-    });
-    scored.sort(function(a, b) { return b.score - a.score; });
-    return scored.slice(0, topK);
-  }
 }
 window.EmbeddingRetriever = EmbeddingRetriever;
 
@@ -226,6 +328,9 @@ window.EmbeddingRetriever = EmbeddingRetriever;
 async function testEmbeddingConnection(cfg) {
   if (!cfg || !cfg.baseUrl || !cfg.apiKey) {
     console.warn('[testEmbeddingConnection] 缺少配置');
+    if (typeof ApiError !== 'undefined') {
+      ApiError.notify(ApiError.makeError('config_missing', 'Embedding: missing baseUrl or apiKey'));
+    }
     return false;
   }
   try {
@@ -235,9 +340,13 @@ async function testEmbeddingConnection(cfg) {
       console.log('[testEmbeddingConnection] ✅ 连接成功，向量维度:', result[0].length);
       return true;
     }
+    if (typeof ApiError !== 'undefined') {
+      ApiError.notify(ApiError.makeError('unknown', 'Embedding response did not contain a vector'));
+    }
     return false;
   } catch (e) {
     console.error('[testEmbeddingConnection] ❌ 失败:', e.message || e);
+    if (typeof ApiError !== 'undefined') ApiError.notify(e);
     return false;
   }
 }
@@ -249,6 +358,7 @@ class AutoRetriever {
     this._tfidf = _tfidfRetriever;
     this.embedding = null;
     this.disabledUntil = 0;
+    this.lastPath = 'tfidf';   // 上次實際走的檢索路徑（供診斷用）
     this._cfg = cfg || {};
     this._init();
   }
@@ -256,60 +366,163 @@ class AutoRetriever {
   _init() {
     var emb = this._cfg.embedding || {};
     if (!emb.enabled || !emb.baseUrl || !emb.apiKey || !emb.model) {
-      console.log('[AutoRetriever] Embedding not configured, using TF-IDF');
       this.embedding = null;
+      this._pendingEmb = null;
       return;
     }
-    // Async ping test — does not block constructor
-    var self = this;
-    var candidate = new EmbeddingRetriever(emb.baseUrl, emb.apiKey, emb.model, emb.timeout || 15);
-    candidate.embed(['ping']).then(function(res) {
-      if (res && res[0] && res[0].length > 0) {
-        self.embedding = candidate;
-        console.log('[AutoRetriever] Embedding ready, dim:', res[0].length);
-      } else {
-        self.embedding = null;
-        console.warn('[AutoRetriever] Embedding ping returned empty, degraded to TF-IDF');
-      }
-    }).catch(function(e) {
-      self.embedding = null;
-      console.warn('[AutoRetriever] Embedding unavailable, degraded to TF-IDF:', e.message || e);
+    // ★ 延遲啟用：建構時不再 ping（省一次 API），留到第一次真正檢索才啟用
+    this._pendingEmb = new EmbeddingRetriever(emb.baseUrl, emb.apiKey, emb.model, emb.timeout || 15);
+    this.embedding = null;
+  }
+
+  // Embedding 計分（原 EmbeddingRetriever.retrieve 已合併至此，死代碼已清除）
+  async _embeddingRetrieve(query, memories, topK) {
+    var withEmb = memories.filter(function(m) { return Array.isArray(m.embedding) && m.embedding.length > 0; });
+    if (withEmb.length === 0) return [];
+    var retriever = this.embedding;
+    var queryEmb = await _getQueryEmbedding(retriever, query);
+    if (!queryEmb) return [];
+    var now = Date.now(), MS_PER_DAY = 86400000;
+    var decayRate = _getTimeDecayRate();
+    var scored = withEmb.map(function(mem) {
+      var sim = retriever._cosine(queryEmb, mem.embedding);
+      var ts = mem.timestamp || (mem.date ? new Date(mem.date + 'T00:00:00').getTime() : now);
+      var daysSince = Math.max(0, (now - ts) / MS_PER_DAY);
+      return { score: sim * Math.pow(decayRate, daysSince), memory: mem };
     });
+    scored.sort(function(a, b) { return b.score - a.score; });
+    return scored.slice(0, topK);
   }
 
   async retrieve(query, memories, topK) {
     topK = topK || 3;
+    if (!memories || memories.length === 0) return [];
     // During embedding rebuild, force TF-IDF
     if (state.embeddingRebuildInProgress) {
+      this.lastPath = 'tfidf(rebuild)';
       return this._tfidf.retrieve(query, memories, topK);
     }
-    // If embedding is enabled and not in cooldown, try it
+    // ★ 延遲啟用：第一次真正需要檢索時，才把候選 embedding 升為 active（無額外 ping）
+    if (!this.embedding && this._pendingEmb) this.embedding = this._pendingEmb;
     if (this.embedding && Date.now() > this.disabledUntil) {
       try {
-        var results = await this.embedding.retrieve(query, memories, topK);
-        // If no cached embeddings available, fall through to TF-IDF
-        if (results.length > 0) return results;
+        var results = await this._embeddingRetrieve(query, memories, topK);
+        if (results.length > 0) { this.lastPath = 'embedding'; return results; }
+        this.lastPath = 'tfidf(no-embedding-cache)';
       } catch (e) {
         this.disabledUntil = Date.now() + 300000; // 5 min cooldown
+        this.lastPath = 'tfidf(error)';
         console.warn('[AutoRetriever] Embedding failed, degraded to TF-IDF for 5 min:', e.message || e);
       }
+    } else {
+      this.lastPath = 'tfidf';
     }
     return this._tfidf.retrieve(query, memories, topK);
   }
 }
 
 // Global AutoRetriever instance — (re)initialized from settings
-var autoRetriever = new AutoRetriever((window.state && state.settings && state.settings.retrieval) || {});
+var autoRetriever = new AutoRetriever(_effectiveRetrievalCfg());
 window.autoRetriever = autoRetriever;
 
 // Re-initialize AutoRetriever from current settings
 function initAutoRetriever() {
-  var cfg = (state.settings && state.settings.retrieval) || {};
+  var cfg = _effectiveRetrievalCfg();
   autoRetriever = new AutoRetriever(cfg);
   window.autoRetriever = autoRetriever;
-  console.log('[initAutoRetriever] Re-initialized with mode:', cfg.mode);
+  console.log('[initAutoRetriever] Re-initialized with mode:', cfg.mode,
+    '| embedding source:', cfg.embedding.source);
 }
 window.initAutoRetriever = initAutoRetriever;
+
+// ========== 非同步記憶檢索預取（讓 Embedding 真正生效）==========
+// buildMemoryContext 是同步函式、且被單聊 / 群聊 / Meeting / 通話等大量路徑呼叫。
+// 為了不把整個 prompt 建構鏈改成 async，這裡採「先預取、再同步讀取」：
+//   1. 呼叫端在組 prompt 前 await prefetchMemoryContext(charId)
+//   2. prefetch 真正呼叫 autoRetriever.retrieve()（Embedding 優先，失敗自動 TF-IDF 降級）
+//   3. buildMemoryContext 同步讀取快取；若快取不存在/過期，退回同步 TF-IDF（安全降級）
+function _getLastUserQuery(charId) {
+  var _msgs = (state.chats && state.chats[charId]) ? state.chats[charId] : [];
+  for (var _i = _msgs.length - 1; _i >= 0; _i--) {
+    if (_msgs[_i].role === 'user' && _msgs[_i].content) {
+      return String(_msgs[_i].content).slice(0, 300);
+    }
+  }
+  return '';
+}
+
+async function prefetchMemoryContext(charId, opts) {
+  opts = opts || {};
+  if (!charId) return;
+  try {
+    var _retrieval = (state.settings && state.settings.retrieval) || {};
+    var mode = _retrieval.mode || 'auto';
+    // TF-IDF 模式：不需要 API，同步降級路徑即可
+    if (mode === 'tfidf') { delete _memRecallCache[charId]; return; }
+
+    var _allLtm = getCharMemoriesByType(charId, 'ltm').filter(function(m) { return !m.isCore; });
+    var query = _getLastUserQuery(charId);
+    if (_allLtm.length <= 3 || !query) { delete _memRecallCache[charId]; return; }
+
+    // 與 buildMemoryContext 完全一致的上限解析
+    var _ovLimit = null;
+    if (opts.memLimitOverride != null && opts.memLimitOverride !== '') {
+      _ovLimit = (opts.memLimitOverride === 'all') ? Infinity : (parseInt(opts.memLimitOverride, 10) || 0);
+      if (!(_ovLimit > 0)) _ovLimit = null;
+    }
+    var _charCfg = (typeof getCharConfig === 'function') ? getCharConfig(charId) : {};
+    var _ltmLimit = (_ovLimit != null) ? _ovLimit : _memLoadLimit(_charCfg.ltmLoadCount, 3);
+    var _recentIds = new Set(_allLtm.slice(0, _ltmLimit).map(function(m) { return m.id; }));
+
+    var topK = (_retrieval.topK > 0) ? _retrieval.topK : 3;
+    // ★ 關鍵：真正呼叫 AutoRetriever.retrieve（內部會嘗試 Embedding，失敗降級 TF-IDF）
+    var scored = await autoRetriever.retrieve(query, _allLtm, topK + 3);
+    var items = [];
+    scored.forEach(function(r) {
+      if (r && r.memory && !_recentIds.has(r.memory.id) && items.length < topK) items.push(r.memory);
+    });
+    _memRecallCache[charId] = { query: query, items: items, ts: Date.now(), source: (autoRetriever && autoRetriever.lastPath) || 'unknown' };
+  } catch (e) {
+    console.warn('[prefetchMemoryContext] failed, fallback to TF-IDF:', e && e.message || e);
+    delete _memRecallCache[charId];
+  }
+}
+window.prefetchMemoryContext = prefetchMemoryContext;
+
+// ========== 記憶檢索診斷（開發者用）==========
+// 用法：console 執行 __mizuMemoryDiag('角色id')（不傳 id 則用目前對話角色）
+// 可確認：Embedding 是否就緒、LTM 是否已有向量、上次檢索實際走哪條路徑、prompt 是否含 [相关回忆]
+window.__mizuMemoryDiag = function(charId) {
+  charId = charId || state.currentCharId || '';
+  var r = (state.settings && state.settings.retrieval) || {};
+  var emb = r.embedding || {};
+  var ltm = getCharMemoriesByType(charId, 'ltm').filter(function(m) { return !m.isCore; });
+  var withEmb = ltm.filter(function(m) { return Array.isArray(m.embedding) && m.embedding.length > 0; });
+  var cache = _memRecallCache[charId] || null;
+  var ctx = buildMemoryContext(charId);
+  var info = {
+    charId: charId,
+    mode: r.mode || 'auto',
+    topK: r.topK || 3,
+    timeDecay: r.timeDecay || 0.99,
+    embeddingEnabled: !!emb.enabled,
+    embeddingConfigured: !!(emb.enabled && emb.baseUrl && emb.apiKey && emb.model),
+    embeddingActive: !!(autoRetriever && autoRetriever.embedding),
+    embeddingApiReady: !!(autoRetriever && autoRetriever.embedding),
+    lastRetrievalPath: (autoRetriever && autoRetriever.lastPath) || 'unknown',
+    embedApiCalls: (typeof window !== 'undefined' ? (window.__embedApiCalls || 0) : 0),
+    embedTextCount: (typeof window !== 'undefined' ? (window.__embedTextCount || 0) : 0),
+    lastEmbedBatchSize: (typeof window !== 'undefined' ? (window.__embedLastBatchSize || 0) : 0),
+    rebuildInProgress: !!state.embeddingRebuildInProgress,
+    ltmCount: ltm.length,
+    ltmWithEmbedding: withEmb.length,
+    recallCache: cache ? { source: cache.source, items: cache.items.length, ageMs: Date.now() - cache.ts } : null,
+    promptHasRecall: ctx.indexOf('[相关回忆]') >= 0,
+    promptRecallText: (ctx.match(/\[相关回忆\][\s\S]*?(?:\n\n|$)/) || [''])[0]
+  };
+  console.log('%c[Mizu Memory Diag]', 'color:#1d1d1f;font-weight:bold', info);
+  return info;
+};
 
 // ========== Embedding cache helpers ==========
 function _contentHash(str) {
@@ -319,16 +532,28 @@ function _contentHash(str) {
   return (h >>> 0).toString(36);
 }
 
-async function _embedAndCache(mem) {
-  var cfg = (state.settings && state.settings.retrieval && state.settings.retrieval.embedding) || {};
+// 取得可用的 Embedding 實例；AutoRetriever 採延遲啟用（建構時不 ping），
+// 若尚未 active，優先復用其候選實例，否則用同一份設定臨時建立（避免 rebuild 被跳過）
+function _getEmbeddingRetriever() {
+  var cfg = _effectiveEmbeddingCfg();
+  if (!cfg.enabled || !cfg.baseUrl || !cfg.apiKey || !cfg.model) return null;
+  if (autoRetriever && autoRetriever.embedding) return autoRetriever.embedding;
+  if (autoRetriever && autoRetriever._pendingEmb) return autoRetriever._pendingEmb;
+  return new EmbeddingRetriever(cfg.baseUrl, cfg.apiKey, cfg.model, cfg.timeout || 15);
+}
+window._getEmbeddingRetriever = _getEmbeddingRetriever;
+
+async function _embedAndCache(mem, retrieverOverride) {
+  var cfg = _effectiveEmbeddingCfg();
   if (!cfg.enabled || !cfg.baseUrl || !cfg.apiKey || !cfg.model) return;
-  if (!autoRetriever.embedding) return;
+  var retriever = retrieverOverride || _getEmbeddingRetriever();
+  if (!retriever) return;
   var text = (mem.content || '') + ' ' + (mem.title || '');
   var hash = _contentHash(text);
   // Skip if already cached for same model and content
   if (mem.embedding && mem.embeddingModel === cfg.model && mem.contentHash === hash) return;
   try {
-    var vecs = await autoRetriever.embedding.embed([text]);
+    var vecs = await retriever.embed([text]);
     if (vecs && vecs[0]) {
       mem.embedding = vecs[0];
       mem.embeddingModel = cfg.model;
@@ -341,32 +566,87 @@ async function _embedAndCache(mem) {
 }
 window._embedAndCache = _embedAndCache;
 
+// 批次嵌入：把多條記憶打包成一次 /v1/embeddings 呼叫（大幅減少 round-trip 與費用）
+async function _embedBatchAndCache(mems, retrieverOverride) {
+  var cfg = _effectiveEmbeddingCfg();
+  if (!cfg.enabled || !cfg.baseUrl || !cfg.apiKey || !cfg.model) return 0;
+  var retriever = retrieverOverride || _getEmbeddingRetriever();
+  if (!retriever) return 0;
+  var toEmbed = [];
+  mems.forEach(function(mem) {
+    var text = (mem.content || '') + ' ' + (mem.title || '');
+    var hash = _contentHash(text);
+    // 同模型、同內容 → 已有向量，略過
+    if (mem.embedding && mem.embeddingModel === cfg.model && mem.contentHash === hash) return;
+    toEmbed.push({ mem: mem, text: text, hash: hash });
+  });
+  if (toEmbed.length === 0) return 0;
+  try {
+    var vecs = await retriever.embed(toEmbed.map(function(x) { return x.text; }));
+    var n = 0;
+    for (var k = 0; k < toEmbed.length; k++) {
+      var vec = vecs && vecs[k];
+      if (vec && vec.length) {
+        toEmbed[k].mem.embedding = vec;
+        toEmbed[k].mem.embeddingModel = cfg.model;
+        toEmbed[k].mem.embeddingDim = vec.length;
+        toEmbed[k].mem.contentHash = toEmbed[k].hash;
+        n++;
+      }
+    }
+    return n;
+  } catch (e) {
+    console.warn('[_embedBatchAndCache] batch failed, fallback to per-item:', e && e.message || e);
+    // 單筆救援：避免一個壞資料拖垮整批
+    var ok = 0;
+    for (var j = 0; j < toEmbed.length; j++) {
+      await _embedAndCache(toEmbed[j].mem, retriever);
+      if (toEmbed[j].mem.embedding) ok++;
+    }
+    return ok;
+  }
+}
+window._embedBatchAndCache = _embedBatchAndCache;
+
 // ========== Index rebuild ==========
 async function rebuildEmbeddings(charId) {
-  var cfg = (state.settings && state.settings.retrieval && state.settings.retrieval.embedding) || {};
+  var cfg = _effectiveEmbeddingCfg();
   if (!cfg.enabled || !cfg.baseUrl || !cfg.apiKey || !cfg.model) {
     console.warn('[rebuildEmbeddings] Embedding not configured, skipping');
     return;
   }
-  if (!autoRetriever.embedding) {
-    console.warn('[rebuildEmbeddings] AutoRetriever has no embedding instance, skipping');
+  var retriever = _getEmbeddingRetriever();
+  if (!retriever) {
+    console.warn('[rebuildEmbeddings] No embedding retriever available, skipping');
     return;
   }
   var mems = (state.memories || []).filter(function(m) {
     return m.memType === 'ltm' && (charId ? m.charId === charId : true);
   });
   if (mems.length === 0) { console.log('[rebuildEmbeddings] No LTM to rebuild'); return; }
+  var BATCH_SIZE = 32;
   state.embeddingRebuildInProgress = true;
-  console.log('[rebuildEmbeddings] Starting rebuild for', mems.length, 'LTM entries...');
+  console.log('[rebuildEmbeddings] Starting rebuild for', mems.length, 'LTM entries | batch size:', BATCH_SIZE);
   var done = 0;
-  for (var i = 0; i < mems.length; i++) {
-    await _embedAndCache(mems[i]);
-    done++;
-    if (done % 5 === 0) console.log('[rebuildEmbeddings] Progress:', done + '/' + mems.length);
+  try {
+    for (var i = 0; i < mems.length; i += BATCH_SIZE) {
+      var batch = mems.slice(i, i + BATCH_SIZE);
+      var embedded = await _embedBatchAndCache(batch, retriever);
+      done += embedded;
+      saveState();   // 每批落地一次，中斷也不丟進度
+      console.log('[rebuildEmbeddings] batch', Math.floor(i / BATCH_SIZE) + 1,
+        '| embedded', embedded, '| progress', Math.min(i + BATCH_SIZE, mems.length) + '/' + mems.length);
+    }
+  } catch (e) {
+    console.error('[rebuildEmbeddings] Rebuild aborted at', done + '/' + mems.length, e && e.message || e);
+  } finally {
+    // 無論成功或失敗都必須復位，否則 AutoRetriever 會永久降級為 TF-IDF
+    state.embeddingRebuildInProgress = false;
+    saveState();
+    _clearRecallCache();
+    _clearQueryEmbCache();
+    console.log('[rebuildEmbeddings] Done. Rebuilt', done, 'embeddings.');
   }
-  state.embeddingRebuildInProgress = false;
-  saveState();
-  console.log('[rebuildEmbeddings] Done. Rebuilt', done, 'embeddings.');
 }
 window.rebuildEmbeddings = rebuildEmbeddings;
 
@@ -379,8 +659,15 @@ function _memLoadLimit(v, fallback) {
 
 // ========== buildMemoryContext ==========
 // 供 prompt 构建器调用：返回注入到 system prompt 的记忆文本块
-function buildMemoryContext(charId, queryOverride) {
+function buildMemoryContext(charId, queryOverride, memLimitOverride) {
   if (!charId) return '';
+
+  // ★ 群聊掛載記憶用：以群組設定的條數覆寫 STM / LTM 上限（null = 沿用角色自己的設定）
+  var _ovLimit = null;
+  if (memLimitOverride != null && memLimitOverride !== '') {
+    _ovLimit = (memLimitOverride === 'all') ? Infinity : (parseInt(memLimitOverride, 10) || 0);
+    if (!(_ovLimit > 0)) _ovLimit = null;
+  }
 
   // 核心记忆：isCore === true，全量注入，不限条数
   var coreList = (state.memories || []).filter(function(m) {
@@ -390,7 +677,7 @@ function buildMemoryContext(charId, queryOverride) {
     // LTM: 最近 3 条长期记忆（按时间倒序）
   // LTM: 按设置注入
   var _charCfg = (typeof getCharConfig === 'function') ? getCharConfig(charId) : {};
-  var _ltmLimit = _memLoadLimit(_charCfg.ltmLoadCount, 3);
+  var _ltmLimit = (_ovLimit != null) ? _ovLimit : _memLoadLimit(_charCfg.ltmLoadCount, 3);
   var _allLtm = getCharMemoriesByType(charId, 'ltm').filter(function(m) { return !m.isCore; });
   var ltmList = _allLtm.slice(0, _ltmLimit);
 
@@ -406,28 +693,29 @@ function buildMemoryContext(charId, queryOverride) {
   })();
     // 只在 LTM 超过 3 条时才检索额外相关记忆
   var recallList = [];
-  // Note: autoRetriever.retrieve is async; for sync buildMemoryContext we use TF-IDF sync path
-  // Embedding results (if available) will be used next call after async init completes
   if (_allLtm.length > 3 && _query) {
     var _retrieval = (state.settings && state.settings.retrieval) || {};
     var _topK = (_retrieval.topK > 0) ? _retrieval.topK : 3;
-    var _mode = _retrieval.mode || 'auto';
-    var _retrieved;
-    if (_mode === 'tfidf') {
-      _retrieved = _tfidfRetriever.retrieve(_query, _allLtm, _topK + 3);
+    var _c = _memRecallCache[charId];
+    var _cacheFresh = _c && _c.query === _query && (Date.now() - _c.ts) < MEM_RECALL_TTL;
+    // Embedding 模式：優先用 prefetchMemoryContext 非同步預取的結果
+    if (_cacheFresh && (_retrieval.mode !== 'tfidf')) {
+      _c.items.forEach(function(m) {
+        if (!_recentLtmIds.has(m.id) && recallList.length < _topK) recallList.push(m);
+      });
     } else {
-      // auto / embedding: use sync TF-IDF (embedding async results available after first call)
-      _retrieved = _tfidfRetriever.retrieve(_query, _allLtm, _topK + 3);
+      // 快取未命中 / TF-IDF 模式：同步 TF-IDF 降級（不再有「算了卻沒用」的情況）
+      var _retrieved = _tfidfRetriever.retrieve(_query, _allLtm, _topK + 3);
+      _retrieved.forEach(function(r) {
+        if (!_recentLtmIds.has(r.memory.id) && recallList.length < _topK) {
+          recallList.push(r.memory);
+        }
+      });
     }
-    _retrieved.forEach(function(r) {
-      if (!_recentLtmIds.has(r.memory.id) && recallList.length < _topK) {
-        recallList.push(r.memory);
-      }
-    });
   }
 
     // STM: 按设置注入
-  var _stmLimit = _memLoadLimit(_charCfg.stmLoadCount, 5);
+  var _stmLimit = (_ovLimit != null) ? _ovLimit : _memLoadLimit(_charCfg.stmLoadCount, 5);
   var stmAll = getCharMemoriesByType(charId, 'stm');
   var stmUnconsolidated = stmAll.filter(function(m) { return !m.consolidated; });
   var stmList = (stmUnconsolidated.length > 0 ? stmUnconsolidated : stmAll).slice(0, _stmLimit);
@@ -518,6 +806,16 @@ function renderRetrievalSettings(containerId) {
   var emb = cfg.embedding || {};
   var mode = cfg.mode || 'auto';
   var showEmb = (mode === 'auto' || mode === 'embedding');
+  var embSource = emb.source === 'lane' ? 'lane' : 'custom';
+  var _laneApi = (typeof getApiForLane === 'function') ? getApiForLane('memory') : null;
+  var _laneLabel = '—';
+  if (_laneApi) {
+    _laneLabel = (_laneApi.name || _laneApi.model || 'API') + ' · ' +
+      _normalizeEmbeddingBaseUrl(_laneApi._resolvedBase || _laneApi.url);
+    var _laneVia = (typeof explainApiLane === 'function') ? explainApiLane('memory').via : 'lane';
+    if (_laneVia !== 'lane') _laneLabel += ' (' + T('apiLaneFollowMain') + ')';
+  }
+  var _laneText = Tf('apiLaneEmbedUsing', { name: _laneLabel });
 
   el.innerHTML = [
     '<div class="retrieval-settings-card">',
@@ -552,6 +850,20 @@ function renderRetrievalSettings(containerId) {
     '</div>',
 
     '<div class="rs-row">',
+    '<label class="rs-label">' + T('apiLaneEmbedSource') + '</label>',
+    '<select class="rs-select" id="retrievalEmbSource" onchange="onRetrievalEmbSourceChange(this.value)">',
+    '<option value="lane"' + (embSource === 'lane' ? ' selected' : '') + '>' + T('apiLaneEmbedLane') + '</option>',
+    '<option value="custom"' + (embSource === 'custom' ? ' selected' : '') + '>' + T('apiLaneEmbedCustom') + '</option>',
+    '</select>',
+    '</div>',
+
+    '<div class="rs-row" id="retrievalEmbLaneRow" style="display:' + (embSource === 'lane' ? 'flex' : 'none') + '">',
+    '<label class="rs-label">Memory</label>',
+    '<span class="rs-test-result" id="retrievalEmbLaneValue">' + esc(_laneText) + '</span>',
+    '</div>',
+
+    '<div id="retrievalEmbCustomRows" style="display:' + (embSource === 'custom' ? 'block' : 'none') + '">',
+    '<div class="rs-row">',
     '<label class="rs-label">Base URL</label>',
     '<input class="rs-input" id="retrievalEmbUrl" type="url" placeholder="https://api.openai.com" value="' + (emb.baseUrl || '') + '">',
     '</div>',
@@ -559,6 +871,11 @@ function renderRetrievalSettings(containerId) {
     '<div class="rs-row">',
     '<label class="rs-label">API Key</label>',
     '<input class="rs-input" id="retrievalEmbKey" type="password" placeholder="sk-..." value="' + (emb.apiKey || '') + '">',
+    '</div>',
+    '</div>',
+
+    '<div class="rs-row" id="retrievalEmbLaneHintRow" style="display:' + (embSource === 'lane' ? 'flex' : 'none') + '">',
+    '<span class="rs-test-result" style="white-space:normal;line-height:1.45">' + T('apiLaneEmbedLaneHint') + '</span>',
     '</div>',
 
     '<div class="rs-row">',
@@ -585,6 +902,14 @@ function renderRetrievalSettings(containerId) {
 }
 window.renderRetrievalSettings = renderRetrievalSettings;
 
+// 記憶設定子頁入口：渲染檢索面板（記憶設定頁底部說明文字直接寫在 HTML 中）
+function renderMemorySettings() {
+  if (typeof renderRetrievalSettings === 'function') {
+    renderRetrievalSettings('retrievalSettingsContainer');
+  }
+}
+window.renderMemorySettings = renderMemorySettings;
+
 function onRetrievalModeChange(val) {
   var sec = document.getElementById('retrievalEmbSection');
   if (sec) sec.style.display = (val === 'auto' || val === 'embedding') ? 'block' : 'none';
@@ -593,19 +918,34 @@ function onRetrievalModeChange(val) {
 }
 window.onRetrievalModeChange = onRetrievalModeChange;
 
+function onRetrievalEmbSourceChange(val) {
+  var custom = document.getElementById('retrievalEmbCustomRows');
+  var laneRow = document.getElementById('retrievalEmbLaneRow');
+  var laneHint = document.getElementById('retrievalEmbLaneHintRow');
+  var isLane = (val === 'lane');
+  if (custom) custom.style.display = isLane ? 'none' : 'block';
+  if (laneRow) laneRow.style.display = isLane ? 'flex' : 'none';
+  if (laneHint) laneHint.style.display = isLane ? 'flex' : 'none';
+}
+window.onRetrievalEmbSourceChange = onRetrievalEmbSourceChange;
+
 function saveRetrievalSettings() {
   if (!state.settings) state.settings = {};
   if (!state.settings.retrieval) state.settings.retrieval = {};
   var r = state.settings.retrieval;
+  if (!r.embedding) r.embedding = {};
+  // ★ 以「解析後」的有效設定偵測變更（含 Memory 車道來源）
+  var _prevEmbedding = _effectiveEmbeddingCfg();
   var sel = document.querySelector('.retrieval-mode');
   if (sel) r.mode = sel.value;
   var topK = document.getElementById('retrievalTopK');
   if (topK) r.topK = parseInt(topK.value) || 3;
   var decay = document.getElementById('retrievalDecay');
   if (decay) r.timeDecay = parseFloat(decay.value) || 0.99;
-  if (!r.embedding) r.embedding = {};
   var enabled = document.getElementById('retrievalEmbEnabled');
   if (enabled) r.embedding.enabled = enabled.checked;
+  var sourceSel = document.getElementById('retrievalEmbSource');
+  if (sourceSel) r.embedding.source = sourceSel.value === 'lane' ? 'lane' : 'custom';
   var url = document.getElementById('retrievalEmbUrl');
   if (url) r.embedding.baseUrl = url.value.trim();
   var key = document.getElementById('retrievalEmbKey');
@@ -614,21 +954,25 @@ function saveRetrievalSettings() {
   if (model) r.embedding.model = model.value.trim();
   var timeout = document.getElementById('retrievalEmbTimeout');
   if (timeout) r.embedding.timeout = parseInt(timeout.value) || 15;
-    // Capture new model before save (r is already mutated above)
-    var _newModel = r.embedding ? (r.embedding.model || '') : '';
-    // Capture previous saved model from localStorage snapshot (before saveState)
-    var _prevModel = '';
-    try {
-      var _snap = localStorage.getItem('ai_app_account_' + accountStore.currentAccountId);
-      if (_snap) { var _sd = JSON.parse(_snap); _prevModel = (_sd.settings && _sd.settings.retrieval && _sd.settings.retrieval.embedding && _sd.settings.retrieval.embedding.model) || ''; }
-    } catch(e) {}
-    saveState();
-    // Re-initialize AutoRetriever with new config
-    if (typeof initAutoRetriever === 'function') initAutoRetriever();
-    // If model changed and embedding is enabled, rebuild index
-    if (_prevModel && _newModel && _prevModel !== _newModel) {
+
+  saveState();
+  // Re-initialize AutoRetriever with new config
+  if (typeof initAutoRetriever === 'function') initAutoRetriever();
+  // 設定變更後清空檢索快取，下次對話重新預取
+  _clearRecallCache();
+  _clearQueryEmbCache();
+
+  // ★ 判斷是否需要重建索引：模型變更 / 首次啟用 / 連線資訊變更（僅在啟用時）
+  var _embEff = _effectiveEmbeddingCfg();
+  var _modelChanged = _prevEmbedding.model !== _embEff.model;
+  var _becameEnabled = !_prevEmbedding.enabled && !!_embEff.enabled;
+  var _connChanged = _prevEmbedding.baseUrl !== _embEff.baseUrl || _prevEmbedding.apiKey !== _embEff.apiKey;
+  var _shouldRebuild = !!_embEff.enabled && (_modelChanged || _becameEnabled || _connChanged);
+  if (_shouldRebuild) {
     var _rebuildCharId = state.currentCharId || null;
-    console.log('[saveRetrievalSettings] Embedding model changed:', _prevModel, '->', _newModel, '| triggering rebuild for', _rebuildCharId || 'all');
+    console.log('[saveRetrievalSettings] Rebuild trigger:', JSON.stringify({
+      modelChanged: _modelChanged, becameEnabled: _becameEnabled, connChanged: _connChanged
+    }), '| for', _rebuildCharId || 'all');
     if (typeof rebuildEmbeddings === 'function') {
       rebuildEmbeddings(_rebuildCharId).catch(function(e) { console.warn('[saveRetrievalSettings] rebuild error:', e); });
     }
@@ -641,18 +985,28 @@ async function testRetrievalConnection() {
   var result = document.getElementById('retrievalTestResult');
   if (result) { result.textContent = 'Testing...'; result.style.color = '#8e8e93'; }
   var cfg = {};
-  var url = document.getElementById('retrievalEmbUrl');
-  var key = document.getElementById('retrievalEmbKey');
+  var sourceSel = document.getElementById('retrievalEmbSource');
+  var source = sourceSel ? sourceSel.value : (((state.settings && state.settings.retrieval && state.settings.retrieval.embedding) || {}).source || 'custom');
+  if (source === 'lane' && typeof getApiForLane === 'function') {
+    var laneApi = getApiForLane('memory');
+    if (laneApi && laneApi.url) {
+      cfg.baseUrl = laneApi._resolvedBase || laneApi.url;
+      cfg.apiKey = laneApi.key || '';
+    }
+  } else {
+    var url = document.getElementById('retrievalEmbUrl');
+    var key = document.getElementById('retrievalEmbKey');
+    if (url) cfg.baseUrl = url.value.trim();
+    if (key) cfg.apiKey = key.value.trim();
+  }
   var model = document.getElementById('retrievalEmbModel');
   var timeout = document.getElementById('retrievalEmbTimeout');
-  if (url) cfg.baseUrl = url.value.trim();
-  if (key) cfg.apiKey = key.value.trim();
   if (model) cfg.model = model.value.trim();
   if (timeout) cfg.timeout = parseInt(timeout.value) || 15;
   var ok = await testEmbeddingConnection(cfg);
   if (result) {
     result.textContent = ok ? '✓ Connected' : '✗ Failed';
-    result.style.color = ok ? '#34c759' : '#ff3b30';
+    result.style.color = ok ? '#1d1d1f' : '#8e8e93';
   }
 }
 window.testRetrievalConnection = testRetrievalConnection;
@@ -672,7 +1026,7 @@ window.setCoreMemory = setCoreMemory;
 // 从一段 LTM 内容中 AI 提取核心记忆，保存为独立条目
 async function extractCoreFromLTM(charId, ltmContent, apiOverride) {
   if (!charId || !ltmContent) return null;
-  var api = apiOverride || (state.apis.find(function(a) { return a.id === state.activeApiId; }));
+  var api = apiOverride || ((typeof getApiForLane === 'function') ? getApiForLane('memory') : null) || (state.apis.find(function(a) { return a.id === state.activeApiId; }));
   if (!api || !api.url || !api.model) return null;
   var ch = state.characters.find(function(c) { return c.id === charId; });
   if (!ch) return null;
@@ -691,7 +1045,7 @@ async function extractCoreFromLTM(charId, ltmContent, apiOverride) {
     var result = await sendChat(api, [
       { role: 'system', content: prompt },
       { role: 'user', content: '请提取核心记忆。' }
-    ]);
+    ], apiOverride ? undefined : { lane: 'memory' });
     if (!result || result.trim() === '无核心记忆') {
       console.log('[CoreMemory] extractCoreFromLTM: no core memories found');
       return null;
@@ -764,7 +1118,7 @@ window.cleanupExpiredMemories = cleanupExpiredMemories;
 // ========== 通话专用 FTM 总结 ==========
 async function callEphemeralSummarize(charId, callTranscript, apiOverride) {
   if (!charId || !callTranscript) return null;
-  var api = apiOverride || (state.apis.find(function(a) { return a.id === state.activeApiId; }));
+  var api = apiOverride || ((typeof getApiForLane === 'function') ? getApiForLane('memory') : null) || (state.apis.find(function(a) { return a.id === state.activeApiId; }));
   if (!api || !api.url || !api.model) return null;
   var ch = state.characters.find(function(c) { return c.id === charId; });
   if (!ch) return null;
@@ -785,7 +1139,7 @@ async function callEphemeralSummarize(charId, callTranscript, apiOverride) {
     var summary = await sendChat(api, [
       { role: 'system', content: prompt },
       { role: 'user', content: '请记录这段通话备忘。' }
-    ]);
+    ], apiOverride ? undefined : { lane: 'memory' });
     if (summary && summary.trim()) {
       var ttlDays = (typeof state.ftmTTLDays === 'number') ? state.ftmTTLDays : 3;
       saveMemoryEntry(charId, 'ftm', '通话备忘: ' + charName, summary.trim(), {
@@ -1015,6 +1369,9 @@ function renderMemoryList() {
   }
 
   body.innerHTML = h;
+
+  // memory.log：心情記錄（mood.js）
+  try { if (typeof renderMoodSection === 'function') renderMoodSection(); } catch (e) {}
 }
 
 
@@ -1158,7 +1515,7 @@ ${formatted}
 
 请直接以「我」的第一人称写下这段记忆。`;
 
-  return await sendChat(api, [{ role: 'system', content: prompt }, { role: 'user', content: '请开始记忆。' }]);
+  return await sendChat(api, [{ role: 'system', content: prompt }, { role: 'user', content: '请开始记忆。' }], { lane: 'memory' });
 }
 
 // ★★★ v2.0 长期记忆提示词 —— 第一人称 · 恋爱感 · 真人记忆 ★★★
@@ -1210,12 +1567,12 @@ ${formatted}
 
 请直接以「我」的第一人称写下这段长期记忆。`;
 
-  return await sendChat(api, [{ role: 'system', content: prompt }, { role: 'user', content: '请开始整理记忆。' }]);
+  return await sendChat(api, [{ role: 'system', content: prompt }, { role: 'user', content: '请开始整理记忆。' }], { lane: 'memory' });
 }
 
 async function manualSummarize() {
   if (!state.currentCharId) return;
-  const api = state.apis.find(a => a.id === state.activeApiId);
+  const api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : state.apis.find(a => a.id === state.activeApiId);
   if (!api?.url || !api.model) { showErrorModal(T('configApi')); return; }
   const ch = state.characters.find(c => c.id === state.currentCharId); if (!ch) return;
   const msgs = state.chats[state.currentCharId] || [];
@@ -1235,13 +1592,15 @@ async function manualSummarize() {
     renderCfgCharMemories();
     showToast(T('summarized'));
     checkAutoConsolidate(ch.id);
-  } catch (e) { showErrorModal(friendlyError(e)); }
+  } catch (e) {
+    if (!apiErrorWasShown(e)) showErrorModal(friendlyError(e));
+  }
   finally { txt.textContent = T('manualSummarize'); btn.disabled = false; sp.remove(); }
 }
 
 async function manualConsolidate() {
   if (!state.currentCharId) return;
-  const api = state.apis.find(a => a.id === state.activeApiId);
+  const api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : state.apis.find(a => a.id === state.activeApiId);
   if (!api?.url || !api.model) { showErrorModal(T('configApi')); return; }
   const ch = state.characters.find(c => c.id === state.currentCharId); if (!ch) return;
   const cfg = getCharConfig(state.currentCharId);
@@ -1262,7 +1621,9 @@ async function manualConsolidate() {
     saveCharConfig();
     renderCfgCharMemories();
     showToast(T('consolidated'));
-  } catch (e) { showErrorModal(friendlyError(e)); }
+  } catch (e) {
+    if (!apiErrorWasShown(e)) showErrorModal(friendlyError(e));
+  }
   finally { txt.textContent = T('consolidateNow'); btn.disabled = false; sp.remove(); }
 }
 
@@ -1274,7 +1635,7 @@ async function checkAutoSummarize() {
   const interval = cfg.memoryInterval || 20;
   const lastCount = cfg.lastSummaryMsgCount || 0;
   if (msgs.length - lastCount >= interval) {
-    const api = state.apis.find(a => a.id === state.activeApiId);
+    const api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : state.apis.find(a => a.id === state.activeApiId);
     if (!api?.url || !api.model) return;
     const ch = state.characters.find(c => c.id === state.currentCharId); if (!ch) return;
     const recentMsgs = msgs.slice(lastCount, lastCount + interval);
@@ -1294,7 +1655,7 @@ async function checkAutoConsolidate(charId) {
   const interval = cfg.consolidateInterval || 5;
   const stmList = getUnconsolidatedSTM(charId);
   if (stmList.length >= interval) {
-    const api = state.apis.find(a => a.id === state.activeApiId);
+    const api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : state.apis.find(a => a.id === state.activeApiId);
     if (!api?.url || !api.model) return;
     const ch = state.characters.find(c => c.id === charId); if (!ch) return;
     const toMerge = stmList.slice(0, interval);

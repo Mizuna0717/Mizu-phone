@@ -1,75 +1,194 @@
 /* ========== mcp.css ========== */
+/* MCP Manager：runtime hero、server/tool 開關、排程、工具呼叫日誌 */
 
 #screen-mcp {
   background: #f2f2f7;
 }
 
-/* ── Status Bar ── */
-.mcp-status-bar {
+/* ── Hero ───────────────────────────────────────────── */
+.mcp-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 0 16px 6px;
+  padding: 20px 18px 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #1d1d1f, #3a3a3c);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .2);
+  color: #fff;
+}
+
+.mcp-hero-orb {
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+
+.mcp-hero-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 12px 16px;
-  padding: 12px 14px;
-  background: #ffffff;
+  gap: 12px;
+  position: relative;
+}
+
+.mcp-hero-icon {
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  border: 1px solid rgba(0,0,0,.05);
-  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  background: rgba(255, 255, 255, .08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mcp-hero-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: #fff;
+  fill: none;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mcp-hero-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-hero-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+  margin-bottom: 3px;
+}
+
+.mcp-hero-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, .5);
 }
 
 .mcp-status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #c0c0c5;
+  background: rgba(255, 255, 255, .3);
   flex-shrink: 0;
+  transition: background .2s, box-shadow .2s;
 }
 
 .mcp-status-dot.active {
   background: #34c759;
-  box-shadow: 0 0 0 3px rgba(52,199,89,.18);
+  box-shadow: 0 0 0 3px rgba(52, 199, 89, .22);
 }
 
-.mcp-status-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #1d1d1f;
+.mcp-hero-stats {
+  display: flex;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+.mcp-hero-stat {
   flex: 1;
+  text-align: center;
 }
 
-.mcp-status-version {
-  font-size: 11px;
-  color: #8e8e93;
-  font-weight: 400;
+.mcp-hero-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, .08);
+}
+
+.mcp-hero-num {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.4px;
+}
+
+.mcp-hero-label {
+  font-size: 10px;
+  color: rgba(255, 255, 255, .38);
+  margin-top: 3px;
+  letter-spacing: .2px;
+}
+
+.mcp-hero-foot {
+  margin-top: 12px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, .28);
   font-family: 'SF Mono', 'Menlo', monospace;
+  text-align: center;
 }
 
-/* ── Section Label ── */
+/* ── Section label ──────────────────────────────────── */
 .mcp-section-label {
-  padding: 14px 16px 6px;
-  font-size: 12px;
+  padding: 20px 20px 8px;
+  font-size: 13px;
   font-weight: 600;
   color: #8e8e93;
   text-transform: uppercase;
   letter-spacing: .5px;
 }
 
-/* ── List ── */
-.mcp-list {
-  margin: 0 16px;
-  background: #ffffff;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(0,0,0,.05);
-  box-shadow: 0 1px 6px rgba(0,0,0,.04);
+.mcp-section-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
+.mcp-section-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: #c7c7cc;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.mcp-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8e8e93;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.mcp-link-btn:active {
+  opacity: .5;
+}
+
+/* ── Card list ──────────────────────────────────────── */
+.mcp-list {
+  margin: 0 16px;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #ececec;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+}
+
+/* ── Server row ─────────────────────────────────────── */
 .mcp-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 14px 14px 12px;
-  border-bottom: 0.5px solid rgba(0,0,0,.06);
+  padding: 13px 14px 13px 12px;
+  border-bottom: 0.5px solid #f2f2f7;
   gap: 12px;
 }
 
@@ -114,41 +233,52 @@
   font-weight: 600;
   color: #1d1d1f;
   letter-spacing: -.2px;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .mcp-item-desc {
   font-size: 12px;
-  color: #6e6e73;
+  color: #8e8e93;
   line-height: 1.45;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .mcp-item-tools {
   font-size: 10px;
-  color: #a0a0a8;
+  color: #b0b0b8;
   font-family: 'SF Mono', 'Menlo', monospace;
   letter-spacing: .1px;
+  line-height: 1.6;
 }
 
 .mcp-item-right {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 5px;
   flex-shrink: 0;
 }
 
-/* ── Toggle ── */
+.mcp-item-status {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .2px;
+}
+
+.mcp-item-status.enabled  { color: #34c759; }
+.mcp-item-status.disabled { color: #c7c7cc; }
+
+/* ── Toggle ─────────────────────────────────────────── */
 .mcp-toggle {
   width: 44px;
   height: 26px;
   border-radius: 13px;
-  background: #d1d1d6;
+  background: #e5e5ea;
   position: relative;
   cursor: pointer;
   transition: background .22s;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mcp-toggle.on { background: #1d1d1f; }
@@ -160,47 +290,392 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0,0,0,.20);
-  transition: left .22s cubic-bezier(.32,.72,0,1);
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+  transition: left .22s cubic-bezier(.32, .72, 0, 1);
 }
 
 .mcp-toggle.on .mcp-toggle-thumb { left: 21px; }
 
-.mcp-item-status {
+/* 深色 hero 上的變體 */
+.mcp-toggle-dark { background: rgba(255, 255, 255, .18); }
+.mcp-toggle-dark.on { background: #34c759; }
+.mcp-toggle-dark .mcp-toggle-thumb { box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+
+/* 縮小版 */
+.mcp-toggle.small {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+}
+.mcp-toggle.small .mcp-toggle-thumb {
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+}
+.mcp-toggle.small.on .mcp-toggle-thumb { left: 19px; }
+
+/* ── Tool rows ──────────────────────────────────────── */
+.mcp-group-head {
+  padding: 12px 14px 6px;
   font-size: 10px;
-  font-weight: 500;
-  letter-spacing: .2px;
+  font-weight: 600;
+  color: #aeaeb2;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  background: #fafafa;
+  border-bottom: 0.5px solid #f2f2f7;
+  font-family: 'SF Mono', 'Menlo', monospace;
 }
 
-.mcp-item-status.enabled  { color: #3a3a3c; }
-.mcp-item-status.disabled { color: #b0b0b8; }
+.mcp-tool-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 0.5px solid #f2f2f7;
+}
 
-/* ── Add Button ── */
-.mcp-add-btn {
-  display: block;
+.mcp-tool-item:last-child { border-bottom: none; }
+
+.mcp-tool-main { flex: 1; min-width: 0; }
+
+.mcp-tool-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
+  font-family: 'SF Mono', 'Menlo', monospace;
+  letter-spacing: -.1px;
+}
+
+.mcp-tool-desc {
+  font-size: 11px;
+  color: #8e8e93;
+  line-height: 1.45;
+  margin-top: 3px;
+  overflow: hidden;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.mcp-tool-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.mcp-param {
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: 9.5px;
+  color: #8e8e93;
+  background: #f2f2f7;
+  border-radius: 5px;
+  padding: 1.5px 5px;
+  white-space: nowrap;
+}
+
+.mcp-tool-item.is-off .mcp-tool-name,
+.mcp-tool-item.is-off .mcp-tool-desc {
+  color: #c7c7cc;
+}
+
+/* ── Character permission rows ──────────────────────── */
+.mcp-perm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 0.5px solid #f2f2f7;
+}
+
+.mcp-perm-row:last-child { border-bottom: none; }
+
+.mcp-perm-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f2f2f7;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mcp-perm-avatar img {
   width: 100%;
-  padding: 14px;
-  border: 1.5px dashed rgba(0,0,0,.15);
-  border-radius: 14px;
-  background: transparent;
-  font-size: 15px;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mcp-perm-avatar svg {
+  width: 17px;
+  height: 17px;
+  stroke: #c7c7cc;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mcp-perm-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-perm-name {
+  font-size: 14px;
   font-weight: 500;
-  color: #3a3a3c;
+  color: #1d1d1f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-perm-sub {
+  font-size: 11px;
+  color: #c7c7cc;
+  margin-top: 1px;
+}
+
+/* ── Reminder rows ──────────────────────────────────── */
+.mcp-reminder-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 0.5px solid #f2f2f7;
+}
+
+.mcp-reminder-item:last-child { border-bottom: none; }
+
+.mcp-reminder-main { flex: 1; min-width: 0; }
+
+.mcp-reminder-time {
+  font-size: 10.5px;
+  color: #a0a0a8;
+  font-family: 'SF Mono', 'Menlo', monospace;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mcp-reminder-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f2f2f7;
+  color: #8e8e93;
+  font-size: 9.5px;
+  font-family: 'SF Mono', 'Menlo', monospace;
+}
+
+.mcp-reminder-badge.soon {
+  background: rgba(52, 199, 89, .12);
+  color: #2a9c46;
+}
+
+.mcp-reminder-text {
+  font-size: 13.5px;
+  color: #1d1d1f;
+  margin-top: 3px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Tool call log ──────────────────────────────────── */
+.mcp-log-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 14px;
+  border-bottom: 0.5px solid #f2f2f7;
+}
+
+.mcp-log-item:last-child { border-bottom: none; }
+
+.mcp-log-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c0c0c5;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.mcp-log-dot.ok  { background: #34c759; }
+.mcp-log-dot.err { background: #ff3b30; }
+
+.mcp-log-main { flex: 1; min-width: 0; }
+
+.mcp-log-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mcp-log-name {
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d1d1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcp-log-char {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #f2f2f7;
+  color: #8e8e93;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mcp-log-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: #c7c7cc;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mcp-log-sub {
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: 10.5px;
+  color: #a0a0a8;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-log-item.err .mcp-log-sub { color: #d05a52; }
+
+/* ── Chevron row (notifications) ────────────────────── */
+.mcp-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
   cursor: pointer;
-  text-align: center;
+  transition: background .12s;
+}
+
+.mcp-row-btn:active { background: #f9f9fb; }
+
+.mcp-row-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mcp-row-btn-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #f2f2f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mcp-row-btn-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: #6e6e73;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mcp-row-btn-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #1d1d1f;
+}
+
+.mcp-row-btn-desc {
+  font-size: 11px;
+  color: #aeaeb2;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.mcp-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ── Buttons ────────────────────────────────────────── */
+.mcp-mini-btn {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: none;
+  background: #f2f2f7;
+  color: #3a3a3c;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
   transition: background .15s;
 }
 
-.mcp-add-btn:active { background: rgba(0,0,0,.04); }
+.mcp-mini-btn:active { background: #e5e5ea; }
+.mcp-mini-btn.wide { width: 100%; padding: 12px; }
 
-/* ── Info block ── */
+.mcp-add-wrap {
+  margin: 10px 16px 0;
+}
+
+.mcp-add-btn {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border: 1.5px dashed #dcdce0;
+  border-radius: 14px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: #8e8e93;
+  cursor: pointer;
+  text-align: center;
+  transition: background .15s, border-color .15s;
+}
+
+.mcp-add-btn:active {
+  background: rgba(0, 0, 0, .03);
+  border-color: #c7c7cc;
+}
+
+/* ── Info block ─────────────────────────────────────── */
 .mcp-info-block {
   margin: 20px 16px 0;
-  padding: 14px;
+  padding: 14px 16px;
   background: #fff;
-  border-radius: 12px;
-  border: 1px solid rgba(0,0,0,.05);
+  border-radius: 14px;
+  border: 1px solid #ececec;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
 }
 
 .mcp-info-title {
@@ -212,25 +687,65 @@
 
 .mcp-info-text {
   font-size: 12px;
-  color: #6e6e73;
-  line-height: 1.55;
-}
-
-/* ── Empty ── */
-.mcp-empty {
-  padding: 40px;
-  text-align: center;
   color: #8e8e93;
-  font-size: 14px;
+  line-height: 1.6;
 }
 
-/* ── Toast ── */
+.mcp-info-text code {
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: 10.5px;
+  background: #f2f2f7;
+  color: #6e6e73;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.mcp-bottom-space { height: 40px; }
+
+/* ── Chips ──────────────────────────────────────────── */
+.mcp-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f2f2f7;
+  color: #8e8e93;
+  font-size: 9px;
+  letter-spacing: .2px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.mcp-chip.muted { background: #f7f7f9; color: #c7c7cc; }
+
+/* ── Empty state ────────────────────────────────────── */
+.mcp-empty {
+  padding: 30px 20px;
+  text-align: center;
+  color: #aeaeb2;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.mcp-empty svg {
+  display: block;
+  margin: 0 auto 8px;
+  width: 26px;
+  height: 26px;
+  stroke: #d1d1d6;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Toast ──────────────────────────────────────────── */
 .mcp-toast {
   position: fixed;
   bottom: 100px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
-  background: rgba(0,0,0,.82);
+  background: rgba(0, 0, 0, .82);
   color: #fff;
   font-size: 13px;
   font-weight: 500;
@@ -241,6 +756,9 @@
   z-index: 9999;
   pointer-events: none;
   white-space: nowrap;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mcp-toast.show {

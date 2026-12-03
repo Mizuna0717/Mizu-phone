@@ -415,19 +415,12 @@ function _pmsgEnsureUserChat() {
         }
       }
 
-      // ★ 拉「角色 ↔ 用户」在 iMessage 里的最近聊天记录
-      var recentHistory = _pmsgPullOwnerChatHistory(ownerCharId, 20);
-      var historyBlock = '';
-      if (recentHistory.length > 0) {
-        historyBlock = '=== RECENT iMESSAGE CHAT BETWEEN OWNER AND USER ===\n' +
-          '(This is the MAIN STORYLINE. The contacts\' messages MUST feel consistent with this context.\n' +
-          ' Do NOT contradict what was said here.)\n';
-        recentHistory.forEach(function(m){
-          historyBlock += '  [' + m.sender + '] ' + m.content + '\n';
-        });
-        historyBlock += '\n';
-      }
-      console.log('[rollMessageChats] 历史聊天条数 =', recentHistory.length);
+      // ★ 統一上下文：角色人設 / 最近聊天 / 長期記憶 / 世界書（關鍵詞觸發）
+      var _pctx = await phonePrefetchContext(ownerInfo.char, { chatLimit: 20 });
+      var historyBlock = _pctx.chatHistoryBlock;
+      var memoryBlock = _pctx.memoryBlock;
+      console.log('[rollMessageChats] 上下文就緒 | 聊天:', !!historyBlock,
+        '| 記憶:', !!memoryBlock, '| 世界書:', !!_pctx.worldBlock);
 
       // ===== 1. 选联络人 =====
       var selectedNpcs = [];
@@ -465,7 +458,7 @@ function _pmsgEnsureUserChat() {
       }
 
       // ===== 4. 构建 prompt =====
-      var worldbookBlk = _pmsgBuildWorldbookBlock();
+      var worldbookBlk = _pctx.worldBlock;
 
       var contactsBlock = '';
         if (useGeneratedContacts) {
@@ -474,20 +467,20 @@ function _pmsgEnsureUserChat() {
           'There is NO predefined contact list. You MUST invent fictional contacts\n' +
           'that would realistically exist in the PHONE OWNER\'s world.\n\n' +
           '★ HOW MANY CONTACTS — read the phone owner\'s personality CAREFULLY and decide:\n' +
-          '   - VERY social / extroverted / outgoing / popular / friendly / 社交达人 / 热情开朗\n' +
+          '   - VERY social / extroverted / outgoing / popular / friendly / 社交达人 / 热情开朗\n' + // i18n-ignore
           '       → generate 12-15 contacts\n' +
           '   - MODERATELY social / balanced / ordinary\n' +
           '       → generate 9-11 contacts\n' +
-          '   - INTROVERTED / loner / quiet / cold / antisocial / 孤僻冷漠 / 不善社交\n' +
+          '   - INTROVERTED / loner / quiet / cold / antisocial / 孤僻冷漠 / 不善社交\n' + // i18n-ignore
           '       → generate 6-8 contacts\n' +
           '   ★ MINIMUM 6, MAXIMUM 15. NEVER outside this range.\n' +
           '   ★ Reflect their personality through NUMBER of contacts, not just content.\n\n' +
                     'Each contact needs: Name, Nickname (optional), Personality, Background, Language,\n' +
           'AND a "familiarity" field with one of:\n' +
-          '   - "close"        : family / lover / best friend / 家人 / 恋人 / 死党\n' +
-          '   - "friend"       : friend / colleague / 朋友 / 同事\n' +
-          '   - "acquaintance" : casual / 点头之交 / 不太熟\n' +
-          '   - "stranger"     : first-time / 陌生人 / 推销 / 客服\n' +
+          '   - "close"        : family / lover / best friend / 家人 / 恋人 / 死党\n' + // i18n-ignore
+          '   - "friend"       : friend / colleague / 朋友 / 同事\n' + // i18n-ignore
+          '   - "acquaintance" : casual / 点头之交 / 不太熟\n' + // i18n-ignore
+          '   - "stranger"     : first-time / 陌生人 / 推销 / 客服\n' + // i18n-ignore
           '★ Social characters → MANY close & friend. Cold/lonely → mostly acquaintance & stranger.\n\n';
       } else {
         var npcList = selectedNpcs.map(function(npc, idx){
@@ -522,15 +515,15 @@ function _pmsgEnsureUserChat() {
           '     STEP 2: ALL messages MUST be written in that native language FIRST,\n' +
           '             then a Chinese translation in parentheses on the SAME line.\n' +
           '     Format examples:\n' +
-          '       Japanese : "おはよう (早上好)"\n' +
-          '       Korean   : "안녕 (你好)"\n' +
-          '       English  : "Good morning (早上好)"\n' +
-          '       Spanish  : "Buenos días (早上好)"\n' +
-          '       Russian  : "Доброе утро (早上好)"\n' +
-          '       French   : "Bonjour (早上好)"\n' +
+          '       Japanese : "おはよう (早上好)"\n' + // i18n-ignore
+          '       Korean   : "안녕 (你好)"\n' + // i18n-ignore
+          '       English  : "Good morning (早上好)"\n' + // i18n-ignore
+          '       Spanish  : "Buenos días (早上好)"\n' + // i18n-ignore
+          '       Russian  : "Доброе утро (早上好)"\n' + // i18n-ignore
+          '       French   : "Bonjour (早上好)"\n' + // i18n-ignore
           '     DO NOT default to English — use the character\'s TRUE native language.\n' +
           '     If a message contains an emoji or symbol only (e.g. "😊"), no translation needed.\n' +
-          '   - Brands must match that culture (NEVER inject 美团 / 微信 / 淘宝 into foreign worlds).\n';
+          '   - Brands must match that culture (NEVER inject 美团 / 微信 / 淘宝 into foreign worlds).\n'; // i18n-ignore
       }     
 
       var prompt =
@@ -544,7 +537,11 @@ function _pmsgEnsureUserChat() {
           ? '=== WORLD SETTING (all messages MUST stay consistent with this) ===\n' + worldbookBlk + '\n\n'
           : '') +
 
-        historyBlock +   // ★ 新增
+        (memoryBlock
+          ? '=== MEMORY (long-term & recent, MUST stay consistent) ===\n' + memoryBlock + '\n\n'
+          : '') +
+
+        historyBlock +
 
         contactsBlock +
 
@@ -586,7 +583,7 @@ function _pmsgEnsureUserChat() {
         '   - In the FIRST object of the array, add a field "ownerCallsUser".\n' +
         '   - It is the contact name the phone owner uses for the user in his/her phone.\n' +
         '   - MUST match the owner\'s personality & relationship with the user.\n' +
-        '     Examples: "老婆", "蠢货", "社长", "那个女人", "Boss", "Master", "笨蛋".\n' +
+        '     Examples: "老婆", "蠢货", "社长", "那个女人", "Boss", "Master", "笨蛋".\n' + // i18n-ignore
         '   - If no special nickname, use the user\'s real name.\n' +
         '   - Only the FIRST object needs this field. Others can omit.\n\n' +
 
@@ -711,7 +708,7 @@ function _pmsgEnsureUserChat() {
 
       } catch (e) {
         console.error('[rollMessageChats] error:', e);
-        showToast('Error: ' + (e.message || String(e)));
+        if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e)));
         openPhoneApp('messages');
       }
     };

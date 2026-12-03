@@ -170,13 +170,11 @@
     if (isOngoing) cls += ' pcal-event-ongoing';
     if (!hasThoughts) cls += ' pcal-event-nothoughts';
 
-    var onClickAttr = hasThoughts
-      ? 'onclick="pcalToggleEventThoughts(\'' + _pcalEscape(event.id) + '\')" '
-      : '';
+    var onClickAttr = 'onclick="openCalendarEventDetail(\'' + _pcalEscape(event.id) + '\')" ';
 
     var h = '<div class="' + cls + '" data-event-id="' + _pcalEscape(event.id) + '" ' +
             onClickAttr +
-            'style="cursor:' + (hasThoughts ? 'pointer' : 'default') + ';-webkit-tap-highlight-color:transparent">';
+            'style="cursor:pointer;-webkit-tap-highlight-color:transparent">';
 
     // 主体行
     h += '<div class="pcal-event-main">';
@@ -217,13 +215,6 @@
     h += '</div>';   // /meta
     h += '</div>';   // /info
     h += '</div>';   // /main
-
-    // 展开的想法（默认折叠）
-    if (hasThoughts) {
-      h += '<div class="pcal-event-thoughts">';
-      h += '<div class="pcal-thoughts-text">' + _pcalEscape(event.thoughts) + '</div>';
-      h += '</div>';
-    }
 
     h += '</div>';
     return h;
@@ -353,7 +344,7 @@ window.pcalToggleEventThoughts = function(eventId) {
   // ══════════════════════════════════════════════
   //  10. Prompt 构建
   // ══════════════════════════════════════════════
-  function _pcalBuildPrompt(ownerInfo, contactsText, historyBlock, worldbookBlk, todayStr) {
+  function _pcalBuildPrompt(ownerInfo, contactsText, historyBlock, worldbookBlk, todayStr, memoryBlock) {
     var prompt =
       'You are writing a REALISTIC CALENDAR for a fictional phone owner.\n' +
       'The phone owner is "' + ownerInfo.name + '".\n' +
@@ -362,6 +353,8 @@ window.pcalToggleEventThoughts = function(eventId) {
       '=== PHONE OWNER ===\n' + ownerInfo.block + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent) ===\n' + memoryBlock + '\n\n' : '') +
 
       (contactsText ? '=== CONTACTS (from Messages app) ===\n' + contactsText + '\n\n' : '') +
 
@@ -420,7 +413,7 @@ window.pcalToggleEventThoughts = function(eventId) {
       '     - Anniversary of important life events (met X, wedding, debut, etc.)\n' +
       '     - Cultural holidays in their region\n' +
       '  2. Scan the CHAT HISTORY for ANY mentioned date or plan:\n' +
-      '     - "下个月是我生日" / "my birthday is on..." / "다음 주에 우리 기념일"\n' +
+      '     - "下个月是我生日" / "my birthday is on..." / "다음 주에 우리 기념일"\n' + // i18n-ignore
       '     - Trips / meetups / deadlines / promises with a date\n' +
             '     - The USER\'S birthday if mentioned (the owner cares about it!)\n' +
       '  3. If a date is found, it MUST be included in the calendar,\n' +
@@ -435,15 +428,15 @@ window.pcalToggleEventThoughts = function(eventId) {
       '                                   send gifts / post on social\n\n' +
 
       '  EXAMPLE — birthday on day +30:\n' +
-      '    day +14: "Enのプレゼントを探す (给En挑礼物)"        [birthday-prep]\n' +
-      '    day +28: "レストランを予約する (预订餐厅)"         [birthday-prep]\n' +
-      '    day +30: "Enの誕生日パーティー (En的生日派对)"     [birthday]\n' +
-      '    day +31: "お礼のメッセージを送る (发感谢消息)"     [birthday-followup]\n\n' +
+      '    day +14: "Enのプレゼントを探す (给En挑礼物)"        [birthday-prep]\n' + // i18n-ignore
+      '    day +28: "レストランを予約する (预订餐厅)"         [birthday-prep]\n' + // i18n-ignore
+      '    day +30: "Enの誕生日パーティー (En的生日派对)"     [birthday]\n' + // i18n-ignore
+      '    day +31: "お礼のメッセージを送る (发感谢消息)"     [birthday-followup]\n\n' + // i18n-ignore
 
       '  If the birthday is on day -14 (two weeks ago):\n' +
-      '    day -28: "プレゼントを準備する (准备礼物)"         [birthday-prep]\n' +
-      '    day -14: "ユーザーの誕生日 (用户生日)"            [birthday]\n' +
-      '    day -13: "お礼の写真を送る (发送感谢照片)"        [birthday-followup]\n\n' +
+      '    day -28: "プレゼントを準備する (准备礼物)"         [birthday-prep]\n' + // i18n-ignore
+      '    day -14: "ユーザーの誕生日 (用户生日)"            [birthday]\n' + // i18n-ignore
+      '    day -13: "お礼の写真を送る (发送感谢照片)"        [birthday-followup]\n\n' + // i18n-ignore
 
       '★ SPECIAL FIELDS:\n' +
       '  - "isSpecial":  true\n' +
@@ -458,16 +451,16 @@ window.pcalToggleEventThoughts = function(eventId) {
       '      "plan"                 — a specific plan mentioned in chat\n\n' +
 
       '★ TITLE CONVENTION for special events:\n' +
-      '  - Birthday of the owner themselves → include "自分の誕生日" / "My birthday"\n' +
-      '  - Birthday of user → include the user name → "Enの誕生日" / "En\'s birthday"\n' +
-      '  - Prep events → include action + target → "Enのプレゼントを買う" / "Buy gift for En"\n' +
-      '  - Followup → "お礼を言う" / "Thank-you message"\n\n' +
+      '  - Birthday of the owner themselves → include "自分の誕生日" / "My birthday"\n' + // i18n-ignore
+      '  - Birthday of user → include the user name → "Enの誕生日" / "En\'s birthday"\n' + // i18n-ignore
+      '  - Prep events → include action + target → "Enのプレゼントを買う" / "Buy gift for En"\n' + // i18n-ignore
+      '  - Followup → "お礼を言う" / "Thank-you message"\n\n' + // i18n-ignore
 
       '=== STEP 5: EVENT FIELDS ===\n' +
       'Each event:\n' +
       '  - "title"        : event title (in owner\'s NATIVE language).\n' +
       '                     If the event is WITH a specific person, include them:\n' +
-      '                     "山田さんとランチ" / "Lunch with 山田" / "과 山田 점심"\n' +
+      '                     "山田さんとランチ" / "Lunch with 山田" / "과 山田 점심"\n' + // i18n-ignore
       '  - "category"     : one of:\n' +
       '                     work / personal / social / health / education / travel /\n' +
       '                     appointment / reminder / freelance / family / date /\n' +
@@ -490,9 +483,9 @@ window.pcalToggleEventThoughts = function(eventId) {
       '                     (objective, not the owner\'s feelings).\n' +
       '                     In owner\'s NATIVE language, with Chinese translation in ().\n' +
       '                     Examples:\n' +
-      '                       "Weekly team meeting to review progress (每周团队会，回顾进度)"\n' +
-      '                       "Buy a birthday gift for En (给 En 买生日礼物)"\n' +
-      '                       "Pick up dry cleaning on the way home (回家路上取干洗的衣服)"\n' +
+      '                       "Weekly team meeting to review progress (每周团队会，回顾进度)"\n' + // i18n-ignore
+      '                       "Buy a birthday gift for En (给 En 买生日礼物)"\n' + // i18n-ignore
+      '                       "Pick up dry cleaning on the way home (回家路上取干洗的衣服)"\n' + // i18n-ignore
       '                     Keep it SHORT (under 60 chars). If the event is trivial,\n' +
       '                     you may use an empty string "" to skip the description.\n' +
       '  - "thoughts"     : 1-2 sentences in owner\'s inner voice (native language)\n\n' +
@@ -506,7 +499,7 @@ window.pcalToggleEventThoughts = function(eventId) {
       '=== STEP 7: LANGUAGE ===\n' +
       'ALL text (titles, locations, thoughts) in owner\'s NATIVE language.\n' +
       'Non-Chinese text → native language FIRST, Chinese translation in parentheses.\n' +
-      'Format: "山田さんとランチ (和山田吃午餐)"\n' +
+      'Format: "山田さんとランチ (和山田吃午餐)"\n' + // i18n-ignore
       'Pure Chinese → no translation.\n\n' +
 
       '=== OUTPUT ===\n' +
@@ -548,7 +541,9 @@ window.pcalToggleEventThoughts = function(eventId) {
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 30 });
+    var worldbookBlk = _pctx.worldBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
     // 拉联系人
     var contactsText = '';
@@ -567,24 +562,19 @@ window.pcalToggleEventThoughts = function(eventId) {
       if (contacts.length > 0) contactsText = contacts.map(function(n, i){ return (i+1) + '. ' + n; }).join('\n');
     }
 
-    // 聊天记录（权重高于世界书）
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 30) : [];
-    var historyBlock = '';
-    if (recent.length > 0) {
-      historyBlock = '=== CHAT HISTORY (HIGHEST PRIORITY — extract events, dates, plans from here) ===\n';
-      recent.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-    }
+    // 聊天記錄（權重高於世界書）
+    var historyBlock = _pctx.chatHistoryBlock;
 
     // 今天的日期字符串
     var now = new Date();
     var todayStr = now.getFullYear() + '-' + ('' + (now.getMonth()+1)).padStart(2,'0') + '-' + ('' + now.getDate()).padStart(2,'0');
 
-    var prompt = _pcalBuildPrompt(ownerInfo, contactsText, historyBlock, worldbookBlk, todayStr);
+    var prompt = _pcalBuildPrompt(ownerInfo, contactsText, historyBlock, worldbookBlk, todayStr, memoryBlock);
     console.log('[rollCalendarData] prompt 长度:', prompt.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollCalendarData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollCalendarData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollCalendarData] raw reply 长度:', rawReply.length);
 
@@ -685,6 +675,32 @@ window.pcalToggleEventThoughts = function(eventId) {
   // ══════════════════════════════════════════════
   //  12. 骰子主入口
   // ══════════════════════════════════════════════
+  // ══════════════════════════════════════════════
+  //  事件詳情頁
+  // ══════════════════════════════════════════════
+  function _pcalEventDetailHTML(e) {
+    var d = e.startTime ? new Date(e.startTime) : null;
+    var timeStr = e.allDay ? 'All day' : (d ? ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '');
+    var h = '';
+    h += PDetail.hero(e.id || e.title, _pcalCategoryLabel(e.category));
+    h += PDetail.meta([
+      { label: 'Date', value: d ? PDetail.fmtDate(d.getTime()) : '' },
+      { label: 'Time', value: timeStr },
+      { label: 'Category', value: _pcalCategoryLabel(e.category) },
+      { label: 'Location', value: e.location || '' },
+      { label: 'Status', value: _pcalStatusLabel(e.status) }
+    ]);
+    if (e.description) h += PDetail.text('', e.description);
+    if (e.thoughts) h += PDetail.quote('\u5FC3\u8072', e.thoughts);
+    return h;
+  }
+
+  window.openCalendarEventDetail = function (id) {
+    var e = PDetail.byId(PAU.list('calendarData', PAU.ownerCharId()), id);
+    if (!e) { showToast('Event not found'); return; }
+    PDetail.open({ appId: 'calendar', title: e.title, bodyHTML: _pcalEventDetailHTML(e) });
+  };
+
   window.rollCalendarData = async function() {
     var ownerCharId = (typeof _pmsgOwnerCharId === 'function') ? _pmsgOwnerCharId() : '__no_owner__';
     console.log('[rollCalendarData] ownerCharId =', ownerCharId);

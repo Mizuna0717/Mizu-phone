@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Game Template</title>
+<style>
+/* 版面只寫自己的 class；顏色/圓角/按鈕一律用 game-theme.css 的 --mz-* tokens。
+   最上面要預留 host 懸浮膠囊的高度（safe-area + 62px）。 */
+[hidden] { display: none !important; }
+body { margin: 0; }
+.tpl-page {
+  min-height: 100%;
+  padding: calc(env(safe-area-inset-top, 0px) + 62px) 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+.tpl-title { font-size: 20px; font-weight: 700; margin: 4px 0 6px; }
+.tpl-muted { font-size: 12px; color: var(--mz-text-3); }
+.tpl-list { margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div class="tpl-page">
+  <div class="mz-card">
+    <div class="tpl-title" id="title">Game Template</div>
+    <div class="tpl-muted" id="subtitle"></div>
+    <div class="mz-source" id="source"></div>
+
+    <div class="mz-section">
+      <div class="mz-label">Your input</div>
+      <textarea class="mz-textarea" id="input" placeholder="Type here…"></textarea>
+      <div class="q-row" style="margin-top:10px;display:flex;gap:8px">
+        <button type="button" class="mz-btn mz-btn-primary" id="runBtn" style="flex:1">Run</button>
+      </div>
+    </div>
+
+    <div class="mz-section">
+      <div class="mz-label">Output</div>
+      <div class="mz-item" id="output"><div class="mz-item-meta">—</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var host = window.MizuHost;
+  var boot = (host && host.boot) || {};
+  var ctx = boot.context || {};
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderSource() {
+    var box = $('source');
+    var bits = [];
+    if (ctx.character) bits.push(ctx.character.name);
+    if (ctx.mask) bits.push(ctx.mask.name);
+    if (ctx.worldbook && ctx.worldbook.names && ctx.worldbook.names.length) bits.push(ctx.worldbook.names.join(' · '));
+    if (ctx.api) bits.push(ctx.api.model || ctx.api.name || 'API');
+    box.innerHTML = bits.map(function (b) { return '<span class="mz-source-chip">' + esc(b) + '</span>'; }).join('');
+  }
+
+  function run() {
+    var input = $('input').value.trim();
+    if (!input) return;
+    if (!host || !host.chat) {
+      $('output').innerHTML = '<div class="mz-item-meta">Open this inside the Game app to use AI.</div>';
+      return;
+    }
+    var btn = $('runBtn');
+    btn.disabled = true;
+    btn.textContent = '…';
+    $('output').innerHTML = '<div class="mz-item-meta">Thinking…</div>';
+
+    host.chat([
+      { role: 'system', content: (ctx.character && ctx.character.personaBlock) || '' },
+      { role: 'user', content: input }
+    ], { temperature: 0.8, maxTokens: 500 })
+      .then(function (text) {
+        $('output').innerHTML = '<div class="mz-item-meta">' + esc(text) + '</div>';
+        host.save('lastOutput', String(text).slice(0, 2000));
+      })
+      .catch(function (e) {
+        $('output').innerHTML = '<div class="mz-item-meta">' + esc((e && e.message) || 'Failed') + '</div>';
+      })
+      .then(function () {
+        btn.disabled = false;
+        btn.textContent = 'Run';
+      });
+  }
+
+  function init() {
+    if (host && host.applyI18n) host.applyI18n();
+    renderSource();
+    $('subtitle').textContent = ctx.character ? ctx.character.name : 'No character selected';
+    $('runBtn').addEventListener('click', run);
+    if (host && host.onLangChange) host.onLangChange(renderSource);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

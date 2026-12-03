@@ -1,0 +1,919 @@
+/* ========== Yume（夢）— 夢男沉浸式小世界 ========== */
+/* 深色夢核、黑白灰、破碎感；四/五個子頁共用 */
+
+.screen.yu {
+  background: #0a0a0c;
+  color: #e8e8ec;
+}
+.screen.yu .nav-bar {
+  background: #0a0a0c;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.screen.yu .nav-title {
+  color: #f2f2f7;
+}
+.screen.yu .nav-btn svg path,
+.screen.yu .nav-btn svg circle,
+.screen.yu .nav-btn svg rect,
+.screen.yu .nav-btn svg line {
+  stroke: #f2f2f7 !important;
+}
+.screen.yu .screen-body {
+  background: #0a0a0c;
+  color: #e8e8ec;
+}
+.screen.yu .screen-body::-webkit-scrollbar { width: 0; }
+
+/* ---------- 工具列 / 按鈕 ---------- */
+.yu-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 10px;
+}
+.yu-toolbar-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #f2f2f7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.yu-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: #8e8e93;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  padding: 1px 7px;
+}
+.yu-btn {
+  border: none;
+  border-radius: 18px;
+  background: #f2f2f7;
+  color: #0a0a0c;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.yu-btn:active { opacity: .75; }
+.yu-btn.ghost {
+  background: transparent;
+  color: #e8e8ec;
+  border: 1px solid rgba(255,255,255,.16);
+}
+.yu-btn.wide {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 6px 16px 18px;
+  padding: 13px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+/* ---------- 清單 / 卡片 ---------- */
+.yu-list {
+  padding: 0 16px 20px;
+}
+.yu-card {
+  background: #131316;
+  border: 1px solid rgba(255,255,255,.05);
+  border-radius: 14px;
+  padding: 14px 15px;
+  margin-bottom: 10px;
+}
+.yu-date {
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: #8e8e93;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.yu-mood {
+  font-size: 10px;
+  color: #b8b8c0;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+.yu-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2f2f7;
+  margin: 6px 0 4px;
+}
+.yu-text {
+  font-size: 15px;
+  line-height: 1.68;
+  color: #d4d4da;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.yu-trans-toggle {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #8e8e93;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.yu-trans {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 2px solid rgba(255,255,255,.18);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #a8a8b0;
+  white-space: pre-wrap;
+}
+
+/* 推文卡片 */
+.yu-tweet { cursor: pointer; }
+.yu-tweet:active { background: #17171b; }
+.yu-tweet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.yu-type {
+  font-size: 11px;
+  color: #c9c9d1;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  padding: 1px 7px;
+}
+.yu-time {
+  font-size: 11px;
+  color: #6e6e73;
+}
+.yu-actions {
+  display: flex;
+  gap: 22px;
+  margin-top: 12px;
+}
+.yu-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+/* 偶像發文入口 */
+.yu-idol-post {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 16px 12px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(255,255,255,.16);
+  border-radius: 12px;
+  font-size: 13px;
+  color: #b8b8c0;
+}
+
+/* 空狀態 */
+.yu-empty {
+  text-align: center;
+  padding: 48px 24px;
+}
+.yu-empty-title {
+  font-size: 15px;
+  color: #d4d4da;
+  margin-bottom: 6px;
+}
+.yu-empty-sub {
+  font-size: 13px;
+  color: #6e6e73;
+  line-height: 1.6;
+}
+
+/* ---------- 執念狀態 ---------- */
+.yu-mood-card {
+  margin: 0 16px 14px;
+  padding: 18px 16px;
+  background: #131316;
+  border: 1px solid rgba(255,255,255,.05);
+  border-radius: 16px;
+}
+.yu-mood-phase {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #f2f2f7;
+  margin-bottom: 16px;
+}
+.yu-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.yu-bar-label {
+  width: 48px;
+  font-size: 12px;
+  color: #8e8e93;
+  flex-shrink: 0;
+}
+.yu-bar-wrap {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.08);
+  overflow: hidden;
+}
+.yu-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .7s cubic-bezier(.4,0,.2,1);
+}
+.yu-bar.sanity { background: linear-gradient(90deg, #2a2a30, #c7c7cc); }
+.yu-bar.love   { background: linear-gradient(90deg, #3a3a42, #f2f2f7); }
+.yu-bar-val {
+  width: 32px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8e8ec;
+}
+.yu-spark {
+  width: 100%;
+  height: 64px;
+  margin-top: 6px;
+  display: block;
+}
+.yu-spark-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 11px;
+  color: #8e8e93;
+  margin-top: 2px;
+}
+.yu-spark-legend .lg-sanity::before,
+.yu-spark-legend .lg-love::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.yu-spark-legend .lg-sanity::before { background: #8e8e93; }
+.yu-spark-legend .lg-love::before   { background: #f2f2f7; }
+.yu-spark-empty {
+  font-size: 12px;
+  color: #6e6e73;
+  padding: 12px 0 4px;
+}
+
+.yu-timeline { padding: 0 16px 20px; }
+.yu-event {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  font-size: 12px;
+}
+.yu-event-ts { color: #6e6e73; flex-shrink: 0; }
+.yu-event-txt { color: #b8b8c0; line-height: 1.5; }
+
+/* ---------- 設定頁 ---------- */
+.yu-set-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 16px 16px;
+}
+.yu-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #1c1c21;
+  border: 1px solid rgba(255,255,255,.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8e8e93;
+  font-size: 26px;
+  font-weight: 600;
+}
+.yu-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yu-hero-name {
+  margin-top: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #f2f2f7;
+}
+.yu-hero-handle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #8e8e93;
+}
+.yu-section-title {
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #6e6e73;
+  text-transform: uppercase;
+  padding: 18px 22px 8px;
+}
+.yu-set-card {
+  margin: 0 16px;
+  background: #131316;
+  border: 1px solid rgba(255,255,255,.05);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.yu-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-bottom: 1px solid rgba(255,255,255,.045);
+  cursor: pointer;
+}
+.yu-set-row:last-child { border-bottom: none; }
+.yu-set-label {
+  font-size: 14px;
+  color: #e8e8ec;
+}
+.yu-set-value {
+  font-size: 13px;
+  color: #8e8e93;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yu-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: .5;
+  stroke: #c7c7cc;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.yu-seg {
+  display: flex;
+  background: #1c1c21;
+  border-radius: 10px;
+  padding: 2px;
+}
+.yu-seg button {
+  border: none;
+  background: transparent;
+  color: #8e8e93;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.yu-seg button.active {
+  background: #f2f2f7;
+  color: #0a0a0c;
+  font-weight: 600;
+}
+.yu-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 88px;
+  background: #1c1c21;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 10px;
+  color: #e8e8ec;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  outline: none;
+  resize: vertical;
+}
+.yu-textarea::placeholder { color: #5e5e66; }
+.yu-select {
+  background: #1c1c21;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 9px;
+  color: #e8e8ec;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 7px 10px;
+  outline: none;
+  max-width: 150px;
+}
+.yu-toggle {
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: rgba(255,255,255,.14);
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background .2s;
+}
+.yu-toggle.on { background: #e8e8ec; }
+.yu-knob {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e8e8ec;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: left .2s, background .2s;
+}
+.yu-toggle.on .yu-knob { left: 20px; background: #0a0a0c; }
+
+/* 選擇器彈窗 */
+.yu-pick-list { padding: 4px 0 8px; max-height: 56vh; overflow-y: auto; }
+.yu-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f2;
+}
+.yu-pick:active { background: #f7f7f9; }
+.yu-pick-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #efeff1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8e8e93;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.yu-pick-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yu-pick-name { flex: 1; font-size: 14px; color: #1d1d1f; }
+.yu-pick-check { color: #1d1d1f; font-weight: 700; }
+
+.yu-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #1d1d1f;
+}
+.yu-num {
+  width: 72px;
+  padding: 8px;
+  border: 1px solid #e0e0e4;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  text-align: center;
+  color: #1d1d1f;
+  background: #fff;
+}
+.yu-step {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e0e0e4;
+  background: #fff;
+  font-size: 18px;
+  line-height: 1;
+  color: #1d1d1f;
+  cursor: pointer;
+}
+
+/* ---------- 底部 Tab：半透明懸浮膠囊（--dock-*） ---------- */
+.yu-tabbar {
+  display: flex;
+  gap: 2px;
+  padding: var(--dock-pad-y, 4px) var(--dock-pad-x, 6px);
+  margin: 0 var(--dock-inset-x, 12px) var(--dock-gap, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  background: var(--dock-bg-dark, rgba(30, 30, 30, 0.8));
+  border: var(--dock-border-dark, 0.5px solid rgba(255, 255, 255, 0.1));
+  border-radius: var(--dock-radius, 999px);
+  box-shadow: var(--dock-shadow-dark, 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12));
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+#screen-yume .screen-body { padding-bottom: 96px; }
+.yu-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 0;
+  color: #6e6e73;
+  font-size: 10px;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: color .15s;
+}
+.yu-tab.active { color: #f2f2f7; }
+.yu-tab svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 聊天室（iMessage 風） ---------- */
+.yu-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+}
+.yu-chat-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #1c1c21;
+  border: 1px solid rgba(255,255,255,.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8e8e93;
+  font-size: 13px;
+  font-weight: 600;
+}
+.yu-chat-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yu-chat-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f2f2f7;
+  line-height: 1.2;
+}
+.yu-chat-sub {
+  font-size: 10px;
+  color: #6e6e73;
+  letter-spacing: .06em;
+}
+.yu-chat-msgs {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.yu-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 100%;
+}
+.yu-msg.user { justify-content: flex-end; }
+.yu-bubble {
+  max-width: 76%;
+  padding: 9px 13px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.yu-bubble.fan {
+  background: #26262c;
+  color: #f2f2f7;
+  border-bottom-left-radius: 5px;
+}
+.yu-bubble.user {
+  background: #f2f2f7;
+  color: #0a0a0c;
+  border-bottom-right-radius: 5px;
+}
+.yu-chat-trans-btn {
+  font-size: 11px;
+  color: #8e8e93;
+  margin-top: 4px;
+  cursor: pointer;
+}
+.yu-chat-trans {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255,255,255,.10);
+  font-size: 12px;
+  color: #b8b8c0;
+  white-space: pre-wrap;
+}
+.yu-chat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255,255,255,.07);
+  background: #0a0a0c;
+  flex-shrink: 0;
+}
+.yu-chat-input {
+  flex: 1;
+  background: #16161a;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 18px;
+  padding: 9px 14px;
+  color: #f2f2f7;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.yu-chat-input::placeholder { color: #5e5e66; }
+.yu-chat-send {
+  background: #f2f2f7;
+  color: #0a0a0c;
+  border: none;
+  border-radius: 18px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yu-chat-send:active { opacity: .75; }
+
+/* 聊天預覽（主畫面 Chat Tab） */
+.yu-preview-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2f2f7;
+}
+.yu-preview-sub {
+  font-size: 12px;
+  color: #8e8e93;
+  margin: 3px 0 12px;
+}
+.yu-preview-row {
+  padding: 7px 10px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 82%;
+  background: #1c1c21;
+  color: #d4d4da;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yu-preview-row.user {
+  margin-left: auto;
+  background: #2c2c33;
+  color: #f2f2f7;
+}
+
+/* ---------- Chat Settings（沿用 cs-* 版面，深色覆寫） ---------- */
+#screen-yume-chat-settings .screen-body { padding-top: 8px; padding-bottom: 96px; }
+#screen-yume-chat-settings .yu-set-card { margin-bottom: 0; }
+#screen-yume-chat-settings .yu-set-row { cursor: default; }
+
+/* ---------- 線條 SVG 圖標 ---------- */
+.yu-ico {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+/* ---------- 通用輸入 ---------- */
+.yu-input {
+  flex: 1;
+  min-width: 0;
+  background: #1c1c21;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 9px;
+  color: #e8e8ec;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  outline: none;
+}
+.yu-input::placeholder { color: #5e5e66; }
+
+/* ---------- Chat 輸入列按鈕 ---------- */
+.yu-chat-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: #16161a;
+  color: #e8e8ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.yu-chat-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.yu-respond-btn { background: #f2f2f7; color: #0a0a0c; border-color: transparent; }
+.yu-chat-send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+}
+.yu-chat-send svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Attach menu ---------- */
+.yu-plus-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s;
+  z-index: 40;
+}
+.yu-plus-overlay.show { opacity: 1; pointer-events: auto; }
+.yu-plus-menu {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  background: #1a1a1f;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 16px;
+  padding: 8px;
+  display: none;
+  z-index: 41;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+}
+.yu-plus-menu.show { display: block; }
+.yu-plus-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: none;
+  background: none;
+  color: #e8e8ec;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.yu-plus-item:active { background: #24242a; }
+.yu-plus-item svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Modals ---------- */
+.yu-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 60;
+}
+.yu-modal-overlay.show { display: flex; }
+.yu-modal {
+  width: 100%;
+  max-width: 360px;
+  background: #16161a;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.yu-modal-title { font-size: 16px; font-weight: 700; color: #f2f2f7; }
+.yu-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.yu-file-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #b8b8c0;
+  border: 1px dashed rgba(255, 255, 255, .18);
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+}
+.yu-file-label input { display: none; }
+.yu-image-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
+
+/* ---------- 媒體氣泡 ---------- */
+.yu-voice { display: flex; align-items: center; gap: 8px; }
+.yu-wave {
+  width: 42px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  flex-shrink: 0;
+}
+.yu-voice-text { white-space: pre-wrap; }
+.yu-img-wrap { display: flex; flex-direction: column; gap: 6px; }
+.yu-img-thumb { max-width: 220px; max-height: 220px; border-radius: 12px; display: block; }
+.yu-img-desc { font-size: 13px; opacity: .85; white-space: pre-wrap; }
+.yu-sim-img { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; }
+.yu-sim-img .yu-ico { margin-top: 2px; }
+
+/* ---------- 清單頁（Memory / Worldbook） ---------- */
+#screen-yume-memory .screen-body, #screen-yume-worldbook .screen-body { padding-bottom: 96px; }
+#screen-yume-memory-edit .yu-btn.wide, #screen-yume-wb-edit .yu-btn.wide { margin: 12px 0 0; width: 100%; }
+
+/* ---------- CoT 思維鏈（Yume 聊天） ---------- */
+.yu-cot {
+  width: 100%;
+  max-width: 92%;
+  box-sizing: border-box;
+  margin: 4px 0 6px;
+  padding: 9px 12px;
+  background: rgba(0, 0, 0, 0.03);
+  border-left: 2px solid rgba(0, 0, 0, 0.08);
+  border-radius: 0 10px 10px 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.yu-msg.user .yu-cot { align-self: flex-end; }
+.yu-cot-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #86868b;
+}
+.yu-cot-head svg {
+  width: 10px;
+  height: 10px;
+  stroke: #86868b;
+  fill: none;
+  stroke-width: 2.5;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+}
+.yu-cot.collapsed .yu-cot-head svg { transform: rotate(-90deg); }
+.yu-cot-body {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #6e6e73;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 240px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.yu-cot.collapsed .yu-cot-body { display: none; }
+.yu-cot-clip { margin-top: 6px; font-size: 10px; color: #aeaeb2; text-align: center; }
+.yu-cot-only { font-style: italic; font-size: 12px; opacity: .7; }

@@ -176,7 +176,7 @@ function confirmNewGroup() {
   // ★ 检查重名
   var folderGroups = (state.groups || []).filter(function(g) { return !g.isGroup; });
   var duplicate = folderGroups.some(function(g) { return g.name.toLowerCase() === name.toLowerCase(); });
-  if (duplicate) { showToast('分组名已存在，请换一个名称'); return; }
+  if (duplicate) { showToast(T('socialGroupsToast19401a')); return; }
 
   var newGroupId = uid();
   state.groups.push({ id: newGroupId, name: name, charIds: [], createdAt: Date.now() });

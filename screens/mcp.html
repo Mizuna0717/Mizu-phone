@@ -4,40 +4,121 @@
     <button class="nav-btn" onclick="nav('screen-home')">
       <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <span class="nav-title">MCP Manager</span>
-    <button class="nav-btn" style="margin-left:auto" onclick="mcpAddServer()">
-      <svg viewBox="0 0 20 20"><line x1="10" y1="4" x2="10" y2="16" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="10" x2="16" y2="10" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="nav-title">MCP</span>
+    <button class="nav-btn nav-right" onclick="mcpAddServer()">
+      <svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
   </div>
 
-  <div class="screen-body" style="padding-bottom: 40px;">
+  <div class="large-title">Companion</div>
 
-    <!-- Status bar -->
-    <div class="mcp-status-bar">
-      <div class="mcp-status-dot active"></div>
-      <span class="mcp-status-label">MCP Runtime Active</span>
-      <span class="mcp-status-version">v0.1.0</span>
+  <div class="screen-body">
+
+    <!-- Hero / runtime status -->
+    <div class="mcp-hero">
+      <div class="mcp-hero-orb"></div>
+      <div class="mcp-hero-head">
+        <div class="mcp-hero-icon">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="7" rx="2"/>
+            <rect x="3" y="13" width="18" height="7" rx="2"/>
+            <path d="M7 7.5h.01M7 16.5h.01"/>
+          </svg>
+        </div>
+        <div class="mcp-hero-meta">
+          <div class="mcp-hero-title">Companion MCP</div>
+          <div class="mcp-hero-sub">
+            <span class="mcp-status-dot" id="mcpStatusDot"></span>
+            <span id="mcpStatusLabel">Runtime Active</span>
+          </div>
+        </div>
+        <div class="mcp-toggle mcp-toggle-dark on" id="mcpMasterToggle" onclick="mcpToggleMaster()">
+          <div class="mcp-toggle-thumb"></div>
+        </div>
+      </div>
+      <div class="mcp-hero-stats">
+        <div class="mcp-hero-stat">
+          <div class="mcp-hero-num" id="mcpStatServers">0</div>
+          <div class="mcp-hero-label">Servers</div>
+        </div>
+        <div class="mcp-hero-sep"></div>
+        <div class="mcp-hero-stat">
+          <div class="mcp-hero-num" id="mcpStatTools">0</div>
+          <div class="mcp-hero-label">Tools</div>
+        </div>
+        <div class="mcp-hero-sep"></div>
+        <div class="mcp-hero-stat">
+          <div class="mcp-hero-num" id="mcpStatScheduled">0</div>
+          <div class="mcp-hero-label">Scheduled</div>
+        </div>
+      </div>
+      <div class="mcp-hero-foot" id="mcpStatusVersion">v2 · 0 tools</div>
     </div>
 
-    <!-- Server list -->
-    <div class="mcp-section-label">Connected Servers</div>
-    <div class="mcp-list" id="mcpList">
-      <!-- Injected by JS -->
-    </div>
-
-    <!-- Add button -->
-    <div style="padding: 16px 16px 0;">
+    <!-- Servers -->
+    <div class="mcp-section-label">Servers</div>
+    <div class="mcp-list" id="mcpList"></div>
+    <div class="mcp-add-wrap">
       <button class="mcp-add-btn" onclick="mcpAddServer()">Add MCP Server</button>
+    </div>
+
+    <!-- Tools -->
+    <div class="mcp-section-label mcp-section-row">
+      <span>Tools</span>
+      <span class="mcp-section-hint" id="mcpToolHint"></span>
+    </div>
+    <div class="mcp-list" id="mcpToolList"></div>
+
+    <!-- Scheduled greetings -->
+    <div class="mcp-section-label mcp-section-row">
+      <span>Scheduled Greetings</span>
+      <span class="mcp-section-hint" id="mcpReminderHint"></span>
+    </div>
+    <div class="mcp-list" id="mcpReminderList"></div>
+
+    <!-- Character permissions -->
+    <div class="mcp-section-label mcp-section-row">
+      <span>Character Permissions</span>
+      <span class="mcp-section-hint" id="mcpPermHint"></span>
+    </div>
+    <div class="mcp-list" id="mcpCharPermList"></div>
+
+    <!-- Tool call log -->
+    <div class="mcp-section-label mcp-section-row">
+      <span>Recent Tool Calls</span>
+      <button class="mcp-link-btn" onclick="mcpClearLog()">Clear</button>
+    </div>
+    <div class="mcp-list" id="mcpToolLogList"></div>
+
+    <!-- Background delivery -->
+    <div class="mcp-section-label">Background</div>
+    <div class="mcp-list">
+      <div class="mcp-row-btn" onclick="mcpRequestNotify()">
+        <div class="mcp-row-btn-left">
+          <div class="mcp-row-btn-icon">
+            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 01-3.4 0"/></svg>
+          </div>
+          <div class="mcp-row-btn-text">
+            <div class="mcp-row-btn-title">Notifications</div>
+            <div class="mcp-row-btn-desc" id="mcpNotifyDesc" data-i18n="mcpText21089c">在分頁隱藏時提醒你有新訊息</div>
+          </div>
+        </div>
+        <svg class="mcp-chevron" viewBox="0 0 20 20"><path d="M8 5l5 5-5 5" stroke="#c7c7cc" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
     </div>
 
     <!-- Info -->
     <div class="mcp-info-block">
-      <div class="mcp-info-title">What is MCP?</div>
-      <div class="mcp-info-text">Model Context Protocol (MCP) connects AI models to external tools and data sources. Each server exposes a set of capabilities your AI characters can use during conversations.</div>
+      <div class="mcp-info-title">How it works</div>
+      <div class="mcp-info-text">
+        這些工具會直接作用在你的模擬 iMessage 上：角色可以讀取聊天、主動或延後傳訊息、寫下記憶、安排定時問候。
+        工具呼叫只會在系統提示中被描述，模型以 <code>&lt;tool_call&gt;</code> 標籤請求執行，執行結果再回饋給模型完成回覆。
+      </div>
     </div>
+
+    <div class="mcp-bottom-space"></div>
 
   </div>
 
-  <!-- Toast -->
   <div class="mcp-toast" id="mcpToast"></div>
 </div>

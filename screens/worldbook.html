@@ -5,9 +5,12 @@
 			<svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
 		</button>
 		<span class="nav-title">Worldbook</span>
-		<button class="nav-btn nav-right" onclick="editWb(null)">
-			<svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-		</button>
+		<div class="nav-group-right">
+			<button class="nav-btn" id="wbSelectBtn" data-i18n="wbSelect" onclick="toggleWbSelectMode()" style="font-size:14px">Select</button>
+			<button class="nav-btn" onclick="editWb(null)">
+				<svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+			</button>
+		</div>
 	</div>
 	<div class="large-title">Worldbooks</div>
 	<div class="screen-body" id="wbListBody"></div>

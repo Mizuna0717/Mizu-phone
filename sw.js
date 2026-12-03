@@ -6,7 +6,8 @@ const CACHE_NAME = 'mizu-v1';
 
 // 不缓存的路径（要实时网络请求）
 const SKIP_PATHS = [
-    '/version.json'
+    '/version.json',
+    '/parse'          // 社群連結解析代理（MCP read_social_link），必須即時打網路
 ];
 
 function shouldSkip(req) {

@@ -61,7 +61,10 @@ function _getEffectivePromptMeeting() {
 
 
 function renderSettings() {
+  _renderKeepAliveToggle();
+  if (typeof _renderAutoUpdateToggle === 'function') _renderAutoUpdateToggle();
   renderApiListInline();
+  renderApiLaneBindings();
   renderSettingsHero();
 
   _ensurePromptsInState();
@@ -70,10 +73,8 @@ function renderSettings() {
 
   if (!state.memories) state.memories = [];
 
-  // ★ 渲染记忆检索设置面板
-  if (typeof renderRetrievalSettings === 'function') {
-    renderRetrievalSettings('retrievalSettingsContainer');
-  }
+  // ★ 記憶檢索設定面板改由 nav('screen-memory-settings') → renderMemorySettings() 渲染
+  // （原 renderRetrievalSettings('retrievalSettingsContainer') 已移出，避免預渲染到未啟動的節點）
 
   // ★ NEW: 渲染认证区块（退出登录 + 用户信息）
   if (typeof mizuAuth !== 'undefined' && typeof mizuAuth.renderSettingsSection === 'function') {
@@ -110,6 +111,18 @@ function renderSettingsHero() {
   document.getElementById('heroApiName').textContent = a ? a.name : T('noApi');
   document.getElementById('heroApiModel').textContent = a ? (a.model || '—') : '—';
   document.getElementById('heroApiDot').className = 'settings-hero-dot ' + (a ? 'on' : 'off');
+
+  // ★ 車道摘要（Main 以外的車道目前用誰）
+  var laneEl = document.getElementById('heroApiLanes');
+  if (laneEl) {
+    var parts = [];
+    ['memory', 'vision'].forEach(function (lane) {
+      var ex = (typeof explainApiLane === 'function') ? explainApiLane(lane) : null;
+      if (!ex || !ex.api) return;
+      parts.push(getApiLaneShortLabel(lane) + ' → ' + (ex.via === 'lane' ? ex.apiName : T('apiLaneSameAsMain')));
+    });
+    laneEl.textContent = parts.join('  ·  ');
+  }
 }
 
 function renderApiListInline() {
@@ -120,11 +133,13 @@ function renderApiListInline() {
   } else {
     state.apis.forEach(a => {
       const isA = state.activeApiId === a.id;
+      const laneBadges = _apiLaneBadgesHtml(a.id);
       h += `<div class="api-card-item">`
         + `<div class="aci-indicator ${isA ? 'active' : 'inactive'}"></div>`
         + `<div class="aci-info" onclick="setActiveApi('${a.id}')">`
         +   `<div class="aci-name">${esc(a.name || 'Unnamed')}</div>`
         +   `<div class="aci-model">${esc(a.model || 'No model')}</div>`
+        +   (laneBadges ? `<div class="aci-lane-badges">${laneBadges}</div>` : '')
         + `</div>`
         + `<span class="aci-badge ${isA ? 'on' : 'off'}">${isA ? T('active') : ''}</span>`
         + `<button class="aci-edit-btn" onclick="event.stopPropagation();editApi('${a.id}')" title="Edit">`
@@ -148,11 +163,227 @@ function setActiveApi(id) {
   renderApiListInline();
   try { renderSettings(); } catch (e) {}
   if (typeof showToast === 'function') {
-    showToast('已切换到: ' + (a.name || 'API'));
+    showToast(Tf('settingsSwitched', { name: a.name || 'API' }));
   }
   console.log('[API] 切换活跃 →', a.name, '(' + id + ')');
 }
 window.setActiveApi = setActiveApi;
+
+// ========== API 車道（Lane）UI ==========
+
+function getApiLaneShortLabel(lane) {
+  if (lane === 'main') return 'Main';
+  if (lane === 'memory') return 'Memory';
+  if (lane === 'vision') return 'Vision';
+  var p = (typeof parseApiLane === 'function') ? parseApiLane(lane) : null;
+  if (p && p.type === 'custom') {
+    var reg = (typeof API_LANE_APP_REGISTRY !== 'undefined') ? API_LANE_APP_REGISTRY : [];
+    for (var i = 0; i < reg.length; i++) {
+      if (reg[i].key === p.key) return T(reg[i].i18n);
+    }
+    return p.key;
+  }
+  return String(lane || '');
+}
+
+function _apiLaneBadgesHtml(apiId) {
+  if (typeof getApiLanesForApi !== 'function') return '';
+  var ls = getApiLanesForApi(apiId);
+  if (!ls.length) return '';
+  return ls.map(function (lane) {
+    return '<span class="aci-lane-badge">' + esc(getApiLaneShortLabel(lane)) + '</span>';
+  }).join('');
+}
+
+function getApiLaneOptionsHtml(selectedId, allowFollow) {
+  var h = '';
+  if (allowFollow) {
+    h += '<option value=""' + (!selectedId ? ' selected' : '') + '>' + esc(T('apiLaneFollowMain')) + '</option>';
+  }
+  (state.apis || []).forEach(function (a) {
+    var label = (a.name || 'API') + (a.model ? ' · ' + a.model : '');
+    h += '<option value="' + escAttr(a.id) + '"' + (selectedId === a.id ? ' selected' : '') + '>' + esc(label) + '</option>';
+  });
+  return h;
+}
+
+function _laneRowHtml(lane, label, desc, boundId, allowFollow) {
+  var ex = (typeof explainApiLane === 'function') ? explainApiLane(lane) : null;
+  var boundApi = null;
+  (state.apis || []).forEach(function (a) { if (boundId && a.id === boundId) boundApi = a; });
+  var incomplete = !!(boundApi && (!boundApi.url || !boundApi.model));
+  var status = '';
+  if (incomplete) {
+    status = '<div class="lane-status lane-warn">' + esc(T('apiLaneIncomplete')) + '</div>';
+  } else if (allowFollow && !boundId) {
+    status = '<div class="lane-status">' + esc(Tf('apiLaneUsingMain', { name: (ex && ex.apiName) || '—' })) + '</div>';
+  } else if (allowFollow && boundId) {
+    status = '<div class="lane-status">' + esc((ex && ex.apiName) || '') + '</div>';
+  }
+  return '<div class="lane-row">'
+    + '<div class="lane-label-col">'
+    +   '<div class="lane-label">' + esc(label) + '</div>'
+    +   (desc ? '<div class="lane-sub">' + esc(desc) + '</div>' : '')
+    +   status
+    + '</div>'
+    + '<select class="lane-select" onchange="applyApiLaneBinding(\'' + lane + '\', this.value)">'
+    +   getApiLaneOptionsHtml(boundId, allowFollow)
+    + '</select>'
+    + '</div>';
+}
+
+function renderApiLaneBindings() {
+  var el = document.getElementById('apiLaneInline');
+  if (!el) return;
+  if (typeof ensureApiLanesState === 'function') ensureApiLanesState();
+  if (!state.apiLanes) state.apiLanes = { version: 1, memory: null, vision: null, custom: {} };
+  var lanes = state.apiLanes;
+
+  var h = '<div class="api-card lane-card">';
+  h += '<div class="lane-card-head">'
+     +   '<div class="lane-card-sub">' + esc(T('apiLaneHint')) + '</div>'
+     + '</div>';
+
+  if (!state.apis || !state.apis.length) {
+    h += '<div class="lane-empty">' + esc(T('apiLaneNoApis')) + '</div>';
+  } else {
+    h += _laneRowHtml('main', T('apiLaneMain'), T('apiLaneMainDesc'), state.activeApiId, false);
+    h += _laneRowHtml('memory', T('apiLaneMemory'), T('apiLaneMemoryDesc'), lanes.memory, true);
+    h += _laneRowHtml('vision', T('apiLaneVision'), T('apiLaneVisionDesc'), lanes.vision, true);
+    h += '<div class="lane-divider"><span>' + esc(T('apiLaneCustom')) + '</span></div>';
+    var reg = (typeof API_LANE_APP_REGISTRY !== 'undefined') ? API_LANE_APP_REGISTRY : [];
+    reg.forEach(function (app) {
+      h += _laneRowHtml('custom:' + app.key, T(app.i18n), '', (lanes.custom && lanes.custom[app.key]) || null, true);
+    });
+  }
+  h += '</div>';
+  el.innerHTML = h;
+}
+window.renderApiLaneBindings = renderApiLaneBindings;
+
+function _laneEmbeddingSnapshot() {
+  var api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : null;
+  return { base: api ? (api._resolvedBase || api.url || '') : '', key: api ? (api.key || '') : '' };
+}
+
+function _syncEmbeddingAfterLaneChange(prev) {
+  try {
+    var emb = state.settings && state.settings.retrieval && state.settings.retrieval.embedding;
+    if (!emb || emb.source !== 'lane' || !prev) return;
+    var next = _laneEmbeddingSnapshot();
+    if (next.base === prev.base && next.key === prev.key) return;
+    if (typeof initAutoRetriever === 'function') initAutoRetriever();
+    if (typeof _clearRecallCache === 'function') _clearRecallCache();
+    if (typeof _clearQueryEmbCache === 'function') _clearQueryEmbCache();
+    if (emb.enabled && typeof rebuildEmbeddings === 'function') {
+      var p = rebuildEmbeddings(state.currentCharId || null);
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    }
+    console.log('[lane] Embedding 連線來源變更，已重建檢索器');
+  } catch (e) { console.warn('[lane] sync embedding failed:', e); }
+}
+
+function applyApiLaneBinding(lane, apiId) {
+  if (lane === 'main') {
+    if (apiId) setActiveApi(apiId);
+    return;
+  }
+  var prev = (lane === 'memory') ? _laneEmbeddingSnapshot() : null;
+  var ok = (typeof window.setApiLaneBinding === 'function') ? window.setApiLaneBinding(lane, apiId) : false;
+  if (!ok) {
+    if (typeof showToast === 'function') showToast(T('apiLaneInvalid'));
+    renderSettings();
+    return;
+  }
+  if (typeof saveState === 'function') saveState();
+  renderSettings();
+  if (lane === 'memory') _syncEmbeddingAfterLaneChange(prev);
+  if (typeof showToast === 'function') showToast(T('apiLaneSaved'));
+}
+window.applyApiLaneBinding = applyApiLaneBinding;
+
+// ---- API 編輯頁：車道開關（草稿，儲存才生效）----
+
+function _buildApiLaneDraft(apiId) {
+  var d = {};
+  var lanes = state.apiLanes || {};
+  d.memory = !!(apiId && lanes.memory === apiId);
+  d.vision = !!(apiId && lanes.vision === apiId);
+  var reg = (typeof API_LANE_APP_REGISTRY !== 'undefined') ? API_LANE_APP_REGISTRY : [];
+  reg.forEach(function (app) {
+    d['custom:' + app.key] = !!(apiId && lanes.custom && lanes.custom[app.key] === apiId);
+  });
+  return d;
+}
+
+function _laneRebindHint(lane) {
+  if (!tmp.apiLaneDraft || !tmp.apiLaneDraft[lane]) return '';
+  var bound = (typeof getApiLaneBinding === 'function') ? getApiLaneBinding(lane) : null;
+  if (!bound || bound === state.editingApiId) return '';
+  var name = bound;
+  (state.apis || []).forEach(function (a) { if (a.id === bound) name = a.name || a.model || bound; });
+  return Tf('apiLaneRebindWarn', { name: name });
+}
+
+function _laneToggleRowHtml(lane, label, checked) {
+  var hint = _laneRebindHint(lane);
+  return '<div class="lane-row">'
+    + '<div class="lane-label-col">'
+    +   '<div class="lane-label">' + esc(label) + '</div>'
+    +   (hint ? '<div class="lane-status lane-warn">' + esc(hint) + '</div>' : '')
+    + '</div>'
+    + '<label class="switch">'
+    +   '<input type="checkbox" data-lane="' + escAttr(lane) + '" onchange="toggleApiLaneDraft(this)"' + (checked ? ' checked' : '') + '>'
+    +   '<span class="slider"></span>'
+    + '</label>'
+    + '</div>';
+}
+
+function renderApiLaneAssignGroup() {
+  var el = document.getElementById('apiLaneAssignGroup');
+  if (!el) return;
+  if (!tmp.apiLaneDraft) tmp.apiLaneDraft = _buildApiLaneDraft(state.editingApiId);
+  var d = tmp.apiLaneDraft;
+  var reg = (typeof API_LANE_APP_REGISTRY !== 'undefined') ? API_LANE_APP_REGISTRY : [];
+  var h = '';
+  h += _laneToggleRowHtml('memory', T('apiLaneMemory'), !!d.memory);
+  h += _laneToggleRowHtml('vision', T('apiLaneVision'), !!d.vision);
+  if (reg.length) {
+    h += '<div class="lane-divider"><span>' + esc(T('apiLaneCustom')) + '</span></div>';
+    reg.forEach(function (app) {
+      h += _laneToggleRowHtml('custom:' + app.key, T(app.i18n), !!d['custom:' + app.key]);
+    });
+  }
+  el.innerHTML = h;
+}
+window.renderApiLaneAssignGroup = renderApiLaneAssignGroup;
+
+function toggleApiLaneDraft(input) {
+  if (!input) return;
+  var lane = input.getAttribute('data-lane');
+  if (!lane) return;
+  if (!tmp.apiLaneDraft) tmp.apiLaneDraft = {};
+  tmp.apiLaneDraft[lane] = !!input.checked;
+  renderApiLaneAssignGroup();
+}
+window.toggleApiLaneDraft = toggleApiLaneDraft;
+
+function _applyApiLaneDraft(apiId) {
+  if (!apiId || !tmp.apiLaneDraft) return;
+  var d = tmp.apiLaneDraft;
+  var prev = _laneEmbeddingSnapshot();
+  Object.keys(d).forEach(function (lane) {
+    var want = !!d[lane];
+    var now = (typeof getApiLaneBinding === 'function') ? getApiLaneBinding(lane) : null;
+    if (want) {
+      if (now !== apiId) window.setApiLaneBinding(lane, apiId);
+    } else if (now === apiId) {
+      window.setApiLaneBinding(lane, '');
+    }
+  });
+  tmp.apiLaneDraft = null;
+  _syncEmbeddingAfterLaneChange(prev);
+}
 
 // ========== iMessage 提示词 ==========
 function savePromptIM() {
@@ -217,6 +448,9 @@ function editApi(id) {
   } else {
     document.getElementById('modelSelectGroup').style.display = 'none';
   }
+  // ★ 車道開關：先放草稿，按保存才寫入
+  tmp.apiLaneDraft = _buildApiLaneDraft(id);
+  renderApiLaneAssignGroup();
   nav('screen-api-edit');
 }
 
@@ -245,7 +479,7 @@ async function fetchModels() {
     showToast(ids.length + ' ' + T('foundModels'));
   } catch (e) {
     setUrlStatus('fail', T('urlFail'));
-    showErrorModal(friendlyError(e));
+    if (!apiErrorWasShown(e)) showErrorModal(friendlyError(e));
   } finally {
     txt.textContent = T('fetchModels');
     btn.disabled = false;
@@ -263,15 +497,19 @@ function saveApi(setA) {
   const models = tmp.tempModels || [];
   const rb = tmp.resolvedBase;
   if (!url) { showToast(T('enterUrl')); return; }
+  var _savedId = state.editingApiId || null;
   if (state.editingApiId) {
     const a = state.apis.find(x => x.id === state.editingApiId);
     if (a) { Object.assign(a, { name, url, key, model, temperature: temp, _resolvedBase: rb }); if (models.length) a.models = models; }
   } else {
     const id = uid();
+    _savedId = id;
     state.apis.push({ id, name, url, key, model, temperature: temp, models, _resolvedBase: rb });
     if (state.apis.length === 1 || setA) state.activeApiId = id;
   }
   if (setA && state.editingApiId) state.activeApiId = state.editingApiId;
+  // ★ 套用車道草稿（在寫入 state 之後、saveState 之前）
+  _applyApiLaneDraft(_savedId);
   tmp.tempModels = null;
   saveState();
   showToast(setA ? T('savedActive') : T('apiSaved'));
@@ -282,11 +520,36 @@ function deleteApi() {
   if (!state.editingApiId) return;
   const id = state.editingApiId;
   const a = state.apis.find(x => x.id === id);
+  if (typeof ensureApiLanesState === 'function') ensureApiLanesState();
+  var removedLanes = { memory: false, vision: false, custom: [] };
+  if (state.apiLanes) {
+    if (state.apiLanes.memory === id) { removedLanes.memory = true; state.apiLanes.memory = null; }
+    if (state.apiLanes.vision === id) { removedLanes.vision = true; state.apiLanes.vision = null; }
+    Object.keys(state.apiLanes.custom || {}).forEach(function (k) {
+      if (state.apiLanes.custom[k] === id) { removedLanes.custom.push(k); delete state.apiLanes.custom[k]; }
+    });
+  }
+  var _prevEmb = _laneEmbeddingSnapshot();
+  var _wasActive = state.activeApiId === id;
   state.apis = state.apis.filter(x => x.id !== id);
   if (state.activeApiId === id) state.activeApiId = state.apis[0]?.id || null;
   saveState();
   nav('screen-settings');
-  showSnackbar(T('deleted'), () => { state.apis.push(a); saveState(); renderSettings(); });
+  _syncEmbeddingAfterLaneChange(_prevEmb);
+  showSnackbar(T('deleted'), () => {
+    var _undoPrevEmb = _laneEmbeddingSnapshot();
+    state.apis.push(a);
+    if (typeof ensureApiLanesState === 'function') ensureApiLanesState();
+    if (state.apiLanes) {
+      if (removedLanes.memory) state.apiLanes.memory = id;
+      if (removedLanes.vision) state.apiLanes.vision = id;
+      removedLanes.custom.forEach(function (k) { state.apiLanes.custom[k] = id; });
+    }
+    if (_wasActive) state.activeApiId = id;
+    saveState();
+    renderSettings();
+    _syncEmbeddingAfterLaneChange(_undoPrevEmb);
+  });
 }
 
 // ========== 提示词模式选择（阶段3：切换 + 覆盖 state） ==========
@@ -460,21 +723,21 @@ window.__checkPromptSettings = function() {
 
   var errors = [];
   if (imMode !== imActiveMode)
-    errors.push('⚠ IM 按钮 active 与 state 不一致: state=' + imMode + ' UI=' + imActiveMode);
+    errors.push('⚠ IM 按钮 active 与 state 不一致: state=' + imMode + ' UI=' + imActiveMode); // i18n-ignore
   if (mtMode !== mtActiveMode)
-    errors.push('⚠ Meeting 按钮 active 与 state 不一致: state=' + mtMode + ' UI=' + mtActiveMode);
+    errors.push('⚠ Meeting 按钮 active 与 state 不一致: state=' + mtMode + ' UI=' + mtActiveMode); // i18n-ignore
   if (imMode === 'custom' && imWrap && !imWrap.classList.contains('open'))
-    errors.push('⚠ IM custom 模式但输入框未展开');
+    errors.push('⚠ IM custom 模式但输入框未展开'); // i18n-ignore
   if (imMode !== 'custom' && imWrap && imWrap.classList.contains('open'))
-    errors.push('⚠ IM 非 custom 模式但输入框还展开着');
+    errors.push('⚠ IM 非 custom 模式但输入框还展开着'); // i18n-ignore
   if (mtMode === 'custom' && mtWrap && !mtWrap.classList.contains('open'))
-    errors.push('⚠ Meeting custom 模式但输入框未展开');
+    errors.push('⚠ Meeting custom 模式但输入框未展开'); // i18n-ignore
   if (mtMode !== 'custom' && mtWrap && mtWrap.classList.contains('open'))
-    errors.push('⚠ Meeting 非 custom 模式但输入框还展开着');
+    errors.push('⚠ Meeting 非 custom 模式但输入框还展开着'); // i18n-ignore
   if (!state.systemPromptIM)
-    errors.push('⚠ systemPromptIM 为空');
+    errors.push('⚠ systemPromptIM 为空'); // i18n-ignore
   if (!state.systemPromptMeeting)
-    errors.push('⚠ systemPromptMeeting 为空');
+    errors.push('⚠ systemPromptMeeting 为空'); // i18n-ignore
 
   if (errors.length) {
     console.log('%c[问题]', 'color:#ff453a;font-weight:bold');
@@ -485,3 +748,85 @@ window.__checkPromptSettings = function() {
 
   return { imMode: imMode, mtMode: mtMode, imActiveMode: imActiveMode, mtActiveMode: mtActiveMode };
 };
+
+// ========== 后台保活开关 ==========
+
+function _ensureKeepAliveState() {
+  if (typeof state === 'undefined' || !state) return;
+  if (state.backgroundKeepAlive == null) {
+    state.backgroundKeepAlive = false;
+  }
+}
+
+function _renderKeepAliveToggle() {
+  _ensureKeepAliveState();
+  var cb = document.getElementById('toggleKeepAlive');
+  if (cb) cb.checked = !!(state && state.backgroundKeepAlive);
+  var label = document.getElementById('keepAliveLabel');
+  if (label && typeof T === 'function') label.textContent = T('backgroundKeepAlive');
+  var hint = document.getElementById('keepAliveHint');
+  if (hint && typeof T === 'function') hint.textContent = T('backgroundKeepAliveHint');
+}
+
+function toggleKeepAlive(on) {
+  if (typeof state === 'undefined' || !state) return;
+  state.backgroundKeepAlive = !!on;
+  if (typeof saveState === 'function') saveState();
+
+  if (on) {
+    if (window.SilentKeepAlive && typeof window.SilentKeepAlive.enable === 'function') {
+      window.SilentKeepAlive.enable();
+    }
+  } else {
+    if (window.SilentKeepAlive && typeof window.SilentKeepAlive.disable === 'function') {
+      window.SilentKeepAlive.disable();
+    }
+  }
+  console.log('[settings] backgroundKeepAlive =', on);
+}
+window.toggleKeepAlive = toggleKeepAlive;
+window._renderKeepAliveToggle = _renderKeepAliveToggle;
+
+// 页面启动时：如果开关已开，自动启用（轮询等 state 就绪）
+var _kaBootTries = 0;
+function _tryBootKeepAlive() {
+  _kaBootTries++;
+  if (typeof state !== 'undefined' && state) {
+    _ensureKeepAliveState();
+    if (state.backgroundKeepAlive && window.SilentKeepAlive && typeof window.SilentKeepAlive.enable === 'function') {
+      window.SilentKeepAlive.enable();
+      console.log('[settings] auto-enabled keepalive from saved state');
+    }
+    return;
+  }
+  if (_kaBootTries < 20) {
+    setTimeout(_tryBootKeepAlive, 500);
+  }
+}
+setTimeout(_tryBootKeepAlive, 500);
+
+// ★ 语言切换后同步更新「后台保活 / 自动更新」开关文案
+(function _hookApplyLangForToggles() {
+    if (window.__toggleI18nHooked) return;
+    window.__toggleI18nHooked = true;
+
+    function hook() {
+        if (typeof window.applyLang !== 'function') return false;
+        var _orig = window.applyLang;
+        window.applyLang = function() {
+            var r = _orig.apply(this, arguments);
+            try { if (typeof _renderKeepAliveToggle === 'function') _renderKeepAliveToggle(); } catch (e) {}
+            try { if (typeof _renderAutoUpdateToggle === 'function') _renderAutoUpdateToggle(); } catch (e) {}
+            return r;
+        };
+        return true;
+    }
+
+    if (!hook()) {
+        var tries = 0;
+        var t = setInterval(function() {
+            tries++;
+            if (hook() || tries > 20) clearInterval(t);
+        }, 200);
+    }
+})();

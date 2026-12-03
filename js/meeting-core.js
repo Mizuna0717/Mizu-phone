@@ -171,3 +171,56 @@ function _mtgSliceByTurns(entries, maxTurns) {
   }
   return result;
 }
+
+/* ══════════════════════════════════
+   ★ 多角色 / 版本歷史 輔助
+   ══════════════════════════════════ */
+var _mtgViewVersion = {};   /* entryId → 目前檢視的版本號（純 UI 狀態，不寫入 state） */
+
+function mtgGetSessionChars(session) {
+  if (!session || !session.charIds) return [];
+  return session.charIds.map(function(id) { return mtgGetCharById(id); }).filter(Boolean);
+}
+
+function mtgIsGroupSession(session) {
+  return !!(session && session.charIds && session.charIds.length >= 2);
+}
+
+function mtgSnapshotVersion(entry, v) {
+  return {
+    v: v,
+    content: entry.content || '',
+    reasoning: entry.reasoning || '',
+    options: Array.isArray(entry.options) ? entry.options.slice() : [],
+    timestamp: entry.timestamp || Date.now()
+  };
+}
+
+function mtgEnsureVersions(entry) {
+  if (!entry) return;
+  if (entry.version === undefined || entry.version === null) entry.version = 1;
+  if (!Array.isArray(entry.versions)) entry.versions = [];
+  if (entry.versions.length === 0) {
+    entry.versions.push(mtgSnapshotVersion(entry, entry.version));
+  }
+}
+
+function _mtgGetVersion(entry, vNum) {
+  if (!entry || !Array.isArray(entry.versions)) return null;
+  for (var i = 0; i < entry.versions.length; i++) {
+    if (entry.versions[i].v === vNum) return entry.versions[i];
+  }
+  return null;
+}
+
+function _mtgLatestVersionNum(entry) {
+  if (!entry) return 1;
+  if (Array.isArray(entry.versions) && entry.versions.length) {
+    var best = entry.versions[0].v;
+    for (var i = 1; i < entry.versions.length; i++) {
+      if (entry.versions[i].v > best) best = entry.versions[i].v;
+    }
+    return best;
+  }
+  return entry.version || 1;
+}

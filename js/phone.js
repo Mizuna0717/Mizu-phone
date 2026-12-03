@@ -145,6 +145,10 @@ function selectPhoneChar(cid) {
 function onPhoneAppTap(appId) {
   var info = APP_LIBRARY[appId];
   if (!info) return;
+  if (appId === 'check_phone' && typeof checkPhoneAgentStart === 'function') {
+    checkPhoneAgentStart();
+    return;
+  }
   if (PHONE_APP_RENDERERS[appId]) { openPhoneApp(appId); }
   else { showToast(info.name + ' -- coming soon'); }
 }
@@ -282,7 +286,9 @@ async function regeneratePhone() {
     renderPhoneContent(cid);
   } catch (e) {
     console.error('[regeneratePhone] error:', e);
-    showErrorModal(typeof friendlyError === 'function' ? friendlyError(e) : String(e));
+    if (!apiErrorWasShown(e)) {
+      showErrorModal(typeof friendlyError === 'function' ? friendlyError(e) : String(e));
+    }
     renderPhoneContent(cid);
   }
 }
@@ -311,7 +317,6 @@ var PHONE_APP_RENDERERS = {
   music: phonePageMusic,
   videos: phonePageVideos,
   photos: phonePagePhotos,
-  games: phonePageGames,
   podcast: phonePagePodcast,
   // Batch 4: Life Tools
   calendar: phonePageCalendar,
@@ -649,32 +654,6 @@ function phonePagePhotos(charName) {
   return h;
 }
 
-
-// ========== 19. GAMES ==========
-function phonePageGames(charName) {
-  var h = '';
-  h += '<div class="papp-game-featured"><div class="papp-game-featured-bg"><svg viewBox="0 0 40 40" style="width:48px;height:48px;stroke:rgba(255,255,255,.1);fill:none;stroke-width:1;stroke-linecap:round"><rect x="4" y="12" width="32" height="16" rx="8"/><circle cx="14" cy="20" r="3"/><path d="M26 17v6M23 20h6"/></svg></div><div class="papp-game-featured-info"><div style="font-size:11px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.5px;font-weight:600">Featured</div><div style="font-size:18px;color:#fff;font-weight:600;margin-top:4px">Shadow Realm</div><div style="font-size:13px;color:rgba(255,255,255,.4);margin-top:2px">Adventure -- RPG</div></div></div>';
-  h += '<div class="papp-game-cats">';
-  ['All','Puzzle','Action','Strategy','Casual'].forEach(function(c, i) {
-    h += '<div class="papp-game-cat' + (i === 0 ? ' papp-game-cat-active' : '') + '">' + c + '</div>';
-  });
-  h += '</div>';
-  h += '<div class="papp-section" style="padding-top:4px">My Games</div>';
-  var games = [
-    { name:'Puzzle Quest',    cat:'Puzzle',   rating:'4.8', size:'124 MB' },
-    { name:'Shadow Realm',    cat:'RPG',      rating:'4.6', size:'1.2 GB' },
-    { name:'Tower Defense X', cat:'Strategy', rating:'4.3', size:'89 MB' },
-    { name:'Color Match',     cat:'Casual',   rating:'4.5', size:'45 MB' },
-    { name:'Space Runner',    cat:'Action',   rating:'4.1', size:'210 MB' },
-    { name:'Word Chain',      cat:'Puzzle',   rating:'4.7', size:'32 MB' },
-    { name:'Chess Master',    cat:'Strategy', rating:'4.9', size:'67 MB' }
-  ];
-  var svgStar = '<svg viewBox="0 0 12 12" style="width:10px;height:10px;stroke:rgba(255,214,10,.6);fill:rgba(255,214,10,.3);stroke-width:1"><path d="M6 1l1.5 3.2L11 4.6 8.5 7l.6 3.4L6 8.8 2.9 10.4l.6-3.4L1 4.6l3.5-.4z"/></svg>';
-  games.forEach(function(g) {
-    h += '<div class="papp-item"><div class="papp-game-icon"><svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="8" rx="4"/><circle cx="7" cy="11" r="1.2"/><path d="M13 9.5v3M11.5 11h3"/></svg></div><div class="papp-item-content"><div class="papp-item-name">' + esc(g.name) + '</div><div class="papp-item-sub" style="display:flex;align-items:center;gap:4px">' + svgStar + ' ' + g.rating + ' -- ' + esc(g.cat) + '</div></div><span style="font-size:11px;color:rgba(255,255,255,.2);flex-shrink:0">' + g.size + '</span></div>';
-  });
-  return h;
-}
 
 // ========== 20. PODCAST ==========
 function phonePagePodcast(charName) {

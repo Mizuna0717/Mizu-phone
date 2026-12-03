@@ -1,0 +1,70 @@
+<!-- ====== YUME — CHAT SETTINGS ====== -->
+<div class="screen yu" id="screen-yume-chat-settings">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="nav('screen-yume-chat')" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title" data-i18n="yumeChatSettings">Chat Settings</span>
+    <span class="nav-btn nav-right" style="visibility:hidden"></span>
+  </div>
+
+  <div class="screen-body">
+    <div class="yu-section-title" data-i18n="csReplyCount">Reply Count</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="csMinReplies">Minimum</span>
+        <input class="yu-num" id="ycsReplyMin" type="number" min="1" max="10" value="1" onchange="yumeSetChatNumber('replyMin',this.value)">
+      </div>
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="csMaxReplies">Maximum</span>
+        <input class="yu-num" id="ycsReplyMax" type="number" min="1" max="10" value="3" onchange="yumeSetChatNumber('replyMax',this.value)">
+      </div>
+    </div>
+
+    <div class="yu-section-title" data-i18n="cotSectionTitle">Chain of Thought</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="cotEnable">Enable Chain of Thought</span>
+        <div class="yu-toggle" id="ycsCoTToggle" onclick="yumeToggleChatBool('enableCoT','ycsCoTToggle')"><div class="yu-knob"></div></div>
+      </div>
+      <div class="yu-set-row" onclick="yumeEditCotPrompt()">
+        <span class="yu-set-label" data-i18n="cotCustomPrompt">Custom CoT Prompt</span>
+        <svg class="yu-chevron" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
+      </div>
+    </div>
+
+    <div class="yu-section-title" data-i18n="csReplyLanguage">Reply Language</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="yumeLanguage">Language</span>
+        <select class="yu-select" id="ycsLanguage" onchange="yumeSetLanguage(this.value)">
+          <option value="zh-TW" data-i18n="yumeChatSettingsText3c7b65">繁體中文</option>
+          <option value="zh-CN" data-i18n="yumeChatSettingsText6e85e1">简体中文</option>
+          <option value="ja" data-i18n="yumeChatSettingsTextb7d1a6">日本語</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="csTranslation">Translation</span>
+        <div class="yu-toggle" id="ycsTranslateToggle" onclick="yumeToggleChatBool('translation','ycsTranslateToggle')"><div class="yu-knob"></div></div>
+      </div>
+    </div>
+
+    <div class="yu-section-title" data-i18n="yumeBehavior">Behavior</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="csTimeAwareness">Time Awareness</span>
+        <div class="yu-toggle" id="ycsTimeToggle" onclick="yumeToggleChatBool('timeAwareness','ycsTimeToggle')"><div class="yu-knob"></div></div>
+      </div>
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="csCharRecall">Character Recall</span>
+        <div class="yu-toggle" id="ycsRecallToggle" onclick="yumeToggleChatBool('charRecall','ycsRecallToggle')"><div class="yu-knob"></div></div>
+      </div>
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="yumeContextCount">Context count</span>
+        <input class="yu-num" id="ycsContextCount" type="number" min="5" max="100" value="50" onchange="yumeSetChatNumber('contextCount',this.value)">
+      </div>
+    </div>
+    <div style="height:32px"></div>
+  </div>
+</div>

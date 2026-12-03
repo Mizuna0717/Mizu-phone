@@ -37,14 +37,14 @@ async function generateAndPostCharMoment(charId) {
   try {
     var api = state.apis.find(function(a) { return a.id === state.activeApiId; });
     if (!api || !api.url || !api.model) {
-      showToast('请先配置 API');
+      showToast(T('chatActionsToasta4e336'));
       return null;
     }
 
     var ch = state.characters.find(function(c) { return c.id === charId; });
-    if (!ch) { showToast('角色不存在'); return null; }
+    if (!ch) { showToast(T('chatActionsToaste83b9d')); return null; }
 
-    showToast(ch.name + ' 正在编写动态...');
+    showToast(Tf('smMomentWriting', { name: ch.name }));
 
     var cfg = (typeof getCharConfig === 'function') ? getCharConfig(charId) : {};
     var langMap = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'ko': '한국어', 'ja': '日本語', 'en': 'English' };
@@ -53,6 +53,7 @@ async function generateAndPostCharMoment(charId) {
     var recentMsgs = (state.chats[charId] || []).slice(-20);
     var chatContext = '';
     if (recentMsgs.length > 0) {
+      // i18n-ignore-start
       chatContext = '\n\n最近的聊天记录：\n' + recentMsgs.map(function(m) {
         if (m.recalled) return '';
         var sender = m.role === 'user' ? (state.userProfile.name || 'User') : ch.name;
@@ -84,12 +85,13 @@ async function generateAndPostCharMoment(charId) {
       { role: 'system', content: sysPrompt },
       { role: 'user', content: '请现在发布你的动态。' }
     ]);
+    // i18n-ignore-end
 
     var contentMatch = reply.match(/【内容】\s*([\s\S]*?)(?=【虚拟图】|$)/);
     var imageMatch = reply.match(/【虚拟图】\s*([\s\S]*?)$/);
 
     var momentContent = contentMatch ? contentMatch[1].trim() : reply.replace(/【[^】]+】/g, '').trim();
-    var imageDesc = imageMatch ? imageMatch[1].trim() : '无';
+    var imageDesc = imageMatch ? imageMatch[1].trim() : '无'; // i18n-ignore
 
     momentContent = momentContent.replace(/^["'"「」]|["'"「」]$/g, '');
     imageDesc = imageDesc.replace(/^["'"「」]|["'"「」]$/g, '');
@@ -98,7 +100,7 @@ async function generateAndPostCharMoment(charId) {
       momentContent = reply.replace(/【[\s\S]*?】/g, '').trim().slice(0, 200) || '...';
     }
 
-    var hasVirtualImage = imageDesc && imageDesc !== '无' && imageDesc !== 'none' && imageDesc.length > 1;
+    var hasVirtualImage = imageDesc && imageDesc !== '无' && imageDesc !== 'none' && imageDesc.length > 1; // i18n-ignore
 
     var newMoment = addMoment(
       charId,
@@ -108,12 +110,12 @@ async function generateAndPostCharMoment(charId) {
       hasVirtualImage ? imageDesc : ''
     );
 
-    showToast(ch.name + ' 发布了一条动态');
+    showToast(Tf('smMomentPosted', { name: ch.name }));
     return newMoment;
 
   } catch (e) {
     console.error('[generateAndPostCharMoment]', e);
-    showToast('动态生成失败');
+    if (!apiErrorWasShown(e)) showToast(T('socialMomentsToast6781b4'));
     return null;
   } finally {
     delete _momentGenLock[charId];
@@ -168,6 +170,7 @@ async function triggerAutoInteractions(momentId) {
         var cLangMap = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'ko': '한국어', 'ja': '日本語', 'en': 'English' };
         var cLangName = cLangMap[charCfg.chatLang || 'zh-CN'] || '简体中文';
 
+        // i18n-ignore-start
         var commentPrompt = '你是「' + ch.name + '」。\n';
         if (ch.systemPrompt) {
           commentPrompt += '你的人设：' + ch.systemPrompt.slice(0, 300) + '\n\n';
@@ -180,6 +183,7 @@ async function triggerAutoInteractions(momentId) {
           { role: 'system', content: commentPrompt },
           { role: 'user', content: '请写你的评论。' }
         ]);
+        // i18n-ignore-end
 
         var commentText = (commentReply || '').trim()
           .replace(/^["'"「」]|["'"「」]$/g, '')
@@ -436,8 +440,8 @@ function openNewMomentModal() {
   var actions = modal.querySelector('.social-modal-actions');
   if (actions) {
     actions.innerHTML =
-      '<button onclick="closeModal(\'newMomentModal\')">取消</button>' +
-      '<button onclick="confirmNewMoment()">发布</button>';
+      '<button onclick="closeModal(\'newMomentModal\')">' + T('socialMomentsHtml55fbc8') + '</button>' +
+      '<button onclick="confirmNewMoment()">' + T('socialMomentsHtml9f19e3') + '</button>';
   }
 
   modal.classList.add('show');
@@ -476,7 +480,7 @@ function switchMomentType(type, btn) {
 
   if (type === 'virtual') {
     var gh = '<div class="moment-virtual-text-wrap">' +
-      '<input type="text" id="momentVirtualText" placeholder="点击图片后显示的文字..." maxlength="60">' +
+      '<input type="text" id="momentVirtualText" placeholder="' + T('smVirtualPlaceholder') + '" maxlength="60">' +
     '</div>';
     gh += '<div class="virtual-image-grid">';
     VIRTUAL_IMAGES.forEach(function(vi, i) {

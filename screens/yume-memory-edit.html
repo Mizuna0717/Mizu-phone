@@ -1,0 +1,25 @@
+<!-- ====== YUME — MEMORY EDIT ====== -->
+<div class="screen yu" id="screen-yume-memory-edit">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="nav('screen-yume-memory')" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title" id="yumeMemEditTitle" data-i18n="yumeNewMemory">New Memory</span>
+  </div>
+  <div class="screen-body" style="padding:16px">
+    <div class="yu-set-card" style="padding:12px">
+      <div class="yu-field"><span data-i18n="yumeMemoryTitleField">Title</span>
+        <input class="yu-input" id="yumeMemTitle" placeholder="Title"></div>
+      <div class="yu-field"><span data-i18n="yumeMemoryDate">Date</span>
+        <input class="yu-input" id="yumeMemDate" type="date"></div>
+      <div class="yu-field"><span data-i18n="yumeMemoryType">Type</span>
+        <select class="yu-select" id="yumeMemType">
+          <option value="stm" data-i18n="yumeStm">Short-term</option>
+          <option value="ltm" data-i18n="yumeLtm">Long-term</option>
+        </select></div>
+      <textarea class="yu-textarea" id="yumeMemContent" data-i18n="yumeMemoryContent" placeholder="Content..." rows="7"></textarea>
+    </div>
+    <button class="yu-btn wide" onclick="yumeSaveMemory()" data-i18n="yumeSave">Save</button>
+    <button class="yu-btn wide ghost" id="yumeMemDeleteBtn" onclick="yumeDeleteMemory()" style="display:none" data-i18n="yumeDelete">Delete</button>
+  </div>
+</div>

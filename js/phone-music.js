@@ -413,7 +413,7 @@
     // 歌词卡片
     if (song.favoriteLyric && String(song.favoriteLyric).trim()) {
       h += '<div class="pmus-lyric-card">';
-      h += '<div class="pmus-lyric-label">最喜欢的歌词</div>';
+      h += '<div class="pmus-lyric-label">' + T('phoneMusicHtml431a4c') + '</div>';
       h += '<div class="pmus-lyric-text">' + _pmusEscape(song.favoriteLyric) + '</div>';
       if (song.favoriteLyricThoughts && String(song.favoriteLyricThoughts).trim()) {
         h += '<div class="pmus-lyric-thoughts">' + _pmusEscape(song.favoriteLyricThoughts) + '</div>';
@@ -500,13 +500,15 @@
   // ══════════════════════════════════════════════
   //  10. Prompt 构建
   // ══════════════════════════════════════════════
-  function _pmusBuildPrompt(ownerInfo, historyBlock, worldbookBlk) {
+  function _pmusBuildPrompt(ownerInfo, historyBlock, worldbookBlk, memoryBlock) {
     return 'You are writing the MUSIC APP library of a fictional phone owner.\n' +
       'The phone owner is "' + ownerInfo.name + '".\n\n' +
 
       '=== PHONE OWNER ===\n' + ownerInfo.block + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent, affects mood) ===\n' + memoryBlock + '\n\n' : '') +
 
       historyBlock +
 
@@ -523,7 +525,7 @@
       '      rarely listens / elderly → 8-15 songs\n\n' +
 
       '=== STEP 2: REAL vs FICTIONAL ===\n' +
-      'You MAY use REAL songs/artists that fit the persona (e.g. YOASOBI / 米津玄師 /\n' +
+      'You MAY use REAL songs/artists that fit the persona (e.g. YOASOBI / 米津玄師 /\n' + // i18n-ignore
       'Chopin / Frank Sinatra / BTS / Taylor Swift).\n' +
       'You MAY also invent fictional songs if a real one doesn\'t fit (especially for\n' +
       'classical pieces, indie bands, or era-specific music).\n' +
@@ -533,7 +535,7 @@
       '=== STEP 3: FAVORITE LYRIC ===\n' +
       'For 30-50% of songs (especially high-playCount or favorite ones), include a\n' +
       '"favoriteLyric" — 1-2 lines the owner loves most + Chinese translation in ().\n' +
-      'Format: "沈むように溶けてゆくように (像沉没一样，像融化一样)"\n' +
+      'Format: "沈むように溶けてゆくように (像沉没一样，像融化一样)"\n' + // i18n-ignore
       'For instrumental / classical songs, "favoriteLyric" can be "" (empty).\n' +
       'Also include "favoriteLyricThoughts" — 1 sentence in owner\'s voice about WHY\n' +
       'this line moves them. In owner\'s native language.\n\n' +
@@ -541,7 +543,7 @@
       '=== STEP 4: PLAYLISTS ===\n' +
       'Create 2-5 playlists that fit the owner. Names in owner\'s native language.\n' +
       'Always include a "Favorites" playlist (literally spelled "Favorites").\n' +
-      'Examples: "夜のドライブ" / "Study" / "Workout" / "Late Night" / "Chill"\n' +
+      'Examples: "夜のドライブ" / "Study" / "Workout" / "Late Night" / "Chill"\n' + // i18n-ignore
       'Assign 30-60% of songs to one playlist (via "isInPlaylist").\n' +
       'Mark 20-40% of songs as "isFavorite": true.\n\n' +
 
@@ -610,21 +612,17 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 20) : [];
-    var historyBlock = '';
-    if (recent.length > 0) {
-      historyBlock = '=== CHAT HISTORY (to understand owner\'s mood/context) ===\n';
-      recent.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 20 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
-    var prompt = _pmusBuildPrompt(ownerInfo, historyBlock, worldbookBlk);
+    var prompt = _pmusBuildPrompt(ownerInfo, historyBlock, worldbookBlk, memoryBlock);
     console.log('[rollMusicData] prompt 长度:', prompt.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollMusicData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollMusicData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollMusicData] raw reply 长度:', rawReply.length);
 

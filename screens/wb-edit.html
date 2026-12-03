@@ -4,8 +4,8 @@
 		<button class="nav-btn" onclick="nav('screen-worldbook')">
 			<svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
 		</button>
-		<span class="nav-title" id="wbEditTitle">新建</span>
-		<button class="nav-btn nav-right" onclick="openWbImportModal()" title="导入">
+		<span class="nav-title" id="wbEditTitle" data-i18n="wbEditTexta2f24c">新建</span>
+		<button class="nav-btn nav-right" onclick="openWbImportModal()" data-i18n-title="wbEditAttrTitle283fe6" title="导入">
 			<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
 				<path d="M10 3v10"/>
 				<path d="M6 9l4 4 4-4"/>
@@ -16,35 +16,77 @@
 	<div class="screen-body" style="padding-top:16px">
 		<div class="form-group">
 			<div class="form-row">
-				<span class="form-label">名称</span>
-				<input class="form-input" id="wbName" placeholder="名称"/>
+				<span class="form-label" data-i18n="wbEditText187485">名称</span>
+				<input class="form-input" id="wbName" data-i18n-placeholder="wbEditAttrPlaceholderb28c4f" placeholder="名称"/>
 			</div>
 			<div class="form-row">
-				<span class="form-label">分组</span>
-				<input class="form-input" id="wbGroup" placeholder="分组"/>
+				<span class="form-label" data-i18n="wbEditTextf84e98">分组</span>
+				<input class="form-input" id="wbGroup" data-i18n-placeholder="wbEditAttrPlaceholder55cc4f" placeholder="分组"/>
 			</div>
 			<div class="toggle-wrap">
-				<span class="toggle-label">全局</span>
+				<span class="toggle-label" data-i18n="wbEditText65fd24">全局</span>
 				<div class="toggle" id="wbGlobalToggle" onclick="toggleWbGlobal()">
 					<div class="toggle-knob"></div>
 				</div>
 			</div>
 		</div>
-		<div class="section-header">正文</div>
+		<div class="section-header" data-i18n="wbEditText816327">注入設定</div>
+		<div class="form-group">
+			<div class="form-row">
+				<span class="form-label" data-i18n="wbEditText55a90e">觸發</span>
+				<select class="form-input" id="wbTrigger" onchange="toggleWbTrigger()">
+					<option value="always" data-i18n="wbEditText83a7be">常駐掛載</option>
+					<option value="keyword" data-i18n="wbEditText90d3a8">關鍵詞觸發</option>
+				</select>
+			</div>
+			<div class="form-row" id="wbBookKwRow" style="display:none">
+				<span class="form-label" data-i18n="wbEditTextc29c74">關鍵詞</span>
+				<input class="form-input" id="wbKeywords" data-i18n-placeholder="wbEditAttrPlaceholder085559" placeholder="魔法, 學院"/>
+			</div>
+			<div class="form-row">
+				<span class="form-label" data-i18n="wbEditText59d7b6">位置</span>
+				<select class="form-input" id="wbInjectPosition">
+					<option value="inline" data-i18n="wbEditText9e6861">跟隨目前（行內）</option>
+					<option value="top" data-i18n="wbEditTexta41b71">系統提示頂部</option>
+					<option value="bottom" data-i18n="wbEditText84c41e">系統提示底部</option>
+					<option value="history" data-i18n="wbEditText4decbd">插入歷史對話</option>
+				</select>
+			</div>
+			<div class="form-row">
+				<span class="form-label" data-i18n="wbEditTextc5ab24">深度</span>
+				<input class="form-input" id="wbDepth" type="number" min="0" placeholder="0"/>
+			</div>
+			<div class="form-row">
+				<span class="form-label" data-i18n="wbEditTextb93f73">觸發範圍</span>
+				<select class="form-input" id="wbTriggerScope">
+					<option value="context" data-i18n="wbEditTextccd9fb">近期上下文</option>
+					<option value="lastUser" data-i18n="wbEditText37ed0a">最新發言</option>
+				</select>
+			</div>
+		</div>
+		<div class="section-header" data-i18n="wbEditText181ad9">正文</div>
 		<div class="form-textarea">
-			<textarea id="wbContentArea" placeholder="背景设定..." style="min-height:120px"></textarea>
+			<textarea id="wbContentArea" data-i18n-placeholder="wbEditAttrPlaceholder8f802f" placeholder="背景设定..." style="min-height:120px"></textarea>
 		</div>
 		<div class="section-header wb-section-header">
-			<span>条目</span>
-			<button class="wb-add-entry-btn" onclick="addWbEntry()" aria-label="添加条目">
+			<span data-i18n="wbEditTextc032e0">条目</span>
+			<button class="wb-add-entry-btn" onclick="addWbEntry()" data-i18n-aria-label="wbEditAttrArialabelb99bbe" aria-label="添加条目">
 				<svg viewBox="0 0 20 20">
 					<path d="M10 5v10M5 10h10"/>
 				</svg>
 			</button>
 		</div>
 		<div id="wbEntriesBody"></div>
-		<button class="form-btn primary" onclick="saveWb()" style="margin-top:16px">保存</button>
-		<button class="form-btn danger" id="deleteWbBtn" onclick="deleteWb()" style="display:none">删除世界书</button>
+		<button class="form-btn primary" onclick="saveWb()" style="margin-top:16px" data-i18n="wbEditText604866">保存</button>
+		<div class="wb-help-text" id="wbHelpNew">
+			<p data-i18n="wbEditTexta8baf0">注入位置說明：頂部（最優先）、底部（最容易被記住）、歷史插入（偽裝成對話記憶）。</p>
+			<p data-i18n="wbEditText59f27f">深度說明：1 代表插在最後一句話前面，數字越大越靠前（離現在越遠）。</p>
+		</div>
+		<button class="form-btn danger" id="deleteWbBtn" onclick="deleteWb()" style="display:none" data-i18n="wbEditText1aef72">删除世界书</button>
+		<div class="wb-help-text" id="wbHelpEdit" style="display:none">
+			<p data-i18n="wbEditTexta8baf0">注入位置說明：頂部（最優先）、底部（最容易被記住）、歷史插入（偽裝成對話記憶）。</p>
+			<p data-i18n="wbEditText59f27f">深度說明：1 代表插在最後一句話前面，數字越大越靠前（離現在越遠）。</p>
+		</div>
 		<div style="height:40px"></div>
 	</div>
 </div>

@@ -46,8 +46,8 @@ function openCallInterface(charId, callType, callMsgId) {
     document.getElementById('callAvatar').innerHTML = '<svg viewBox="0 0 24 24" width="48" height="48"><circle cx="12" cy="8" r="4" stroke="#aaa" fill="none" stroke-width="1.5"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7" stroke="#aaa" fill="none" stroke-width="1.5"/></svg>';
   }
 
-  document.getElementById('callName').textContent = ch.name || '角色';
-  document.getElementById('callTypeLabel').textContent = callType === 'video' ? '视频通话' : '语音通话';
+  document.getElementById('callName').textContent = ch.name || T('character');
+  document.getElementById('callTypeLabel').textContent = callType === 'video' ? T('chatText9feda2') : T('chatText8507c8');
   document.getElementById('callMessages').innerHTML = '';
   document.getElementById('callThoughtText').textContent = '';
   document.getElementById('callThoughtBar').style.display = 'none';
@@ -123,7 +123,22 @@ async function generateCallGreeting(charId, callType) {
   container.scrollTop = container.scrollHeight;
 
   try {
-    let callSysPrompt = buildSystemPrompt(ch, state.worldbooks, state.stickers);
+    const chatMsgs = (state.chats[charId] || []).slice(-10).map(m => ({
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: m.recalled ? '[已撤回]' : m.content
+    }));
+
+    // ★ 世界書：關鍵詞觸發 + 位置/深度
+    var _callWbInj = (typeof buildWorldbookInjectionFromMessages === 'function')
+      ? buildWorldbookInjectionFromMessages(ch, state.worldbooks, chatMsgs) : null;
+
+    // ★ 非同步預取記憶檢索（Embedding 優先）→ buildSystemPrompt 內同步讀取
+    if (typeof prefetchMemoryContext === 'function') {
+      try { await prefetchMemoryContext(charId); } catch (e) {}
+    }
+
+    let callSysPrompt = buildSystemPrompt(ch, state.worldbooks, state.stickers,
+      _callWbInj ? { wbInjection: _callWbInj } : null);
     callSysPrompt += '\n\n[CALL MODE - 通话模式]\n你正在和用户进行' +
       (callType === 'video' ? '视频' : '语音') +
       '通话。通话刚刚接通，请自然地打招呼或开场。' +
@@ -131,10 +146,10 @@ async function generateCallGreeting(charId, callType) {
       '回复要简短自然，像真人打电话时的说话风格。不要过长。' +
       '仍需强制使用三段式格式（【回复】【动作】【心声】）。';
 
-    const chatMsgs = (state.chats[charId] || []).slice(-10).map(m => ({
-      role: m.role === 'user' ? 'user' : 'assistant',
-      content: m.recalled ? '[已撤回]' : m.content
-    }));
+    if (_callWbInj && _callWbInj.history && _callWbInj.history.length &&
+        typeof applyWorldbookHistory === 'function') {
+      applyWorldbookHistory(chatMsgs, _callWbInj.history);
+    }
 
     const reply = await sendChat(api, [{ role: 'system', content: callSysPrompt }, ...chatMsgs]);
     const parsed = parseThreePartReply(reply || '');
@@ -150,7 +165,7 @@ async function generateCallGreeting(charId, callType) {
     const ti = document.getElementById('callTypingInd');
     if (ti) ti.remove();
     if (callState.active && callState.charId === charId) {
-      appendCallBubbleRaw('received', '(连接中断)');
+      appendCallBubbleRaw('received', T('callDisconnected'));
     }
     console.error('Call greeting error:', e);
   }
@@ -218,9 +233,9 @@ function updateCallTypeUI() {
   const label = document.getElementById('callFacetimeLabel');
   const typeLabel = document.getElementById('callTypeLabel');
   const actionLabel = document.getElementById('callActionLabel');
-  if (label) label.textContent = isVideo ? '语音' : 'FaceTime';
-  if (typeLabel) typeLabel.textContent = isVideo ? '视频通话' : '语音通话';
-  if (actionLabel) actionLabel.textContent = isVideo ? '动作' : '更多';
+  if (label) label.textContent = isVideo ? T('chatText080d16') : 'FaceTime';
+  if (typeLabel) typeLabel.textContent = isVideo ? T('chatText9feda2') : T('chatText8507c8');
+  if (actionLabel) actionLabel.textContent = isVideo ? T('callAction') : T('meetingMore');
 }
 
 function callGenReply() {
@@ -350,15 +365,15 @@ async function summarizeCallMemory(charId, messages) {
     await callEphemeralSummarize(charId, formatted);
   } else {
     // 兜底：直接保存为 ftm
-    const api = state.apis.find(a => a.id === state.activeApiId);
+    const api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : state.apis.find(a => a.id === state.activeApiId);
     if (!api?.url || !api.model) return;
-    const prompt = '用一段 30-80 字的第一人称备忘录，总结这段通话的关键信息（事件、情绪、待办）。直接输出文本。\n\n通话内容：\n' + formatted;
+    const prompt = '用一段 30-80 字的第一人称备忘录，总结这段通话的关键信息（事件、情绪、待办）。直接输出文本。\n\n通话内容：\n' + formatted; // i18n-ignore
     try {
       const summary = await sendChat(api, [
         { role: 'system', content: prompt },
-        { role: 'user', content: '请记录。' }
-      ]);
-      if (summary) saveMemoryEntry(charId, 'ftm', '通话备忘: ' + ch.name, summary.trim());
+        { role: 'user', content: '请记录。' } // i18n-ignore
+      ], { lane: 'memory' });
+      if (summary) saveMemoryEntry(charId, 'ftm', '通话备忘: ' + ch.name, summary.trim()); // i18n-ignore
     } catch (e) { console.error('Call memory summarize fallback error:', e); }
   }
 }
@@ -412,7 +427,7 @@ function showCallDeleteMenu(el, msgIndex) {
   const menu = document.createElement('div');
   menu.id = 'callDeleteMenu';
   menu.className = 'call-delete-menu';
-  menu.innerHTML = '<div class="call-delete-item" onclick="deleteCallMsg(' + msgIndex + ')"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 4h10M6 4V3h4v1M5 4v9h6V4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>删除</span></div>';
+  menu.innerHTML = '<div class="call-delete-item" onclick="deleteCallMsg(' + msgIndex + ')"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 4h10M6 4V3h4v1M5 4v9h6V4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + T('callHtml3f9d86') + '</span></div>';
 
   overlay.onclick = () => { overlay.remove(); menu.remove(); };
 
@@ -512,15 +527,6 @@ async function triggerCallResponse(hint) {
   container.scrollTop = container.scrollHeight;
 
   try {
-    let callSysPrompt = buildSystemPrompt(ch, state.worldbooks, state.stickers);
-    callSysPrompt += '\n\n[CALL MODE - 通话模式]\n你正在和用户进行' +
-      (callState.callType === 'video' ? '视频' : '语音') +
-      '通话。请用口语化、自然亲密的方式回复，就像在电话中说话一样。' +
-      '回复要简短自然，像真人打电话时的说话风格。不要过长。' +
-      '仍需强制使用三段式格式（【回复】【动作】【心声】）。';
-
-    if (hint) callSysPrompt += '\n\n[提示] ' + hint;
-
     const chatMsgs = (state.chats[callState.charId] || []).slice(-20).map(m => ({
       role: m.role === 'user' ? 'user' : 'assistant',
       content: m.recalled ? '[已撤回]' : m.content
@@ -531,7 +537,32 @@ async function triggerCallResponse(hint) {
       content: '[通话] ' + m.content
     }));
 
-    const allMsgs = [{ role: 'system', content: callSysPrompt }, ...chatMsgs.slice(-10), ...callMsgs];
+    // ★ 世界書：以實際送出的非 system 訊息為掃描範圍
+    const _callCtx = chatMsgs.slice(-10).concat(callMsgs);
+    var _callWbInj = (typeof buildWorldbookInjectionFromMessages === 'function')
+      ? buildWorldbookInjectionFromMessages(ch, state.worldbooks, _callCtx) : null;
+
+    // ★ 非同步預取記憶檢索（Embedding 優先）
+    if (typeof prefetchMemoryContext === 'function') {
+      try { await prefetchMemoryContext(callState.charId); } catch (e) {}
+    }
+
+    let callSysPrompt = buildSystemPrompt(ch, state.worldbooks, state.stickers,
+      _callWbInj ? { wbInjection: _callWbInj } : null);
+    callSysPrompt += '\n\n[CALL MODE - 通话模式]\n你正在和用户进行' +
+      (callState.callType === 'video' ? '视频' : '语音') +
+      '通话。请用口语化、自然亲密的方式回复，就像在电话中说话一样。' +
+      '回复要简短自然，像真人打电话时的说话风格。不要过长。' +
+      '仍需强制使用三段式格式（【回复】【动作】【心声】）。';
+
+    if (hint) callSysPrompt += '\n\n[提示] ' + hint;
+
+    if (_callWbInj && _callWbInj.history && _callWbInj.history.length &&
+        typeof applyWorldbookHistory === 'function') {
+      applyWorldbookHistory(_callCtx, _callWbInj.history);
+    }
+
+    const allMsgs = [{ role: 'system', content: callSysPrompt }, ..._callCtx];
     const reply = await sendChat(api, allMsgs);
     const parsed = parseThreePartReply(reply || '');
 
@@ -543,7 +574,7 @@ async function triggerCallResponse(hint) {
   } catch (e) {
     const ti = document.getElementById('callTypingInd');
     if (ti) ti.remove();
-    appendCallBubbleRaw('received', '(连接中断)');
+    appendCallBubbleRaw('received', T('callDisconnected'));
     console.error('Call response error:', e);
   }
 }

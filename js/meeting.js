@@ -8,166 +8,7 @@
 // requires: meeting-chat.js
 // requires: meeting-ui.js
 
-/* ══════════════════════════════════
-   i18n Keys
-   ══════════════════════════════════ */
-(function() {
-  if (typeof LANG === 'undefined') return;
-  function _add(lang, keys) {
-    if (!LANG[lang]) LANG[lang] = {};
-    for (var k in keys) {
-      if (!LANG[lang][k]) LANG[lang][k] = keys[k];
-    }
-  }
-  _add('en', {
-    meetingTitle:           'Meeting',
-    meetingNewArchive:      'New Archive',
-    meetingArchiveName:     'Archive Name',
-    meetingArchiveNamePh:   'Enter archive name',
-    meetingMode:            'Mode',
-    meetingContinue:        'Continue',
-    meetingIF:              'IF',
-    meetingCharacters:      'Characters',
-    meetingPerspective:     'Perspective',
-    meetingCharPerspectiveShort: 'Character',
-    meetingUserPerspectiveShort: 'User',
-    meetingFirstPerson:     'First',
-    meetingSecondPerson:    'Second',
-    meetingThirdPerson:     'Third',
-    meetingWordCount:       'Word Count',
-    meetingMin:             'Min',
-    meetingMax:             'Max',
-    meetingTurnSummary:     'Turn Summary',
-    meetingTurnSummaryEnable: 'Enable turn summary',
-    meetingSummaryInterval: 'Interval (turns)',
-    meetingSummarySettings: 'Summary',
-    meetingWorldview:       'Worldview',
-    meetingWorldviewPh:     'Describe the world setting...',
-    meetingIdentity:        'Identity',
-    meetingIdentityPh:      'Your character identity...',
-    meetingCreate:          'Create',
-    meetingCancel:          'Cancel',
-    meetingEnter:           'Enter',
-    meetingNoArchives:      'No archives yet',
-    meetingNoArchivesSub:   'Create your first archive to start',
-    meetingNoCharsAvail:    'No characters available',
-    meetingNoCharsSelected: 'No characters selected',
-    meetingNameRequired:    'Please enter an archive name',
-    meetingArchiveCreated:  'Archive created',
-    meetingDeleteConfirm:   'Delete this archive?',
-    meetingDeleted:         'Archive deleted',
-    meetingDelete:          'Delete',
-    meetingEdit:            'Edit',
-    meetingRetry:           'Retry',
-    meetingEditing:         'Editing...',
-    meetingEdited:          'Edited',
-    meetingInputPh:         'Enter message...',
-    meetingDeleteMsgConfirm:'Delete this message?',
-    meetingYou:             'Me',
-    meetingSystem:          'System',
-    meetingBeginStory:      'Send a message to begin',
-    meetingWords:           'words',
-    meetingTurns:           'turns',
-    meetingSummaryRound:    'Round',
-    meetingNoMemories:      'No memories yet',
-    meetingManageTitle:     'Manage',
-    meetingArchiveSettings: 'Settings',
-    meetingSaveChanges:     'Save Changes',
-    meetingShortTermMemory: 'Short-term Memory',
-    meetingStatusActive:    'Active',
-    meetingStatusEnded:     'Ended',
-    meetingEndSession:      'End Session',
-    meetingEndTitle:        'End Session',
-    meetingEndMsg:          'This session has {turns} rounds, {msgs} messages.',
-    meetingEndWriteQ:       'Write short-term memory to the memory library?',
-    meetingEndNoMem:        'No short-term memories to write.',
-    meetingSaveAndWrite:    'Save & Write to Memory',
-    meetingSaveOnly:        'Save Only',
-    meetingContinueWrite:   'Continue Writing',
-    meetingMemWrittenPre:   'Written ',
-    meetingMemWrittenPost:  ' memories to library',
-    meetingSavedNoWrite:    'Saved, not written to memory library',
-    meetingSessionName:     'Session Name',
-    meetingStatusLabel:     'Status',
-    meetingNoSessions:      'No sessions',
-    meetingCreateFirst:     'Create one to start',
-        meetingArchiveBtn:      'Archive'
-  });
-  _add('zh', {
-    meetingTitle:           '\u89c1\u9762',
-    meetingNewArchive:      '\u65b0\u5efa\u5b58\u6863',
-    meetingArchiveName:     '\u5b58\u6863\u540d\u79f0',
-    meetingArchiveNamePh:   '\u8f93\u5165\u5b58\u6863\u540d\u79f0',
-    meetingMode:            '\u6a21\u5f0f',
-    meetingContinue:        '\u7eed\u5199',
-    meetingIF:              'IF',
-    meetingCharacters:      '\u89d2\u8272',
-    meetingPerspective:     '\u89c6\u89d2',
-    meetingCharPerspectiveShort: '\u89d2\u8272',
-    meetingUserPerspectiveShort: '\u7528\u6237',
-    meetingFirstPerson:     '\u7b2c\u4e00',
-    meetingSecondPerson:    '\u7b2c\u4e8c',
-    meetingThirdPerson:     '\u7b2c\u4e09',
-    meetingWordCount:       '\u5b57\u6570',
-    meetingMin:             '\u6700\u5c11',
-    meetingMax:             '\u6700\u591a',
-    meetingTurnSummary:     '\u56de\u5408\u6458\u8981',
-    meetingTurnSummaryEnable: '\u542f\u7528\u56de\u5408\u6458\u8981',
-    meetingSummaryInterval: '\u95f4\u9694\uff08\u56de\u5408\uff09',
-    meetingSummarySettings: '\u6458\u8981',
-    meetingWorldview:       '\u4e16\u754c\u89c2',
-    meetingWorldviewPh:     '\u63cf\u8ff0\u4e16\u754c\u8bbe\u5b9a...',
-    meetingIdentity:        '\u8eab\u4efd',
-    meetingIdentityPh:      '\u4f60\u7684\u89d2\u8272\u8eab\u4efd...',
-    meetingCreate:          '\u521b\u5efa',
-    meetingCancel:          '\u53d6\u6d88',
-    meetingEnter:           '\u8fdb\u5165',
-    meetingNoArchives:      '\u6682\u65e0\u5b58\u6863',
-    meetingNoArchivesSub:   '\u521b\u5efa\u7b2c\u4e00\u4e2a\u5b58\u6863\u5f00\u59cb',
-    meetingNoCharsAvail:    '\u6ca1\u6709\u53ef\u7528\u89d2\u8272',
-    meetingNoCharsSelected: '\u672a\u9009\u62e9\u89d2\u8272',
-    meetingNameRequired:    '\u8bf7\u8f93\u5165\u5b58\u6863\u540d\u79f0',
-    meetingArchiveCreated:  '\u5b58\u6863\u5df2\u521b\u5efa',
-    meetingDeleteConfirm:   '\u786e\u5b9a\u5220\u9664\u6b64\u5b58\u6863\uff1f',
-    meetingDeleted:         '\u5b58\u6863\u5df2\u5220\u9664',
-    meetingDelete:          '\u5220\u9664',
-    meetingEdit:            '\u4fee\u6539',
-    meetingRetry:           '\u91cd\u56de',
-    meetingEditing:         '\u6b63\u5728\u7f16\u8f91...',
-    meetingEdited:          '\u5df2\u4fee\u6539',
-    meetingInputPh:         '\u8f93\u5165\u6d88\u606f...',
-    meetingDeleteMsgConfirm:'\u786e\u5b9a\u5220\u9664\u8fd9\u6761\u6d88\u606f\uff1f',
-    meetingYou:             '\u6211',
-    meetingSystem:          '\u7cfb\u7edf',
-    meetingBeginStory:      '\u53d1\u9001\u6d88\u606f\u5f00\u59cb',
-    meetingWords:           '\u5b57',
-    meetingTurns:           '\u56de\u5408',
-    meetingSummaryRound:    '\u7b2c',
-    meetingNoMemories:      '\u6682\u65e0\u8bb0\u5fc6',
-    meetingManageTitle:     '\u7ba1\u7406',
-    meetingArchiveSettings: '\u8bbe\u7f6e',
-    meetingSaveChanges:     '\u4fdd\u5b58\u66f4\u6539',
-    meetingShortTermMemory: '\u77ed\u671f\u8bb0\u5fc6',
-    meetingStatusActive:    '\u8fdb\u884c\u4e2d',
-    meetingStatusEnded:     '\u5df2\u7ed3\u675f',
-    meetingEndSession:      '\u7ed3\u675f\u89c1\u9762',
-    meetingEndTitle:        '\u7ed3\u675f\u89c1\u9762',
-    meetingEndMsg:          '\u672c\u6b21\u4f1a\u8bdd\u5df2\u8fdb\u884c {turns} \u8f6e\uff0c\u5171 {msgs} \u6761\u6d88\u606f\u3002',
-    meetingEndWriteQ:       '\u662f\u5426\u5c06\u77ed\u671f\u8bb0\u5fc6\u5199\u5165\u603b\u8bb0\u5fc6\u5e93\uff1f',
-    meetingEndNoMem:        '\u6682\u65e0\u77ed\u671f\u8bb0\u5fc6\u53ef\u5199\u5165\u3002',
-    meetingSaveAndWrite:    '\u4fdd\u5b58\u5e76\u5199\u5165\u8bb0\u5fc6\u5e93',
-    meetingSaveOnly:        '\u4ec5\u4fdd\u5b58',
-    meetingContinueWrite:   '\u7ee7\u7eed\u5199\u4f5c',
-    meetingMemWrittenPre:   '\u5df2\u5199\u5165 ',
-    meetingMemWrittenPost:  ' \u6761\u8bb0\u5fc6',
-    meetingSavedNoWrite:    '\u5df2\u4fdd\u5b58\uff0c\u672a\u5199\u5165\u8bb0\u5fc6\u5e93',
-    meetingSessionName:     '\u4f1a\u8bdd\u540d\u79f0',
-    meetingStatusLabel:     '\u72b6\u6001',
-    meetingNoSessions:      '\u6682\u65e0\u4f1a\u8bdd',
-    meetingCreateFirst:     '\u521b\u5efa\u4e00\u4e2a\u5f00\u59cb',
-        meetingArchiveBtn:      '\u5b58\u6863'
-  });
-})();
+/* i18n keys moved to js/config.js (LANG.en / LANG.zh) */
 
 
 /* ══════════════════════════════════
@@ -280,7 +121,6 @@ function __mizuMeetingTest() {
     { name: 'saveState',            avail: typeof saveState === 'function' },
     { name: 'showToast',            avail: typeof showToast === 'function' },
     { name: 'T (i18n)',             avail: typeof T === 'function' },
-    { name: 'getActiveWorldBooks',  avail: typeof getActiveWorldBooks === 'function' },
     { name: 'getMaskForChar',       avail: typeof getMaskForChar === 'function' },
     { name: 'getActiveSystemPrompt',avail: typeof getActiveSystemPrompt === 'function' },
     { name: 'getCharMemoriesByType',avail: typeof getCharMemoriesByType === 'function' }
@@ -560,7 +400,6 @@ function __mizuMeetingPromptTest() {
   console.log('%c\u2500\u2500 Step 10: Helper Functions \u2500\u2500', 'color:#8e8e93;font-weight:bold');
 
   [
-    ['getActiveWorldBooks', typeof getActiveWorldBooks],
     ['getMaskForChar', typeof getMaskForChar],
     ['getActiveSystemPrompt', typeof getActiveSystemPrompt],
     ['getCharMemoriesByType', typeof getCharMemoriesByType],
@@ -657,6 +496,7 @@ function __mizuMeetingPromptTest() {
     window.mtgDeleteEntry            = mtgDeleteEntry;
     window.mtgEditEntry              = mtgEditEntry;
     window.mtgRegenerateEntry        = mtgRegenerateEntry;
+    window.mtgRetryUserReply         = mtgRetryUserReply;
     window.mtgCancelEdit             = mtgCancelEdit;
     window.mtgSegToggle              = mtgSegToggle;
     window.mtgRenderSettingsMemory   = mtgRenderSettingsMemory;
@@ -664,6 +504,7 @@ function __mizuMeetingPromptTest() {
 
     // ★★★ v2.1: Prompt builder (exported for testing)
     window.mtgBuildSystemPrompt      = mtgBuildSystemPrompt;
+    window.mtgBuildGroupSystemPrompt = mtgBuildGroupSystemPrompt;
     window.mtgBuildContextMessages   = mtgBuildContextMessages;
 
         window.mtgArchiveSession              = mtgArchiveSession;
@@ -693,3 +534,71 @@ function __mizuMeetingPromptTest() {
 
 
 window.mtgSettingsSummaryToggled = mtgSettingsSummaryToggled;
+
+/* ══════════════════════════════════
+   CoT 自定义提示词弹窗
+   ── 主要入口已改為設定頁 / 快速面板的 inline textarea；
+      這支保留給「快速面板」用（不需離開聊天即可編輯）
+   ══════════════════════════════════ */
+var _mtgTempCotPrompt = '';
+
+function mtgEditCotPrompt(source, onSaved) {
+  var current = '';
+  if (source === 'settings' && mtgCurrentSession) {
+    current = mtgCurrentSession.cotPrompt || '';
+  } else {
+    current = _mtgTempCotPrompt || '';
+  }
+
+  var overlay = document.createElement('div');
+  overlay.className = 'mtg-modal-overlay';
+  overlay.innerHTML =
+    '<div class="mtg-modal" style="max-width:380px">' +
+      '<div class="mtg-modal-title" style="padding-top:20px">' + T('meetingCoTCustom') + '</div>' +
+      '<div class="mtg-modal-body">' +
+        '<textarea id="_mtgCotInput" class="mtg-panel-textarea" style="min-height:160px;background:#f5f5f7;padding:10px;border-radius:10px" placeholder="' + T('meetingCotPromptDefault') + '"></textarea>' +
+      '</div>' +
+      '<div class="mtg-modal-btns">' +
+        '<button class="mtg-modal-btn mtg-modal-btn-primary" id="_mtgCotSave">' + T('save') + '</button>' +
+        '<button class="mtg-modal-btn mtg-modal-btn-cancel" id="_mtgCotCancel">' + T('meetingCancel') + '</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+
+  var input = overlay.querySelector('#_mtgCotInput');
+  input.value = current;
+  setTimeout(function(){ input.focus(); }, 100);
+
+  function _apply() {
+    var val = input.value.trim();
+    if (source === 'settings' && mtgCurrentSession) {
+      mtgCurrentSession.cotPrompt = val;
+      saveState();
+      // 同步到設定頁的 inline textarea（若存在）
+      var ta = document.getElementById('mtgSettingsCotPrompt');
+      if (ta) ta.value = val;
+      var hint = document.getElementById('mtgSettingsCotPromptHint');
+      if (hint) hint.textContent = val ? T('meetingCotPromptCustom') : T('meetingCotPromptDefault');
+    } else {
+      _mtgTempCotPrompt = val;
+      var ta2 = document.getElementById('mtgNewCotPrompt');
+      if (ta2) ta2.value = val;
+      var hint2 = document.getElementById('mtgNewCotPromptHint');
+      if (hint2) hint2.textContent = val ? T('meetingCotPromptCustom') : T('meetingCotPromptDefault');
+    }
+    showToast(T('cotPromptSaved'));
+    overlay.remove();
+    if (typeof onSaved === 'function') {
+      try { onSaved(val); } catch (e) {}
+    }
+  }
+
+  overlay.querySelector('#_mtgCotSave').onclick = _apply;
+  overlay.querySelector('#_mtgCotCancel').onclick = function() {
+    overlay.remove();
+  };
+  overlay.onclick = function(e) {
+    if (e.target === overlay) overlay.remove();
+  };
+}
+window.mtgEditCotPrompt = mtgEditCotPrompt;

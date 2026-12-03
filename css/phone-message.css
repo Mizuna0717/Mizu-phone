@@ -209,10 +209,14 @@
 .pmsg-chat-input-bar {
   display: flex;
   align-items: center;
-  padding: 8px 10px;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  background: #2c2c2e;
-  border-top: 1px solid #3a3a3c;
+  margin-left: var(--dock-inset-x, 12px);
+  margin-right: var(--dock-inset-x, 12px);
+  margin-bottom: var(--dock-gap, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  padding: var(--dock-pad-y, 4px) var(--dock-pad-x, 6px);
+  background: var(--dock-bg-dark, rgba(30, 30, 30, 0.8));
+  border: var(--dock-border-dark, 0.5px solid rgba(255, 255, 255, 0.1));
+  border-radius: var(--dock-radius, 999px);
+  box-shadow: var(--dock-shadow-dark, 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12));
   gap: 8px;
   flex-shrink: 0;
   margin-top: auto;   /* ★ 双保险贴底 */

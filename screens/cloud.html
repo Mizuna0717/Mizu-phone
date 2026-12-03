@@ -6,7 +6,7 @@
 		</button>
 		<span class="nav-title">Cloud Storage</span>
 	</div>
-	<div class="large-title">云端存储</div>
+	<div class="large-title" data-i18n="cloudTextced8c9">云端存储</div>
 	<div class="screen-body">
 
 		<!-- Hero -->
@@ -26,7 +26,7 @@
 		<!-- ★★★ Supabase 配置区域 ★★★ -->
 		<div style="padding:4px 20px 8px;font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;font-weight:600;display:flex;align-items:center;gap:8px">
 			<svg viewBox="0 0 20 20" style="width:14px;height:14px;stroke:#8e8e93;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M10 2a3 3 0 00-3 3v2H5a2 2 0 00-2 2v7a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2h-2V5a3 3 0 00-3-3zm0 1.5A1.5 1.5 0 0111.5 5v2h-3V5A1.5 1.5 0 0110 3.5z"/></svg>
-			<span>连接配置</span>
+			<span data-i18n="cloudText1185fb">连接配置</span>
 		</div>
 		<div style="margin:0 16px 16px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #ececec;box-shadow:0 1px 4px rgba(0,0,0,.04)">
 			<!-- Supabase URL -->
@@ -51,10 +51,10 @@
 			</div>
 			<!-- 按钮行 -->
 			<div style="display:flex;border-top:none">
-				<button onclick="saveCloudConfig()" style="flex:1;padding:13px;border:none;background:none;font-size:14px;color:#1d1d1f;font-weight:600;cursor:pointer;font-family:inherit;border-right:1px solid #f2f2f7;transition:background .12s" onmousedown="this.style.background='#f2f2f7'" onmouseup="this.style.background=''" onmouseleave="this.style.background=''">
+				<button onclick="saveCloudConfig()" style="flex:1;padding:13px;border:none;background:none;font-size:14px;color:#1d1d1f;font-weight:600;cursor:pointer;font-family:inherit;border-right:1px solid #f2f2f7;transition:background .12s" onmousedown="this.style.background='#f2f2f7'" onmouseup="this.style.background=''" onmouseleave="this.style.background=''" data-i18n="cloudTextdbab57">
 					保存配置
 				</button>
-				<button onclick="testCloudConnection()" style="flex:1;padding:13px;border:none;background:none;font-size:14px;color:#636366;font-weight:500;cursor:pointer;font-family:inherit;transition:background .12s" onmousedown="this.style.background='#f2f2f7'" onmouseup="this.style.background=''" onmouseleave="this.style.background=''">
+				<button onclick="testCloudConnection()" style="flex:1;padding:13px;border:none;background:none;font-size:14px;color:#636366;font-weight:500;cursor:pointer;font-family:inherit;transition:background .12s" onmousedown="this.style.background='#f2f2f7'" onmouseup="this.style.background=''" onmouseleave="this.style.background=''" data-i18n="cloudTexta252ba">
 					测试连接
 				</button>
 			</div>
@@ -67,8 +67,8 @@
 					<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#3a3a3c;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M6.5 19A4.5 4.5 0 016 10.3 6 6 0 0118 11a3.5 3.5 0 01.5 6.5"/><path d="M12 13v-7"/><path d="M9 9l3-3 3 3"/></svg>
 				</div>
 				<div style="flex:1">
-					<div style="font-size:16px;font-weight:600;color:#1d1d1f">上传至云端</div>
-					<div id="cloudUploadSub" style="font-size:12px;color:#8e8e93;margin-top:3px">请先配置云端连接</div>
+					<div style="font-size:16px;font-weight:600;color:#1d1d1f" data-i18n="cloudText51ee68">上传至云端</div>
+					<div id="cloudUploadSub" style="font-size:12px;color:#8e8e93;margin-top:3px" data-i18n="cloudText9899f2">请先配置云端连接</div>
 				</div>
 				<svg viewBox="0 0 20 20" style="width:14px;height:14px;stroke:#c7c7cc;fill:none;stroke-width:2;flex-shrink:0"><path d="M8 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 			</div>
@@ -81,8 +81,8 @@
 					<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#3a3a3c;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M6.5 19A4.5 4.5 0 016 10.3 6 6 0 0118 11a3.5 3.5 0 01.5 6.5"/><path d="M12 13v7"/><path d="M9 17l3 3 3-3"/></svg>
 				</div>
 				<div style="flex:1">
-					<div style="font-size:16px;font-weight:600;color:#1d1d1f">从云端下载</div>
-					<div id="cloudDownloadSub" style="font-size:12px;color:#8e8e93;margin-top:3px">请先配置云端连接</div>
+					<div style="font-size:16px;font-weight:600;color:#1d1d1f" data-i18n="cloudTextf2f914">从云端下载</div>
+					<div id="cloudDownloadSub" style="font-size:12px;color:#8e8e93;margin-top:3px" data-i18n="cloudText9899f2">请先配置云端连接</div>
 				</div>
 				<svg viewBox="0 0 20 20" style="width:14px;height:14px;stroke:#c7c7cc;fill:none;stroke-width:2;flex-shrink:0"><path d="M8 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 			</div>
@@ -93,18 +93,18 @@
 			<div style="padding:16px">
 				<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
 					<svg viewBox="0 0 20 20" style="width:16px;height:16px;stroke:#8e8e93;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><circle cx="10" cy="10" r="8"/><path d="M10 6v4l2.5 1.5"/></svg>
-					<span style="font-size:13px;color:#8e8e93;font-weight:600;text-transform:uppercase;letter-spacing:.3px">同步状态</span>
+					<span style="font-size:13px;color:#8e8e93;font-weight:600;text-transform:uppercase;letter-spacing:.3px" data-i18n="cloudTextccbebe">同步状态</span>
 				</div>
 				<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f9f9f9;border-radius:10px;margin-bottom:10px">
 					<div id="cloudStatusDot" style="width:8px;height:8px;border-radius:50%;background:#c7c7cc;flex-shrink:0"></div>
-					<span id="cloudStatusText" style="font-size:14px;color:#636366;font-weight:500">未连接云端</span>
+					<span id="cloudStatusText" style="font-size:14px;color:#636366;font-weight:500" data-i18n="cloudText96aa0d">未连接云端</span>
 				</div>
 				<div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px">
-					<div><div style="font-size:11px;color:#c7c7cc;margin-bottom:2px">上次上传</div><div id="cloudLastUpload" style="font-size:13px;color:#8e8e93;font-weight:500">暂无</div></div>
+					<div><div style="font-size:11px;color:#c7c7cc;margin-bottom:2px" data-i18n="cloudText9bfe9f">上次上传</div><div id="cloudLastUpload" style="font-size:13px;color:#8e8e93;font-weight:500" data-i18n="cloudTextb8d614">暂无</div></div>
 					<div style="width:1px;height:28px;background:#ececec"></div>
-					<div><div style="font-size:11px;color:#c7c7cc;margin-bottom:2px">上次下载</div><div id="cloudLastDownload" style="font-size:13px;color:#8e8e93;font-weight:500">暂无</div></div>
+					<div><div style="font-size:11px;color:#c7c7cc;margin-bottom:2px" data-i18n="cloudText0b34da">上次下载</div><div id="cloudLastDownload" style="font-size:13px;color:#8e8e93;font-weight:500" data-i18n="cloudTextb8d614">暂无</div></div>
 					<div style="width:1px;height:28px;background:#ececec"></div>
-					<div><div style="font-size:11px;color:#c7c7cc;margin-bottom:2px">数据大小</div><div id="cloudDataSize" style="font-size:13px;color:#8e8e93;font-weight:500">--</div></div>
+					<div><div style="font-size:11px;color:#c7c7cc;margin-bottom:2px" data-i18n="cloudTextdd0afe">数据大小</div><div id="cloudDataSize" style="font-size:13px;color:#8e8e93;font-weight:500">--</div></div>
 				</div>
 			</div>
 		</div>
@@ -113,21 +113,21 @@
 		<div id="cloudBackupListArea" style="display:none;margin:16px 16px 8px">
 			<div style="font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px">
 				<svg viewBox="0 0 20 20" style="width:14px;height:14px;stroke:#8e8e93;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M3 3h14v14H3z" rx="2"/><path d="M7 3v14M3 7h14"/></svg>
-				<span>云端备份列表</span>
+				<span data-i18n="cloudText6b89a1">云端备份列表</span>
 			</div>
 			<div id="cloudBackupList" style="background:#fff;border-radius:14px;overflow:hidden;border:1px solid #ececec"></div>
 		</div>
 
 		<!-- 底部说明 -->
 		<div style="margin:16px 20px 4px;font-size:13px;color:#8e8e93;line-height:1.8">
-			<div style="font-weight:600;margin-bottom:6px">首次使用配置步骤：</div>
+			<div style="font-weight:600;margin-bottom:6px" data-i18n="cloudTexte26cb2">首次使用配置步骤：</div>
 			<div style="font-size:13px;color:#3c3c43;line-height:1.7;margin-bottom:12px">
 				<div style="margin-bottom:4px"><b>1.</b> 前往 <a href="https://supabase.com" target="_blank" style="color:#007aff">supabase.com</a> 创建免费项目</div>
 				<div style="margin-bottom:4px"><b>2.</b> 进入 <b>Storage</b> → 点击 <b>New bucket</b></div>
 				<div style="margin-bottom:4px"><b>3.</b> 名称填 <code style="background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12px">mizu-data</code>，勾选 <b>Public bucket</b>，点击创建</div>
 				<div style="margin-bottom:4px"><b>4.</b> 进入 <b>SQL Editor</b>，执行以下策略 SQL：</div>
 			</div>
-			<pre id="cloudSetupSql" onclick="if(navigator.clipboard)navigator.clipboard.writeText(this.textContent).then(function(){showToast('SQL 已复制')}).catch(function(){})" style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:11px;overflow-x:auto;white-space:pre;line-height:1.5;cursor:pointer;border:1px solid #e5e5ea;font-family:monospace">-- 如果还没有创建 bucket，取消下面两行的注释：
+			<pre id="cloudSetupSql" onclick="if(navigator.clipboard)navigator.clipboard.writeText(this.textContent).then(function(){showToast('SQL 已复制')}).catch(function(){})" style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:11px;overflow-x:auto;white-space:pre;line-height:1.5;cursor:pointer;border:1px solid #e5e5ea;font-family:monospace" data-i18n="cloudText4bbe8c">-- 如果还没有创建 bucket，取消下面两行的注释：
 -- INSERT INTO storage.buckets (id, name, public)
 -- VALUES ('mizu-data', 'mizu-data', true);
 
@@ -137,9 +137,9 @@ CREATE POLICY "Allow all for mizu-data"
   WITH CHECK (bucket_id = 'mizu-data');</pre>
 			<div style="font-size:13px;color:#3c3c43;line-height:1.7;margin-top:8px">
 				<div style="margin-bottom:4px"><b>5.</b> 回到 <b>Settings → API</b>，复制 <b>Project URL</b> 和 <b>anon public key</b></div>
-				<div><b>6.</b> 粘贴到上方配置栏，点击 <b>保存配置</b></div>
+				<div><b>6.</b> 粘贴到上方配置栏，点击 <b data-i18n="cloudTextdbab57">保存配置</b></div>
 			</div>
-			<div style="font-size:11px;color:#c7c7cc;margin-top:10px;text-align:center">点击上方 SQL 可一键复制 · 使用 Storage 模式，无数据大小限制</div>
+			<div style="font-size:11px;color:#c7c7cc;margin-top:10px;text-align:center" data-i18n="cloudText76e910">点击上方 SQL 可一键复制 · 使用 Storage 模式，无数据大小限制</div>
 		</div>
 
 		<div style="height:40px"></div>

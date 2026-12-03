@@ -1,15 +1,11 @@
-﻿// ========== 15-home.js ==========
+// ========== 15-home.js ==========
 // 依賴：02-state.js, 03-utils.js
 
 // ========== 未完成软件清单 ==========
+// ★ Together 已完成 Phase 0 地基，不再列入 WIP
 const WIP_APPS = {
-  'screen-game':     'Game',
   'screen-shop':     'Shop',
-  'screen-ao3':      'AO3',
   'screen-couple':   'Couple',
-  'screen-together': 'Together',
-  'screen-mcp':      'MCP',
-  'screen-forum':    'Forum',
 };
 
 function navOrWarn(screen, onEnter) {
@@ -75,19 +71,18 @@ function initHomeSwipe() {
   const pages = document.getElementById('homePages');
   if (!pages) return;
 
-  // 初始位置
   requestAnimationFrame(() => {
     pages.scrollLeft = homePageIndex * pages.clientWidth;
   });
 
-  // 滚动结束（或停下）后同步 index 和小圆点
   let scrollEndTimer = null;
   pages.addEventListener('scroll', () => {
     clearTimeout(scrollEndTimer);
     scrollEndTimer = setTimeout(() => {
       const w = pages.clientWidth || 1;
       const idx = Math.round(pages.scrollLeft / w);
-      if (idx >= 0 && idx <= 1 && idx !== homePageIndex) {
+      const total = pages.children.length;
+      if (idx >= 0 && idx < total && idx !== homePageIndex) {
         homePageIndex = idx;
         updateHomeDots();
       }
@@ -96,10 +91,9 @@ function initHomeSwipe() {
 }
 
 function updateHomeDots() {
-  const d0 = document.getElementById('homeDot0');
-  const d1 = document.getElementById('homeDot1');
-  if (d0) d0.classList.toggle('active', homePageIndex === 0);
-  if (d1) d1.classList.toggle('active', homePageIndex === 1);
+  document.querySelectorAll('.home-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === homePageIndex);
+  });
 }
 
 // 保留这个函数名，因为可能别的地方也在调用
@@ -112,17 +106,12 @@ function updateHomePages() {
 }
 
 function enterPhoneScreenWithWarn() {
-  _showWipModal(
-    'Phone',
-    () => enterPhoneScreen(),
-    '查手机内部分软件已完成开发，其余软件仅有页面。确定要进入吗？'
-  );
+  // Phone 已完成，不再顯示 WIP 提示，直接進入
+  enterPhoneScreen();
 }
 
 // ========== Together 入口 ==========
-function openTogether() {
-  navOrWarn('screen-together');
-}
+// ★ 由 together.js 的 openTogether() 統一提供（單一入口），此處不重複定義
 
 // ========== HOME WIDGETS ==========
 function setHomeBanner(inp) {

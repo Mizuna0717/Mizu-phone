@@ -22,6 +22,16 @@
 			<div class="mem-stat-card"><div class="mem-stat-icon"><svg viewBox="0 0 20 20" style="width:18px;height:18px;stroke:#3a3a3c;fill:none;stroke-width:1.5"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg></div><div class="mem-stat-num" id="memStatFirst" style="font-size:13px">—</div><div class="mem-stat-label" data-i18n="firstMemory">First Memory</div></div>
 			<div class="mem-stat-card"><div class="mem-stat-icon"><svg viewBox="0 0 20 20" style="width:18px;height:18px;stroke:#3a3a3c;fill:none;stroke-width:1.5"><path d="M4 15l4-4 3 3 5-6"/><path d="M14 8h4v4"/></svg></div><div class="mem-stat-num" id="memStatStreak">0</div><div class="mem-stat-label" data-i18n="thisMonth">This Month</div></div>
 		</div>
+		<div style="padding:20px 20px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+			<span style="font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;font-weight:600" data-i18n="moodLogTitle">Mood Log</span>
+			<span id="moodTrendChip" style="font-size:11px;color:#8e8e93;font-weight:500"></span>
+		</div>
+		<div class="mood-section" id="moodSection">
+			<div id="moodHeroCard"></div>
+			<div class="mood-quick" id="moodQuickRow"></div>
+			<div class="mood-recent" id="moodRecentList"></div>
+			<div id="moodCareRow"></div>
+		</div>
 		<div style="padding:20px 20px 8px;font-size:13px;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;font-weight:600" data-i18n="memoryTimeline">TIMELINE</div>
 		<div id="memoryListBody"></div>
 		<div style="height:40px"></div>

@@ -6,6 +6,11 @@ function closeModal(id) {
   document.getElementById(id).classList.remove('show');
 }
 
+// 安全檢查：若 api-error.js 未載入，回退為「未顯示」讓舊提示照常運作
+function apiErrorWasShown(e) {
+  return !!(window.ApiError && e && e.__apiErrorNotified);
+}
+
 let toastT;
 function showToast(m) {
   const e = document.getElementById('toast');
@@ -40,6 +45,86 @@ function showErrorModal(m) {
   document.getElementById('errorModal').classList.add('show');
 }
 
+// ========== 全局 API 錯誤友好提示 ==========
+var _apiErrorLastFocus = null;
+
+function _apiErrorIconSvg(name) {
+  var icons = {
+    auth: '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>',
+    rate: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>',
+    server: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01M7 16.5h.01"></path></svg>',
+    network: '<svg viewBox="0 0 24 24"><path d="M2 2l20 20"></path><path d="M8.5 8.5a9 9 0 0 1 7 0"></path><path d="M5 12a14 14 0 0 1 4-2.3"></path><path d="M12 20h.01"></path></svg>',
+    warning: '<svg viewBox="0 0 24 24"><path d="M12 3l9 17H3L12 3z"></path><path d="M12 9v5"></path><path d="M12 17h.01"></path></svg>'
+  };
+  return icons[name] || icons.warning;
+}
+
+function showApiErrorModal(view) {
+  var modal = document.getElementById('apiErrorModal');
+  if (!modal || !view) return;
+
+  var iconEl = document.getElementById('apiErrorIcon');
+  var titleEl = document.getElementById('apiErrorTitle');
+  var reasonEl = document.getElementById('apiErrorReason');
+  var labelEl = document.getElementById('apiErrorSuggestionLabel');
+  var suggestionEl = document.getElementById('apiErrorSuggestionText');
+  var metaEl = document.getElementById('apiErrorMeta');
+  var detailEl = document.getElementById('apiErrorDetail');
+  var okEl = document.getElementById('apiErrorOkBtn');
+
+  if (iconEl) iconEl.innerHTML = _apiErrorIconSvg(view.icon);
+  if (titleEl) titleEl.textContent = view.title || '';
+  if (reasonEl) reasonEl.textContent = view.reason || '';
+  if (labelEl) labelEl.textContent = view.suggestionLabel || '';
+  if (suggestionEl) suggestionEl.textContent = view.suggestion || '';
+  if (suggestionEl && suggestionEl.parentElement) {
+    suggestionEl.parentElement.style.display = view.suggestion ? 'block' : 'none';
+  }
+  if (metaEl) {
+    metaEl.textContent = view.meta || '';
+    metaEl.style.display = view.meta ? 'block' : 'none';
+  }
+  if (detailEl) {
+    detailEl.textContent = view.detail || '';
+    detailEl.style.display = view.detail ? 'block' : 'none';
+  }
+  if (okEl) okEl.textContent = view.okLabel || 'OK';
+
+  if (!modal.classList.contains('show')) {
+    _apiErrorLastFocus = document.activeElement;
+    modal.classList.add('show');
+  }
+  if (okEl) {
+    try { okEl.focus({ preventScroll: true }); }
+    catch (e) { try { okEl.focus(); } catch (e2) {} }
+  }
+}
+
+function closeApiErrorModal() {
+  var modal = document.getElementById('apiErrorModal');
+  if (modal) modal.classList.remove('show');
+  if (typeof ApiError !== 'undefined' && typeof ApiError.resetDedupe === 'function') {
+    ApiError.resetDedupe();
+  }
+  if (_apiErrorLastFocus && document.contains(_apiErrorLastFocus)) {
+    try { _apiErrorLastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+  _apiErrorLastFocus = null;
+}
+
+(function _bindApiErrorModal() {
+  var modal = document.getElementById('apiErrorModal');
+  if (!modal) return;
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) closeApiErrorModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.classList.contains('show')) {
+      closeApiErrorModal();
+    }
+  });
+})();
+
 function toggleAcc(h) {
   const it = h.parentElement;
   const w = it.classList.contains('open');
@@ -66,6 +151,7 @@ function nav(id) {
 
   if (id === 'screen-settings') try { renderSettings(); } catch(e) {}
   if (id === 'screen-version') try { initVersionPage(); } catch(e) {}
+  if (id === 'screen-memory-settings') try { renderMemorySettings(); } catch(e) {}
   if (id === 'screen-imessage') switchImsgTab(state.imsgTab || 'messages', true);
   if (id === 'screen-worldbook') try { renderWbList(); } catch(e) {}
   if (id === 'screen-chat') try { renderChat(); } catch(e) {}
@@ -74,6 +160,8 @@ function nav(id) {
     // ★ 进入 Home 时重新应用图标（等 DOM 就绪后重试）
     try { if (window.__reapplyHomeIcons) window.__reapplyHomeIcons(); } catch(e) {}
 }
+  // ★ AO3：首次進入即渲染「發現」頁，避免顯示靜態佔位
+  if (id === 'screen-ao3') try { if (typeof switchAO3Tab === 'function') switchAO3Tab('explore'); } catch(e) {}
   if (id === 'screen-memory') try { renderMemoryList(); } catch(e) {}
   if (id === 'screen-chat-config') try { openChatConfig(); } catch(e) {}
   if (id === 'screen-bookmarks') try { renderBookmarkList(); } catch(e) {}
@@ -82,11 +170,28 @@ function nav(id) {
   // ★ NEW: Meeting settings page — no special init needed, form reset in openMeetingSettings()
   if (id === 'screen-meeting-settings') try { applyLang(); } catch(e) {}
   if (id === 'screen-meeting-manage') try { applyLang(); } catch(e) {}  
-    if (id === 'screen-theme') try { onThemeScreenOpen(); } catch(e) {}
   if (id === 'screen-shop') try { initShop(); } catch(e) {}
   if (id === 'screen-mcp') try { initMcp(); } catch(e) {}
     if (id === 'screen-group-manage') try { renderGroupMemberList(); } catch(e) {}
     if (id === 'screen-wiki') try { renderWikiCharacterList(); } catch(e) {}
+  // ★ Together：nav('screen-together') 也要觸發初始化，否則永遠停在 skeleton
+  if (id === 'screen-together') try { if (typeof initTogether === 'function') initTogether(); } catch(e) {}
+  // ★ Game Hub：每次進入都重畫（讀最新的角色／世界書／API）
+  if (id === 'screen-game') try { if (typeof initGameHub === 'function') initGameHub(); } catch(e) {}
+  // ★ Forum：從桌面圖標直接進入時也要渲染（不再經過 WIP 彈窗）
+  if (id === 'screen-forum') try { if (typeof renderForumAll === 'function') renderForumAll(); } catch(e) {}
+  if (id === 'screen-forum-home') try { if (typeof renderForumHome === 'function') renderForumHome(); } catch(e) {}
+  if (id === 'screen-forum-me') try { if (typeof renderForumMe === 'function') renderForumMe(); } catch(e) {}
+  // ★ Yume：各子畫面重繪（避免從返回鍵或外部導航進入時空白）
+  if (id === 'screen-yume') try { if (window.yume && window.yume.render) window.yume.render(); } catch(e) {}
+  if (id === 'screen-yume-settings') try { if (window.yume && window.yume.renderSettings) window.yume.renderSettings(); } catch(e) {}
+  if (id === 'screen-yume-chat') try { if (window.yume && window.yume.renderChat) window.yume.renderChat(); } catch(e) {}
+  if (id === 'screen-yume-chat-settings') try { if (window.yume && window.yume.renderChatSettings) window.yume.renderChatSettings(); } catch(e) {}
+  if (id === 'screen-yume-feed-detail') try { if (window.yume && window.yume.renderFeedDetail) window.yume.renderFeedDetail(); } catch(e) {}
+  if (id === 'screen-yume-memory') try { if (window.yumeRenderMemory) window.yumeRenderMemory(); } catch(e) {}
+  if (id === 'screen-yume-memory-edit') try { if (window.yumeRenderMemoryEdit) window.yumeRenderMemoryEdit(); } catch(e) {}
+  if (id === 'screen-yume-worldbook') try { if (window.yumeRenderWbList) window.yumeRenderWbList(); } catch(e) {}
+  if (id === 'screen-yume-wb-edit') try { if (window.yumeRenderWbEdit) window.yumeRenderWbEdit(); } catch(e) {}
 }
 
 
@@ -312,7 +417,7 @@ function fcShowOverlay(charName) {
     'display:flex;align-items:center;justify-content:center;' +
     'animation:fcSlideIn .35s ease;';
   topBar.innerHTML = _fcLockSvg(14, '#fff') +
-    '<span>' + (charName || '角色') + ' 正在控制账号</span>';
+    '<span>' + Tf('uiControlBanner', { name: charName || T('character') }) + '</span>';
   overlay.appendChild(topBar);
 
   // ── 3. 操作日志 ──
@@ -331,7 +436,7 @@ function fcShowOverlay(charName) {
     'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
     'animation:fcLogIn .4s ease;' +
     'pointer-events:none;';
-  logCard.textContent = '正在准备操作...';
+  logCard.textContent = T('uiDomd203d7');
   overlay.appendChild(logCard);
 
   // ── 4. ★★★ 右下角强制解除按钮 — 灰色线条胶囊风格 ★★★ ──
@@ -348,7 +453,7 @@ function fcShowOverlay(charName) {
     '-webkit-tap-highlight-color:transparent;' +
     'transition:background .15s,border-color .15s;' +
     'display:flex;align-items:center;gap:0;';
-  btn.innerHTML = _fcUnlockSvg(14, '#666') + '<span>强制解除</span>';
+  btn.innerHTML = _fcUnlockSvg(14, '#666') + '<span>' + T('uiHtml80a488') + '</span>';
   btn.onmouseenter = function() {
     btn.style.background = '#e0e0e0';
     btn.style.borderColor = '#bbb';
@@ -464,22 +569,22 @@ function _fcConfirmForceRelease() {
       'box-shadow:0 4px 20px rgba(0,0,0,.10)' +
     '">' +
       '<div style="padding:20px 24px 8px;font-size:16px;font-weight:700;text-align:center;color:#333">' +
-        '确认强制解除' +
+        T('uiForceReleaseTitle') +
       '</div>' +
       '<div style="padding:8px 24px 20px;font-size:14px;color:#555;line-height:1.6;text-align:center">' +
-        '确认强制解除强控？角色可能会生气。' +
+        T('uiForceReleaseMsg') +
       '</div>' +
       '<div style="display:flex;border-top:1px solid #e0e0e0">' +
         '<button id="fcConfirmCancel" style="' +
           'flex:1;padding:14px;border:none;background:none;' +
           'font-size:15px;color:#888;cursor:pointer;font-family:inherit;' +
           'border-right:1px solid #e0e0e0;transition:background .12s' +
-        '">取消</button>' +
+        '">' + T('cancel') + '</button>' +
         '<button id="fcConfirmOK" style="' +
           'flex:1;padding:14px;border:none;background:none;' +
           'font-size:15px;color:#666;font-weight:600;cursor:pointer;font-family:inherit;' +
           'transition:background .12s' +
-        '">强制解除</button>' +
+        '">' + T('uiForceReleaseOk') + '</button>' +
       '</div>' +
     '</div>';
 

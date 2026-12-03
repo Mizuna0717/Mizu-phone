@@ -237,9 +237,13 @@ function renderCharList() {
       var memberCount = (g.members || []).length + 1;
       var lt = '';
       if (last) {
-        var senderChar = last.senderId ? state.characters.find(function(c) { return c.id === last.senderId; }) : null;
-        var senderPrefix = senderChar ? getCharDisplayName(senderChar) + ': ' : '';
-        lt = senderPrefix + (last.content || '').slice(0, 25);
+        if (last.type === 'forum-post-card' && last.forum) {
+          lt = '[論壇帖子] ' + (last.forum.title || '');
+        } else {
+          var senderChar = last.senderId ? state.characters.find(function(c) { return c.id === last.senderId; }) : null;
+          var senderPrefix = senderChar ? getCharDisplayName(senderChar) + ': ' : '';
+          lt = senderPrefix + (last.content || '').slice(0, 25);
+        }
       } else {
         lt = memberCount + ' members';
       }
@@ -254,8 +258,13 @@ function renderCharList() {
       var last2 = item.lastMsg;
       var prefix = last2 ? ({ voice: '[Voice] ', sticker: '[Sticker] ', transfer: '[Transfer] ', image: '[Image] ', simImage: '[Image] ' }[last2.type] || '') : '';
       var lt2;
-      if (last2) { lt2 = prefix + (last2.content || '').slice(0, 25); }
-      else { lt2 = T('startConversation'); }
+      if (last2 && last2.type === 'forum-post-card' && last2.forum) {
+        lt2 = '[論壇帖子] ' + (last2.forum.title || '');
+      } else if (last2) {
+        lt2 = prefix + (last2.content || '').slice(0, 25);
+      } else {
+        lt2 = T('startConversation');
+      }
       var ur2 = state.unread[ch.id] || 0;
       h += '<div class="list-item" onclick="openChat(\'' + ch.id + '\')">';
       h += '<div class="li-avatar">' + charAvatarImg(ch) + '</div>';
@@ -582,11 +591,11 @@ function renderImportCharList(searchTerm) {
     try { hasOther = getAllAccounts().length > 1; } catch (e) {}
     var msg = '';
     if (!hasOther) {
-      msg = '<svg viewBox="0 0 40 40" style="width:36px;height:36px;stroke:#d1d1d6;fill:none;stroke-width:1.5;margin-bottom:8px"><circle cx="20" cy="14" r="6"/><path d="M8 34c0-6.5 5-12 12-12s12 5.5 12 12"/></svg>没有其他账号<br><span style="font-size:12px;color:#aeaeb2">请先创建其他账号并添加角色</span>';
+      msg = '<svg viewBox="0 0 40 40" style="width:36px;height:36px;stroke:#d1d1d6;fill:none;stroke-width:1.5;margin-bottom:8px"><circle cx="20" cy="14" r="6"/><path d="M8 34c0-6.5 5-12 12-12s12 5.5 12 12"/></svg>没有其他账号<br><span style="font-size:12px;color:#aeaeb2">' + T('charactersHtml3d4340') + '</span>';
     } else if (tmp.importCharList && tmp.importCharList.length > 0) {
-      msg = '没有匹配的角色';
+      msg = T('charsNoMatch');
     } else {
-      msg = '<svg viewBox="0 0 40 40" style="width:36px;height:36px;stroke:#d1d1d6;fill:none;stroke-width:1.5;margin-bottom:8px"><path d="M12 20l6 6 12-14" stroke-width="2.5"/></svg>没有可添加的角色<br><span style="font-size:12px;color:#aeaeb2">其他账号中的角色已全部添加</span>';
+      msg = '<svg viewBox="0 0 40 40" style="width:36px;height:36px;stroke:#d1d1d6;fill:none;stroke-width:1.5;margin-bottom:8px"><path d="M12 20l6 6 12-14" stroke-width="2.5"/></svg>没有可添加的角色<br><span style="font-size:12px;color:#aeaeb2">' + T('charactersHtmlaadee7') + '</span>';
     }
     container.innerHTML = '<div class="import-char-empty">' + msg + '</div>';
     return;
@@ -662,7 +671,7 @@ function confirmImportChar(accountId, charId) {
   // ★ 联动刷新 Wiki 角色列表
   try { if (typeof renderWikiCharacterList === 'function') renderWikiCharacterList(); } catch(e) {}
 
-  showToast('已添加: ' + newChar.name);
+  showToast(Tf('charactersAdded', { name: newChar.name }));
 }
 
 // ========== GLOBAL BINDINGS ==========

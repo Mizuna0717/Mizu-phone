@@ -66,7 +66,7 @@ function forceUnlockTopPriority(explicitCharId) {
       }
     }
   }
-  if (!charId) { showToast('无活跃顶号状态'); return; }
+  if (!charId) { showToast(T('chatSettingsToast442432')); return; }
 
   var lock = getTpLock(charId);
   var originalAccountId = (lock && lock.originalAccountId) ? lock.originalAccountId : null;
@@ -104,11 +104,11 @@ function forceUnlockTopPriority(explicitCharId) {
   if (originalAccountId && originalAccountId !== accountStore.currentAccountId) {
     saveState();
     var ok = switchAccount(originalAccountId);
-    if (ok) { state.currentCharId = charId; reloadUI(false); nav('screen-chat'); showToast('已强制解除顶号，切回主号'); }
-    else { showToast('切回主号失败'); }
+    if (ok) { state.currentCharId = charId; reloadUI(false); nav('screen-chat'); showToast(T('chatSettingsToast94cdd5')); }
+    else { showToast(T('chatSettingsToast9d5282')); }
   } else {
     if (!state.currentCharId) state.currentCharId = charId;
-    showToast('已解除顶号');
+    showToast(T('chatSettingsToastde1e8a'));
     try { renderChat(); } catch (e) {}
   }
   try { updateTopPrioritySettingsUI(); } catch (e) {}
@@ -129,19 +129,19 @@ function updateTopPrioritySettingsUI() {
   var lock = getTpLock(targetCharId);
   if (lock && lock.active) {
     var em = lock.emotions || {};
-    var emotionDesc = '愤怒 ' + (em.anger||0) + '/10 · 怀疑 ' + (em.suspicion||0) + '/10 · 信任 ' + (em.trust||0) + '/10 · 耐心 ' + (em.patience||0) + '/10';
+    var emotionDesc = Tf('csEmotionDesc', { anger: em.anger||0, suspicion: em.suspicion||0, trust: em.trust||0, patience: em.patience||0 });
     extra.innerHTML =
       '<div style="margin:8px 16px 0;background:#fef5f5;border:1px solid #f5c6cb;border-radius:10px;padding:12px 14px">' +
-        '<div style="font-size:13px;color:#c62828;font-weight:600;margin-bottom:4px">顶号状态：已锁定</div>' +
+        '<div style="font-size:13px;color:#c62828;font-weight:600;margin-bottom:4px">' + T('chatSettingsHtml003b30') + '</div>' +
         '<div style="font-size:11px;color:#888;margin-bottom:8px">' + emotionDesc + '</div>' +
-        '<div style="font-size:11px;color:#999;margin-bottom:10px">冷却进度：' + (lock.cooldownRounds||0) + '/3 轮</div>' +
-        '<button onclick="forceUnlockTopPriority(\'' + targetCharId + '\')" style="width:100%;padding:10px;border:none;background:#ef5350;color:#fff;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">强制解除顶号</button>' +
+        '<div style="font-size:11px;color:#999;margin-bottom:10px">' + Tf('csCooldownProgress', { n: lock.cooldownRounds||0 }) + '</div>' +
+        '<button onclick="forceUnlockTopPriority(\'' + targetCharId + '\')" style="width:100%;padding:10px;border:none;background:#ef5350;color:#fff;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">' + T('csForceReleaseTop') + '</button>' +
       '</div>';
   } else if (lock && lock.emotions && (lock.emotions.anger > 0 || lock.emotions.suspicion > 0)) {
     var em2 = lock.emotions;
     extra.innerHTML =
       '<div style="margin:8px 16px 0;background:#f5f5f5;border-radius:10px;padding:10px 14px">' +
-        '<div style="font-size:11px;color:#888">当前情绪：愤怒 ' + (em2.anger||0) + ' · 怀疑 ' + (em2.suspicion||0) + ' · 连续超标 ' + (lock.consecutiveHigh||0) + ' 轮</div>' +
+        '<div style="font-size:11px;color:#888">' + Tf('csCurrentEmotionHigh', { anger: em2.anger||0, suspicion: em2.suspicion||0, n: lock.consecutiveHigh||0 }) + '</div>' +
       '</div>';
   } else {
     extra.innerHTML = '';
@@ -217,7 +217,7 @@ function forceUnlockForceControl(explicitCharId) {
   var charId = explicitCharId || null;
   if (!charId && state.currentCharId) charId = state.currentCharId;
   if (!charId) charId = _findActiveFcLockedCharId();
-  if (!charId) { showToast('无活跃强控状态'); return; }
+  if (!charId) { showToast(T('chatSettingsToast064e2d')); return; }
 
   console.log('[FC forceUnlock] charId:', charId);
 
@@ -252,8 +252,8 @@ function forceUnlockForceControl(explicitCharId) {
   window._fcEngineNavigating = false;
 
   var em = newLock.emotions;
-  var emStr = '角色情绪 — 愤怒: ' + em.anger + '/10';
-  _showFcModal('已强制解除强控', emStr, '确定', function() {});
+  var emStr = Tf('csEmotionSingle', { anger: em.anger });
+  _showFcModal(T('chatSettingsForceReleased'), emStr, T('commonOk'), function() {});
 
   try { renderChat(); } catch (e) {}
   try { updateForceControlSettingsUI(); } catch (e) {}
@@ -287,8 +287,8 @@ function fcAutoRestore(charId) {
   window._fcEngineNavigating = false;
 
   var ch = (state.characters || []).find(function(c) { return c.id === charId; });
-  var charName = ch ? ch.name : '角色';
-  _showFcModal('角色已冷静', charName + ' 的情绪已恢复，账号控制权已归还。', '确定', function(){});
+  var charName = ch ? ch.name : T('character');
+  _showFcModal(T('csCharCalmed'), Tf('csCharCalmedMsg', { name: charName }), T('commonOk'), function(){});
 
   try { renderChat(); } catch(e) {}
   try { updateForceControlSettingsUI(); } catch(e) {}
@@ -326,16 +326,16 @@ function updateForceControlSettingsUI() {
     var elapsed = lock.startTime ? Math.round((Date.now() - lock.startTime) / 1000) : 0;
     extra.innerHTML =
       '<div style="margin:8px 0 0;background:#fff3e0;border:1px solid #ffe0b2;border-radius:10px;padding:12px 14px">' +
-        '<div style="font-size:13px;color:#e65100;font-weight:600;margin-bottom:4px">强控状态：进行中</div>' +
-        '<div style="font-size:11px;color:#888;margin-bottom:4px">愤怒 ' + (em.anger||0) + '/10 · 怀疑 ' + (em.suspicion||0) + '/10</div>' +
-        '<div style="font-size:11px;color:#999;margin-bottom:10px">已持续 ' + elapsed + '秒 · 冷却 ' + (lock.cooldownRounds||0) + '/3</div>' +
-        '<button onclick="forceUnlockForceControl(\'' + targetCharId + '\')" style="width:100%;padding:10px;border:none;background:#ef5350;color:#fff;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">强制解除强控</button>' +
+        '<div style="font-size:13px;color:#e65100;font-weight:600;margin-bottom:4px">' + T('chatSettingsHtml0d0337') + '</div>' +
+        '<div style="font-size:11px;color:#888;margin-bottom:4px">' + Tf('csEmotionShort', { anger: em.anger||0, suspicion: em.suspicion||0 }) + '</div>' +
+        '<div style="font-size:11px;color:#999;margin-bottom:10px">' + Tf('csElapsedCooldown', { secs: elapsed, n: lock.cooldownRounds||0 }) + '</div>' +
+        '<button onclick="forceUnlockForceControl(\'' + targetCharId + '\')" style="width:100%;padding:10px;border:none;background:#ef5350;color:#fff;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">' + T('csForceRelease') + '</button>' +
       '</div>';
   } else if (lock && lock.emotions && (lock.emotions.anger > 0 || lock.emotions.suspicion > 0)) {
     var em2 = lock.emotions;
     extra.innerHTML =
       '<div style="margin:8px 0 0;background:#f5f5f5;border-radius:10px;padding:10px 14px">' +
-        '<div style="font-size:11px;color:#888">当前情绪：愤怒 ' + (em2.anger||0) + ' · 怀疑 ' + (em2.suspicion||0) + ' · 连续超标 ' + (lock.consecutiveHigh||0) + ' 轮</div>' +
+        '<div style="font-size:11px;color:#888">' + Tf('csCurrentEmotionHigh', { anger: em2.anger||0, suspicion: em2.suspicion||0, n: lock.consecutiveHigh||0 }) + '</div>' +
       '</div>';
   } else {
     extra.innerHTML = '';
@@ -378,7 +378,7 @@ function _showFcModal(title, message, confirmText, onConfirm) {
       '<div style="padding:8px 20px 20px;font-size:14px;color:#3a3a3c;line-height:1.6;text-align:center;white-space:pre-line">' + message + '</div>' +
       '<div style="display:flex;border-top:1px solid rgba(0,0,0,.05)">' +
         '<button onclick="if(window._fcModalConfirmFn)window._fcModalConfirmFn();window._fcModalConfirmFn=null;document.getElementById(\'fcModal\')?.remove()" style="flex:1;padding:14px;border:none;background:none;font-size:16px;color:#111;font-weight:600;cursor:pointer;font-family:inherit">' +
-          (confirmText || '确定') +
+          (confirmText || T('commonOk')) +
         '</button>' +
       '</div>' +
     '</div>';
@@ -405,6 +405,20 @@ function csNumStep(inputId, delta) {
 
 function openChatSettings() {
   if (!state.currentCharId) return;
+
+  // ★ 單聊 / 群聊 分流
+  var _isGroup = (typeof isGroupChat === 'function') && isGroupChat(state.currentCharId);
+  var singleSec = document.getElementById('csSingleSection');
+  var groupSec  = document.getElementById('csGroupSection');
+  if (singleSec) singleSec.style.display = _isGroup ? 'none' : 'block';
+  if (groupSec)  groupSec.style.display  = _isGroup ? 'block' : 'none';
+
+  if (_isGroup) {
+    renderGroupChatSettings(state.currentCharId);
+    nav('screen-chat-settings');
+    return;
+  }
+
   var cfg = getCharConfig(state.currentCharId);
 
   document.getElementById('csReplyMin').value = cfg.replyMin;
@@ -418,6 +432,9 @@ function openChatSettings() {
   document.getElementById('csAutoMsgToggle').classList.toggle('on', !!cfg.autoMessage);
   document.getElementById('csAutoMsgInterval').value = cfg.autoMessageInterval;
   document.getElementById('csAutoMsgIntervalVal').textContent = cfg.autoMessageInterval;
+  // ★ 場景 C：AI 主動邀請開關
+  var invToggle = document.getElementById('csAiTogetherInviteToggle');
+  if (invToggle) invToggle.classList.toggle('on', !!cfg.aiTogetherInvite);
   document.getElementById('csChatLang').value = cfg.chatLang || 'zh-CN';
 
   // ★ CoT
@@ -442,7 +459,7 @@ function openChatSettings() {
     saToggle.classList.toggle('cs-toggle-disabled', !timeOn);
   }
   if (saRow)  saRow.classList.toggle('cs-row-disabled', !timeOn);
-  if (saHint) saHint.textContent = timeOn ? '' : (typeof T === 'function' ? T('scheduleAwareRequireTime') : '请先开启时间感知');
+  if (saHint) saHint.textContent = timeOn ? '' : T('scheduleAwareRequireTime');
 
   nav('screen-chat-settings');
   setTimeout(function () {
@@ -451,12 +468,54 @@ function openChatSettings() {
   }, 50);
 }
 
+/* ══════════════════════════════════════════
+   群聊專屬設定 — 讀寫 state.groupConfig
+   ══════════════════════════════════════════ */
+function renderGroupChatSettings(groupId) {
+  var gcfg = (typeof getGroupConfig === 'function') ? getGroupConfig(groupId) : null;
+  if (!gcfg) return;
+  var memT = document.getElementById('csGroupMemToggle');
+  if (memT) memT.classList.toggle('on', !!gcfg.mountMemories);
+  var memRow = document.getElementById('csGroupMemCountRow');
+  if (memRow) memRow.style.display = gcfg.mountMemories ? '' : 'none';
+  var memSel = document.getElementById('csGroupMemCount');
+  if (memSel) memSel.value = String(gcfg.memoryCount || 50);
+  var modeSel = document.getElementById('csGroupReplyMode');
+  if (modeSel) modeSel.value = gcfg.replyMode || 'all';
+}
+
+function toggleGroupMemory() {
+  if (!state.currentCharId || typeof getGroupConfig !== 'function') return;
+  var gcfg = getGroupConfig(state.currentCharId);
+  gcfg.mountMemories = !gcfg.mountMemories;
+  var memT = document.getElementById('csGroupMemToggle');
+  if (memT) memT.classList.toggle('on', gcfg.mountMemories);
+  var memRow = document.getElementById('csGroupMemCountRow');
+  if (memRow) memRow.style.display = gcfg.mountMemories ? '' : 'none';
+  saveState();
+  showToast(gcfg.mountMemories ? T('chatSettingsMemMountOn') : T('chatSettingsMemMountOff'));
+}
+
+function setGroupMemoryCount(v) {
+  if (!state.currentCharId || typeof getGroupConfig !== 'function') return;
+  var gcfg = getGroupConfig(state.currentCharId);
+  gcfg.memoryCount = parseInt(v, 10) || 50;
+  saveState();
+}
+
+function setGroupReplyMode(v) {
+  if (!state.currentCharId || typeof getGroupConfig !== 'function') return;
+  var gcfg = getGroupConfig(state.currentCharId);
+  gcfg.replyMode = v || 'all';
+  saveState();
+}
+
 /* Schedule Awareness toggle */
 function toggleScheduleAware() {
   if (!state.currentCharId) return;
   var cfg = getCharConfig(state.currentCharId);
   if (!cfg.timeAwareness) {
-    showToast(typeof T === 'function' ? T('scheduleAwareRequireTime') : '请先开启时间感知');
+    showToastT('scheduleAwareRequireTime');
     return;
   }
   cfg.scheduleAware = !cfg.scheduleAware;
@@ -471,7 +530,7 @@ function toggleAllowQuote() {
   state.allowQuote = !(state.allowQuote !== false);
   document.getElementById('csAllowQuoteToggle').classList.toggle('on', state.allowQuote);
   saveState();
-  showToast(state.allowQuote ? '引用信息已开启' : '引用信息已关闭');
+  showToast(state.allowQuote ? T('chatSettingsQuoteOn') : T('chatSettingsQuoteOff'));
 }
 
 function toggleCsToggle(field, toggleId) {
@@ -483,6 +542,15 @@ function toggleCsToggle(field, toggleId) {
 
   if (field === 'autoMessage') {
     cfg.autoMessage ? startAutoMessage(state.currentCharId) : stopAutoMessage(state.currentCharId);
+  }
+  // ★ 場景 C：AI 主動邀請開關
+  if (field === 'aiTogetherInvite') {
+    showToast(cfg.aiTogetherInvite ? T('csAiTogetherInviteOn') : T('csAiTogetherInviteOff'));
+    if (!cfg.aiTogetherInvite && _autoInviteTimers[state.currentCharId]) {
+      clearTimeout(_autoInviteTimers[state.currentCharId]);
+      delete _autoInviteTimers[state.currentCharId];
+    }
+    refreshTogetherInviteTicker();
   }
   if (field === 'autoMoments') {
     cfg.autoMoments ? startAutoMoments(state.currentCharId) : stopAutoMoments(state.currentCharId);
@@ -506,20 +574,20 @@ function toggleCsToggle(field, toggleId) {
       saToggle.classList.toggle('cs-toggle-disabled', !timeOn);
     }
     if (saRow)  saRow.classList.toggle('cs-row-disabled', !timeOn);
-    if (saHint) saHint.textContent = timeOn ? '' : (typeof T === 'function' ? T('scheduleAwareRequireTime') : '请先开启时间感知');
+    if (saHint) saHint.textContent = timeOn ? '' : T('scheduleAwareRequireTime');
   }
 
   if (field === 'forceControl') {
     if (cfg.forceControl) {
       initForceControlForChar(state.currentCharId);
-      showToast('Force Control 已开启');
+      showToast(T('chatSettingsToastbf19f6'));
     } else {
       var fcLock = getFcLock(state.currentCharId);
       if (fcLock && fcLock.active) {
         forceUnlockForceControl(state.currentCharId);
       }
       clearForceControlForChar(state.currentCharId);
-      showToast('Force Control 已关闭');
+      showToast(T('chatSettingsToastbb03e3'));
     }
     setTimeout(function () { updateForceControlSettingsUI(); }, 50);
   }
@@ -527,10 +595,10 @@ function toggleCsToggle(field, toggleId) {
   if (field === 'topPriority') {
     if (cfg.topPriority) {
       initTopPriorityForChar(state.currentCharId);
-      showToast('Top Priority 已开启');
+      showToast(T('chatSettingsToast82821e'));
     } else {
       clearTopPriorityForChar(state.currentCharId);
-      showToast('Top Priority 已关闭');
+      showToast(T('chatSettingsToast999b14'));
     }
     setTimeout(function () { updateTopPrioritySettingsUI(); }, 50);
   }
@@ -580,26 +648,125 @@ function clearChatAndMemories() {
   showToast(T('deleted'));
 }
 
+/* ── 場景 C：AI 主動發起 Together ── */
+var _autoInviteTimers = {};   // charId -> timeout（心情低落後延後嘗試）
+
+function _csSendAutoMessage(charId) {
+  if (state.currentCharId !== charId) return;
+  if (typeof triggerResponse !== 'function') return;
+  window.__autoMessageTrigger = true;
+  try {
+    var p = triggerResponse();
+    if (p && typeof p.finally === 'function') {
+      p.finally(function () {
+        setTimeout(function () { window.__autoMessageTrigger = false; }, 2000);
+      });
+    } else {
+      setTimeout(function () { window.__autoMessageTrigger = false; }, 60000);
+    }
+  } catch (e) {
+    window.__autoMessageTrigger = false;
+  }
+}
+
+/**
+ * 嘗試讓角色主動發一張 Together 邀請卡片。
+ * 所有判斷（開關 / 冷卻 / 心情低落 / 久沒回覆 / 機率）都在 together-bridge 裡，
+ * 這裡只負責呼叫並把結果交給呼叫端決定要不要退回一般自動訊息。
+ * @param {string} charId
+ * @param {string} [trigger] 'mood'（心情低落）｜省略 = 讓 bridge 自動判斷
+ * @returns {Promise|null} bridge 不存在時回 null
+ */
+function _csTryTogetherInvite(charId, trigger) {
+  try {
+    var bridge = window.TogetherBridge || window.togetherBridge;
+    if (!bridge || typeof bridge.maybeInviteTogether !== 'function') return null;
+    return bridge.maybeInviteTogether({ charId: charId, trigger: trigger || '' });
+  } catch (e) {
+    return null;
+  }
+}
+
+/* ── AI 主動邀請的獨立節奏（不受「自動發消息」開關影響）── */
+var TOGETHER_INVITE_TICK_MS = 30 * 60 * 1000;   // 每 30 分鐘看一次要不要邀請
+var _togetherInviteTicker = null;
+
+function startTogetherInviteTicker() {
+  if (_togetherInviteTicker) return;
+  _togetherInviteTicker = setInterval(function () {
+    try {
+      var cid = state && state.currentCharId;
+      if (!cid) return;
+      var p = _csTryTogetherInvite(cid, '');
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+  }, TOGETHER_INVITE_TICK_MS);
+}
+
+function stopTogetherInviteTicker() {
+  if (_togetherInviteTicker) { clearInterval(_togetherInviteTicker); _togetherInviteTicker = null; }
+}
+
+/** 有任何角色開啟「AI 主動邀請」就讓 ticker 跑著，全部關掉就停 */
+function refreshTogetherInviteTicker() {
+  var any = false;
+  try {
+    any = (state.characters || []).some(function (ch) {
+      return !!(ch && ch.id && getCharConfig(ch.id).aiTogetherInvite);
+    });
+  } catch (e) { any = false; }
+  if (any) startTogetherInviteTicker(); else stopTogetherInviteTicker();
+  return any;
+}
+
+
+/** 心情低落後延後幾分鐘再邀請（讓角色像「想了一下才開口」） */
+function _csScheduleMoodInvite(charId, delayMs) {
+  if (!charId) return;
+  if (_autoInviteTimers[charId]) clearTimeout(_autoInviteTimers[charId]);
+  var wait = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : (3 * 60 * 1000);
+  _autoInviteTimers[charId] = setTimeout(function () {
+    delete _autoInviteTimers[charId];
+    try {
+      var cfg = getCharConfig(charId);
+      if (!cfg || !cfg.aiTogetherInvite) return;
+      var p = _csTryTogetherInvite(charId, 'mood');
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+  }, Math.max(5000, wait));
+}
+
+// mood.js 記下一筆低落心情 → 排一次主動邀請（3–7 分鐘後）
+window.addEventListener('mood:log', function (ev) {
+  try {
+    var entry = ev && ev.detail;
+    if (!entry || typeof state === 'undefined' || !state || !state.currentCharId) return;
+    if (entry.charId && entry.charId !== state.currentCharId) return;
+    var low = (typeof moodIsLow === 'function') ? moodIsLow(entry) : false;
+    if (!low) return;
+    var cfg = getCharConfig(state.currentCharId);
+    if (!cfg || !cfg.aiTogetherInvite) return;
+    _csScheduleMoodInvite(state.currentCharId, 3 * 60 * 1000 + Math.floor(Math.random() * 4 * 60 * 1000));
+  } catch (e) {}
+});
+
 function startAutoMessage(charId) {
   stopAutoMessage(charId);
   var cfg = getCharConfig(charId); if (!cfg.autoMessage) return;
   var intervalMs = (cfg.autoMessageInterval || 10) * 60 * 1000;
   _autoMsgTimers[charId] = setInterval(function () {
     if (state.currentCharId !== charId) return;
-    if (typeof triggerResponse !== 'function') return;
-    window.__autoMessageTrigger = true;
-    try {
-      var p = triggerResponse();
-      if (p && typeof p.finally === 'function') {
-        p.finally(function () {
-          setTimeout(function () { window.__autoMessageTrigger = false; }, 2000);
-        });
-      } else {
-        setTimeout(function () { window.__autoMessageTrigger = false; }, 60000);
-      }
-    } catch (e) {
-      window.__autoMessageTrigger = false;
+
+    // ★ 場景 C：先看角色要不要主動邀請一起用 Together；成功發卡片就取代這一輪的文字訊息
+    var inviteP = _csTryTogetherInvite(charId, '');
+    if (inviteP && typeof inviteP.then === 'function') {
+      inviteP.then(function (res) {
+        if (res && res.ok) return;
+        _csSendAutoMessage(charId);
+      }, function () { _csSendAutoMessage(charId); });
+      return;
     }
+    _csSendAutoMessage(charId);
   }, intervalMs);
 }
 
@@ -609,6 +776,8 @@ function stopAutoMessage(charId) {
 function restartAutoMessageTimer(charId) {
   var cfg = getCharConfig(charId);
   cfg.autoMessage ? startAutoMessage(charId) : stopAutoMessage(charId);
+  // ★ 場景 C：主動邀請有自己的節奏（開著才跑），與自動發消息互不影響
+  refreshTogetherInviteTicker();
 }
 function startAutoMoments(charId) {
   stopAutoMoments(charId);
@@ -690,12 +859,25 @@ window.editCotPrompt = editCotPrompt;
 
 // ═══════ 全局导出 ═══════
 window.openChatSettings = openChatSettings;
+// ★ 群聊專屬設定
+window.getGroupConfig = getGroupConfig;
+window.renderGroupChatSettings = renderGroupChatSettings;
+window.toggleGroupMemory = toggleGroupMemory;
+window.setGroupMemoryCount = setGroupMemoryCount;
+window.setGroupReplyMode = setGroupReplyMode;
 window.toggleCsToggle = toggleCsToggle;
 window.updateCsSetting = updateCsSetting;
 window.clearChatAndMemories = clearChatAndMemories;
 window.startAutoMessage = startAutoMessage;
 window.stopAutoMessage = stopAutoMessage;
 window.restartAutoMessageTimer = restartAutoMessageTimer;
+// ★ 場景 C：AI 主動發起 Together
+window._csSendAutoMessage = _csSendAutoMessage;
+window._csTryTogetherInvite = _csTryTogetherInvite;
+window._csScheduleMoodInvite = _csScheduleMoodInvite;
+window.startTogetherInviteTicker = startTogetherInviteTicker;
+window.stopTogetherInviteTicker = stopTogetherInviteTicker;
+window.refreshTogetherInviteTicker = refreshTogetherInviteTicker;
 window.startAutoMoments = startAutoMoments;
 window.stopAutoMoments = stopAutoMoments;
 window.forceSendMoment = forceSendMoment;

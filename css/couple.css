@@ -1,41 +1,5 @@
 /* ========== 14-couple.css ========== */
-/* 情侶空間、遊戲頁 Hero */
-
-/* ===== Game Hero ===== */
-.game-hero {
-  margin: 0 16px 24px;
-  background: linear-gradient(135deg, #1d1d1f, #3a3a3c);
-  border-radius: 20px;
-  padding: 28px 24px;
-  color: #fff;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .2);
-}
-
-.game-hero::after {
-  content: '';
-  position: absolute;
-  top: -30px;
-  right: -30px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .03);
-}
-
-.game-hero-title {
-  font-size: 22px;
-  font-weight: 700;
-  margin-bottom: 4px;
-  position: relative;
-}
-
-.game-hero-sub {
-  font-size: 13px;
-  color: rgba(255, 255, 255, .45);
-  position: relative;
-}
+/* 情侶空間 */
 
 /* ===== Couple Space ===== */
 .couple-hero {

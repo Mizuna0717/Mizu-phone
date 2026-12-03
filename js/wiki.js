@@ -374,7 +374,7 @@ async function triggerNpcAutoGen() {
 		if (_isFanwork) {
 			console.log('[triggerNpcAutoGen] fanwork character detected, fetching lore for:', char.name);
 			var _fanworkLore = await _fetchFanworkLore(char);
-			if (_fanworkLore) _unifiedCtx = _unifiedCtx + '\n\n[原作资料]\n' + _fanworkLore;
+			if (_fanworkLore) _unifiedCtx = _unifiedCtx + '\n\n[原作资料]\n' + _fanworkLore; // i18n-ignore
 			console.log('[triggerNpcAutoGen] lore fetched:', _fanworkLore.length > 0);
 		}
 		console.log('[triggerNpcAutoGen] unified context injected:', _unifiedCtx.length > 0, '| fanwork:', _isFanwork);
@@ -412,7 +412,7 @@ async function triggerNpcAutoGen() {
 		console.error('[Wiki NPC] Generation failed:', e);
 		var msg = e.message || 'Generation failed';
 		if (typeof friendlyError === 'function' && msg.includes('fetch')) msg = friendlyError(e);
-		if (typeof showToast === 'function') showToast(msg);
+		if (!apiErrorWasShown(e) && typeof showToast === 'function') showToast(msg);
 		if (btn) { btn.textContent = 'Generate NPC'; btn.disabled = false; }
 	}
 }
@@ -722,7 +722,7 @@ function getDateGroupLabel(dateStr) {
 function formatScheduleDate(dateStr) {
 	var date = new Date(dateStr + 'T00:00:00');
 	var lang = window.currentLang || 'en';
-	if (lang === 'zh') { var wd = ['周日','周一','周二','周三','周四','周五','周六']; return (date.getMonth()+1) + '月' + date.getDate() + '日 · ' + wd[date.getDay()]; }
+	if (lang === 'zh') { var wd = ['周日','周一','周二','周三','周四','周五','周六']; return (date.getMonth()+1) + '月' + date.getDate() + '日 · ' + wd[date.getDay()]; } // i18n-ignore
 	var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 	var days   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 	return days[date.getDay()] + ', ' + months[date.getMonth()] + ' ' + date.getDate();
@@ -768,7 +768,7 @@ function closeScheduleAddModal() {
 	var status = document.getElementById('sched-ai-status');
 	if (status) status.style.display = 'none';
 	var btn = document.getElementById('sched-ai-confirm-btn');
-	if (btn) { btn.textContent = '生成日程'; btn.disabled = false; }
+	if (btn) { btn.textContent = T('wikiDomd1038e'); btn.disabled = false; }
 }
 
 function switchSchedModalTab(tab) {
@@ -788,21 +788,21 @@ async function generateScheduleByAI() {
 
 	var api = (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
 	if (!api || !api.url || !api.model) {
-		if (typeof showToast === 'function') showToast('请先配置 API');
+		if (typeof showToast === 'function') showToast(T('chatActionsToasta4e336'));
 		return;
 	}
 
 	var chars = getWikiCharacters();
 	var char  = chars.find(function(c) { return c.id === wikiSelectedCharId; });
 	if (!char) {
-		if (typeof showToast === 'function') showToast('未选择角色');
+		if (typeof showToast === 'function') showToast(T('wikiNoCharacter'));
 		return;
 	}
 
 	var dateEl = document.getElementById('sched-ai-date');
 	var targetDate = (dateEl && dateEl.value) ? dateEl.value : _fmt(new Date());
 
-	if (btn)    { btn.textContent = '生成中...'; btn.disabled = true; }
+	if (btn)    { btn.textContent = T('csGenerating'); btn.disabled = true; }
 	if (status) status.style.display = 'flex';
 
 				try {
@@ -810,7 +810,7 @@ async function generateScheduleByAI() {
 			? buildUnifiedContext({ character: char, worldbooks: state.worldbooks })
 			: '';
 
-		var charName = char.name || '角色';
+		var charName = char.name || T('character');
 		var userName = (state.userProfile && state.userProfile.name) ? state.userProfile.name : 'User';
 
 		// Pull recent iMessage history for this character from state.chats[charId] (up to 50 msgs)
@@ -875,11 +875,11 @@ async function generateScheduleByAI() {
 			parsed = JSON.parse(jsonStr);
 		} catch (pe) {
 			console.error('[generateScheduleByAI] JSON parse failed:', pe, '\nRaw:', raw);
-			throw new Error('AI 返回格式解析失败，请重试');
+			throw new Error(T('wikiAiParseFailed'));
 		}
 
 		var items = parsed.schedule;
-		if (!Array.isArray(items) || items.length === 0) throw new Error('未生成任何日程');
+		if (!Array.isArray(items) || items.length === 0) throw new Error(T('wikiNoScheduleGenerated'));
 
 				var charNames = [charName];
 		var schedArr = _getScheduleData();
@@ -890,7 +890,7 @@ async function generateScheduleByAI() {
 				id:          _getNextScheduleId(),
 				date:        targetDate,
 				time:        t,
-				title:       String(item.title || '').trim() || '日程事项',
+				title:       String(item.title || '').trim() || T('wikiScheduleItemDefault'),
 				characters:  charNames,
 				description: String(item.description || '').trim(),
 				status:      'pending'
@@ -900,14 +900,14 @@ async function generateScheduleByAI() {
 		if (typeof saveState === 'function') saveState();
 		closeScheduleAddModal();
 		renderScheduleTimeline();
-		if (typeof showToast === 'function') showToast('已生成 ' + items.length + ' 项日程');
+		if (typeof showToast === 'function') showToast(Tf('wikiGeneratedSchedule', { n: items.length }));
 
 	} catch (e) {
 		console.error('[generateScheduleByAI] error:', e);
-		var msg = e.message || '生成失败';
+		var msg = e.message || T('ao3GenerateFailed');
 		if (typeof friendlyError === 'function' && msg.includes('fetch')) msg = friendlyError(e);
-		if (typeof showToast === 'function') showToast(msg);
-		if (btn)    { btn.textContent = '生成日程'; btn.disabled = false; }
+		if (!apiErrorWasShown(e) && typeof showToast === 'function') showToast(msg);
+		if (btn)    { btn.textContent = T('wikiDomd1038e'); btn.disabled = false; }
 		if (status) status.style.display = 'none';
 	}
 }

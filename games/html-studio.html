@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HTML Studio</title>
+<style>
+/* ===== HTML 生成器：版面（皮膚 tokens 由 game-theme.css 注入） ===== */
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--mz-bg, #f2f2f7);
+  color: var(--mz-text, #1d1d1f);
+  font-family: var(--mz-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.studio-page {
+  min-height: 100%;
+  padding: calc(env(safe-area-inset-top, 0px) + 62px) 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+
+.studio-card {
+  background: var(--mz-surface, #fff);
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 20px;
+  padding: 18px 16px 16px;
+}
+
+.studio-title { font-size: 19px; font-weight: 700; letter-spacing: .02em; margin: 2px 0 4px; }
+.studio-sub { font-size: 12px; color: var(--mz-text-3, #8e8e93); }
+
+.studio-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--mz-line, #ececec); }
+.studio-section:first-of-type { margin-top: 12px; padding-top: 0; border-top: none; }
+
+.studio-row { display: flex; align-items: center; gap: 8px; }
+.studio-row > .mz-input { flex: 1; min-width: 0; }
+
+.studio-count { margin-left: auto; font-size: 11px; color: var(--mz-text-4, #c7c7cc); }
+
+.studio-hint { margin-top: 8px; font-size: 11px; line-height: 1.55; color: var(--mz-text-3, #8e8e93); }
+
+.studio-status { min-height: 16px; margin-top: 6px; font-size: 11px; color: var(--mz-text-2, #636366); word-break: break-word; }
+
+/* ===== 輸出區 ===== */
+.studio-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.studio-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--mz-chip, #f2f2f7);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.studio-tab {
+  border: none;
+  background: transparent;
+  color: var(--mz-text-3, #8e8e93);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.studio-tab.active {
+  background: var(--mz-surface, #fff);
+  color: var(--mz-text, #1d1d1f);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.studio-actions { display: flex; align-items: center; gap: 4px; }
+
+.studio-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mz-text-2, #636366);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.studio-icon-btn:active { background: var(--mz-chip, #f2f2f7); }
+.studio-icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.studio-panel { display: none; }
+.studio-panel.active { display: block; }
+
+.studio-preview-wrap {
+  position: relative;
+  height: 320px;
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--mz-bg, #f2f2f7);
+}
+
+.studio-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: var(--mz-bg, #f2f2f7);
+}
+
+.studio-empty-line {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--mz-text-3, #8e8e93);
+}
+
+.studio-code {
+  width: 100%;
+  min-height: 320px;
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--mz-surface, #fff);
+  color: var(--mz-text, #1d1d1f);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+
+.studio-code-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* 放大：在 iframe 內覆蓋整個畫面（host 膠囊列仍在最上層） */
+.studio-output.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 7000;
+  margin: 0;
+  border-radius: 0;
+  background: var(--mz-bg, #f2f2f7);
+  padding: calc(env(safe-area-inset-top, 0px) + 62px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  display: flex;
+  flex-direction: column;
+}
+
+.studio-output.expanded .studio-panel.active { flex: 1; min-height: 0; }
+.studio-output.expanded .studio-preview-wrap { height: 100%; }
+.studio-output.expanded .studio-code { height: 100%; min-height: 0; }
+
+/* ===== 歷史 ===== */
+.studio-history { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+.studio-history-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 14px;
+}
+
+.studio-history-info { flex: 1; min-width: 0; }
+.studio-history-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-history-meta { font-size: 11px; color: var(--mz-text-3, #8e8e93); margin-top: 1px; }
+
+.studio-history-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.studio-history-actions button {
+  border: 1px solid var(--mz-line-2, #e5e5ea);
+  background: var(--mz-chip, #f2f2f7);
+  color: var(--mz-text-2, #636366);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.studio-history-empty {
+  padding: 16px 12px;
+  border-radius: 14px;
+  background: var(--mz-chip, #f2f2f7);
+  font-size: 12px;
+  color: var(--mz-text-3, #8e8e93);
+  text-align: center;
+}
+
+@media (max-width: 360px) {
+  .studio-preview-wrap { height: 280px; }
+  .studio-title { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+
+<div class="studio-page">
+  <div class="studio-card">
+    <h1 class="studio-title" data-i18n="gameStudioTitle">HTML 生成器</h1>
+    <div class="studio-sub" data-i18n="gameStudioSourceNote">使用目前的角色、面具、世界书与 API。</div>
+    <div class="mz-source" id="source"></div>
+
+    <!-- 指令 -->
+    <div class="studio-section">
+      <div class="mz-label" data-i18n="gameStudioInstruction">想生成什么？</div>
+      <textarea class="mz-textarea" id="instruction" data-i18n-placeholder="gameStudioInstructionPh" placeholder="例如：以我们为主题的记忆翻牌游戏"></textarea>
+      <div class="studio-row" style="margin-top:6px">
+        <span class="studio-count" id="charCount"></span>
+      </div>
+      <button type="button" class="mz-btn mz-btn-primary mz-btn-block" id="generateBtn" style="margin-top:10px" data-i18n="gameStudioGenerate">生成</button>
+      <div class="studio-hint" data-i18n="gameStudioPromptHint">小提示：可以说明版面、互动方式，以及 AI 该说什么话。</div>
+      <div class="studio-status" id="statusLine"></div>
+    </div>
+
+    <!-- 輸出 -->
+    <div class="studio-section studio-output" id="outputSection">
+      <div class="studio-output-head">
+        <div class="studio-tabs" id="tabs">
+          <button type="button" class="studio-tab active" data-tab="preview" data-i18n="gameStudioPreview">预览</button>
+          <button type="button" class="studio-tab" data-tab="code" data-i18n="gameStudioCode">代码</button>
+        </div>
+        <div class="studio-actions">
+          <button type="button" class="studio-icon-btn" id="expandBtn" data-i18n-aria-label="gameStudioExpand" aria-label="Expand">
+            <svg id="expandIcon" viewBox="0 0 20 20"><path d="M8 3H3v5M12 17h5v-5M17 8V3h-5M3 12v5h5"/></svg>
+          </button>
+          <button type="button" class="studio-icon-btn" id="downloadBtn" data-i18n-aria-label="gameStudioDownload" aria-label="Download">
+            <svg viewBox="0 0 20 20"><path d="M10 3v10M6 9l4 4 4-4M4 17h12"/></svg>
+          </button>
+          <button type="button" class="studio-icon-btn" id="copyBtn" data-i18n-aria-label="gameStudioCopy" aria-label="Copy">
+            <svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13V5a1 1 0 011-1h8"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="studio-panel active" id="panel-preview">
+        <div class="studio-preview-wrap">
+          <iframe id="previewFrame" class="studio-frame"
+                  sandbox="allow-scripts allow-forms allow-modals allow-downloads"
+                  referrerpolicy="no-referrer" title="Preview"></iframe>
+          <div class="studio-empty-line" id="previewEmpty" data-i18n="gameStudioEmpty">还没有生成内容。</div>
+        </div>
+        <div class="studio-hint" data-i18n="gameStudioPreviewHint">预览在沙盒中执行；生成的页面可透过 window.MizuHost.chat() 呼叫 AI。</div>
+      </div>
+
+      <div class="studio-panel" id="panel-code">
+        <textarea class="studio-code" id="codeEditor" spellcheck="false" placeholder="&lt;!DOCTYPE html&gt;……"></textarea>
+        <div class="studio-code-actions">
+          <button type="button" class="mz-btn mz-btn-sm" id="applyCodeBtn" data-i18n="gameStudioApply">套用代码</button>
+          <button type="button" class="mz-btn mz-btn-sm" id="saveBtn" data-i18n="gameStudioSave">保存</button>
+        </div>
+        <div class="studio-hint" data-i18n="gameStudioNoKeyNote">你的 API Key 永远不会被写进生成的页面。</div>
+      </div>
+    </div>
+
+    <!-- 追加指令 -->
+    <div class="studio-section">
+      <div class="mz-label" data-i18n="gameStudioAppend">追加指令</div>
+      <div class="studio-row">
+        <input class="mz-input" id="appendInput" data-i18n-placeholder="gameStudioAppendPh" placeholder="例如：改成黑白风格、加上计时器">
+        <button type="button" class="mz-btn mz-btn-sm" id="appendBtn" data-i18n="gameStudioAppendBtn">套用</button>
+      </div>
+      <div class="studio-hint" data-i18n="gameStudioAiHint">生成的页面可透过 MizuHost.chat() 呼叫 AI，API Key 不会写进页面。</div>
+    </div>
+
+    <!-- 歷史 -->
+    <div class="studio-section">
+      <div class="studio-row">
+        <div class="mz-label" style="margin:0" data-i18n="gameStudioHistory">已保存页面</div>
+        <span class="studio-count" id="historyCount"></span>
+      </div>
+      <div class="studio-history" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var host = window.MizuHost || null;
+  var boot = (host && host.boot) || window.__MIZU_BOOT__ || {};
+  var ctx = boot.context || {};
+  var lang = function () { return host && host.lang ? host.lang() : (boot.lang || 'en'); };
+  var t = function (k, vars) { return host && host.t ? host.t(k, vars) : (k == null ? '' : k); };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function readKv(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw == null) return fallback;
+      return JSON.parse(raw);
+    } catch (e) { return fallback; }
+  }
+
+  function writeKv(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts).toLocaleString(lang() === 'zh' ? 'zh-CN' : undefined, { hour12: false });
+    } catch (e) { return ''; }
+  }
+
+  var currentHtml = '';
+  var generating = false;
+  var expanded = false;
+
+  var instruction = $('instruction');
+  var appendInput = $('appendInput');
+  var codeEditor = $('codeEditor');
+  var previewFrame = $('previewFrame');
+  var previewEmpty = $('previewEmpty');
+  var statusLine = $('statusLine');
+  var charCount = $('charCount');
+  var historyList = $('historyList');
+  var historyCount = $('historyCount');
+  var outputSection = $('outputSection');
+
+  /* ===== 來源 chips ===== */
+  function renderSource() {
+    var box = $('source');
+    if (!box) return;
+    var chips = [];
+    function add(text) { if (text) chips.push('<span class="mz-source-chip">' + esc(text) + '</span>'); }
+    add(ctx.character && ctx.character.name);
+    add(ctx.mask && ctx.mask.name);
+    add(ctx.worldbook && ctx.worldbook.names && ctx.worldbook.names.length ? ctx.worldbook.names.join(' · ') : '');
+    add(ctx.api ? (ctx.api.name || ctx.api.model) : t('gameRuntimeNoAPI'));
+    box.innerHTML = chips.join('');
+  }
+
+  /* ===== 提示詞 ===== */
+  function systemPrompt() {
+    var parts = [
+      'You are a senior front-end engineer. Build ONE complete, self-contained HTML document from the user instruction.',
+      'Output ONLY raw HTML (doctype + html). No markdown fences, no explanations, no preamble.',
+      'Requirements: inline <style> and <script>; mobile-first width 360-480px; no external libraries, frameworks or CDNs; do not depend on external images unless the user provides URLs.',
+      'Visual style: black/white/grey minimal. Background #f2f2f7, white cards, #1d1d1f primary text, #8e8e93 secondary text, pill-shaped buttons (border-radius 999px), thin #ececec borders. No gradients, no glassmorphism, no heavy shadows.',
+      'The page runs inside a sandboxed iframe: do not use window.open, top navigation, or assume localStorage persistence.',
+      'Never call fetch() to any AI endpoint. The only supported AI path is window.MizuHost.chat(messages, opts). Direct API requests are blocked and will fail.',
+      'If the page needs AI: call window.MizuHost.chat(messages, opts) which returns a Promise<string>. Never ask the user for an API key and never embed a key. window.MizuHost.boot.context contains { user, character, mask, worldbook }.'
+    ];
+    if (ctx.character && ctx.character.personaBlock) parts.push(ctx.character.personaBlock);
+    if (ctx.user && ctx.user.personaBlock) parts.push(ctx.user.personaBlock);
+    if (ctx.worldbook && ctx.worldbook.text) parts.push(ctx.worldbook.text.slice(0, 4000));
+    return parts.join('\n\n---\n\n');
+  }
+
+  function aiChat(userPrompt) {
+    if (!host || !host.chat) return Promise.reject(new Error(t('gameRuntimeNoAPI')));
+    return host.chat([
+      { role: 'system', content: systemPrompt() },
+      { role: 'user', content: userPrompt }
+    ], { temperature: 0.7, maxTokens: 4096 });
+  }
+
+  function cleanHtml(raw) {
+    var s = String(raw || '');
+    s = s.replace(/^```html\s*/i, '').replace(/^```\s*/, '');
+    s = s.replace(/\s*```$/, '').trim();
+    var m = s.match(/<!DOCTYPE\s+html[\s\S]*?<\/html>/i);
+    if (m) return m[0];
+    var m2 = s.match(/<html[\s\S]*?<\/html>/i);
+    if (m2) return m2[0];
+    return s;
+  }
+
+  /* ===== 產生頁面用的橋接（巢狀 sandbox 內的 MizuHost） ===== */
+  function buildPreviewBridge() {
+    var safeCtx = JSON.stringify({
+      user: ctx.user || null,
+      character: ctx.character || null,
+      mask: ctx.mask || null,
+      worldbook: {
+        names: (ctx.worldbook && ctx.worldbook.names) || [],
+        text: ((ctx.worldbook && ctx.worldbook.text) || '').slice(0, 4000)
+      }
+    }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+    var code = [
+      '(function(){',
+      'var CTX=' + safeCtx + ';',
+      'var seq=0,pending={};',
+      'function post(type,payload,id){try{parent.postMessage({__mizuStudio:1,type:type,id:id||null,payload:payload||{}},"*");}catch(e){}}',
+      'window.addEventListener("message",function(ev){var d=ev.data;if(!d||d.__mizuStudioResult!==1||!d.id)return;var p=pending[d.id];if(!p)return;delete pending[d.id];if(d.ok){p.resolve(d.content);}else{p.reject(new Error(d.error||"AI_ERROR"));}});',
+
+      // sandbox 內沒有真的 localStorage：給記憶體版，避免生成頁直接崩潰
+      'var MEM={};',
+      'try{Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(MEM,k)?MEM[k]:null;},setItem:function(k,v){MEM[String(k)]=String(v);},removeItem:function(k){delete MEM[String(k)];},clear:function(){MEM={};},key:function(i){return Object.keys(MEM)[i]||null;},get length(){return Object.keys(MEM).length;}}});}catch(e){}',
+
+      'function isChat(u){u=String(u||"");return /\\/chat\\/completions(\\?|$)/i.test(u)||/\\/completions(\\?|$)/i.test(u);}',
+      'function mkResp(o,s){try{return new Response(JSON.stringify(o),{status:s||200,headers:{"Content-Type":"application/json"}});}catch(e){return null;}}',
+
+      'window.MizuHost={',
+        'boot:{generated:true,context:CTX},context:CTX,',
+        'chat:function(messages,opts){var id="g"+(++seq);return new Promise(function(resolve,reject){var timer=setTimeout(function(){delete pending[id];reject(new Error("TIMEOUT"));},150000);pending[id]={resolve:function(v){clearTimeout(timer);resolve(v);},reject:function(e){clearTimeout(timer);reject(e);}};post("chat",{messages:messages,opts:opts||{}},id);});},',
+        'toast:function(text){post("toast",{text:String(text==null?"":text)});}',
+      '};',
+
+      // 生成頁若自己 fetch /chat/completions，導回 MizuHost.chat（不再直打上游）
+      'var _origFetch=window.fetch?window.fetch.bind(window):null;',
+      'if(_origFetch){window.fetch=function(input,init){try{',
+        'var u=typeof input==="string"?input:((input&&input.url)||"");',
+        'if(!isChat(u))return _origFetch(input,init);',
+        'var b=null;if(init&&typeof init.body==="string"){try{b=JSON.parse(init.body);}catch(e){}}',
+        'if(!b||!Array.isArray(b.messages))return _origFetch(input,init);',
+        'if(b.stream)return Promise.resolve(mkResp({error:{message:"Streaming is not supported here. Use window.MizuHost.chat()."}},400));',
+        'return window.MizuHost.chat(b.messages,{temperature:typeof b.temperature==="number"?b.temperature:undefined,maxTokens:typeof b.max_tokens==="number"?b.max_tokens:(typeof b.max_completion_tokens==="number"?b.max_completion_tokens:undefined)}).then(function(t){return mkResp({id:"mizu-"+Date.now(),object:"chat.completion",created:Math.floor(Date.now()/1000),model:b.model||"mizu",choices:[{index:0,message:{role:"assistant",content:String(t==null?"":t)},text:String(t==null?"":t),finish_reason:"stop"}],usage:{}},200);}).catch(function(e){return mkResp({error:{message:(e&&e.message)||"AI_ERROR"}},502);});',
+      '}catch(e){}return _origFetch(input,init);};}',
+      'window.__MIZU_PREVIEW_FETCH_SHIM__=true;',
+      '})();'
+    ].join('\n');
+
+    return '<script>' + code + '<\/script>';
+  }
+
+  function wrapForPreview(html) {
+    var full = cleanHtml(html);
+    var bridge = buildPreviewBridge();
+    if (/<head[^>]*>/i.test(full)) {
+      return full.replace(/<head[^>]*>/i, function (m) { return m + bridge; });
+    }
+    if (/<html[^>]*>/i.test(full)) {
+      return full.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + bridge + '</head>'; });
+    }
+    return '<!DOCTYPE html><html><head>' + bridge + '</head><body>' + full + '</body></html>';
+  }
+
+  /* ===== 預覽 / 程式碼 ===== */
+  function setCurrent(html, opts) {
+    opts = opts || {};
+    currentHtml = cleanHtml(html);
+    codeEditor.value = currentHtml;
+    previewEmpty.hidden = !!currentHtml;
+    if (currentHtml) {
+      previewFrame.srcdoc = wrapForPreview(currentHtml);
+      switchTab('preview');
+    } else {
+      previewFrame.removeAttribute('srcdoc');
+    }
+    updateCounts();
+    if (opts.switchToCode) switchTab('code');
+  }
+
+  function updateCounts() {
+    if (charCount) charCount.textContent = t('gameStudioChars', { n: (instruction.value || '').length });
+    if (historyCount) {
+      var list = readKv('studio_history', []);
+      historyCount.textContent = Array.isArray(list) ? t('gameStudioItems', { n: list.length }) : '';
+    }
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.studio-tab').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+    });
+    document.querySelectorAll('.studio-panel').forEach(function (p) {
+      p.classList.toggle('active', p.id === 'panel-' + tab);
+    });
+  }
+
+  function setExpanded(on) {
+    expanded = !!on;
+    outputSection.classList.toggle('expanded', expanded);
+    var btn = $('expandBtn');
+    if (btn) btn.setAttribute('aria-label', expanded ? t('gameStudioShrink') : t('gameStudioExpand'));
+    var icon = $('expandIcon');
+    if (icon) {
+      icon.innerHTML = expanded
+        ? '<path d="M3 8h5V3M17 12h-5v5M3 12v5h5M17 8V3h-5"/>'
+        : '<path d="M8 3H3v5M12 17h5v-5M17 8V3h-5M3 12v5h5"/>';
+    }
+  }
+
+  /* ===== 生成 ===== */
+  function setBusy(on) {
+    generating = !!on;
+    var btn = $('generateBtn');
+    var abtn = $('appendBtn');
+    if (btn) {
+      btn.disabled = generating;
+      btn.textContent = generating ? t('gameStudioGenerating') : t('gameStudioGenerate');
+    }
+    if (abtn) abtn.disabled = generating;
+    if (host && host.busy) { try { host.busy(generating); } catch (e) {} }
+  }
+
+  function fail(err) {
+    var msg = (err && err.message) || 'error';
+    if (statusLine) statusLine.textContent = t('gameStudioFailed', { msg: msg });
+  }
+
+  function generate() {
+    if (generating) return;
+    var text = (instruction.value || '').trim();
+    if (!text) { if (host && host.toast) host.toast(t('gameStudioInstruction')); return; }
+    if (!ctx.api && host && !host.isStandalone()) { fail(new Error(t('gameRuntimeNoAPI'))); return; }
+
+    setBusy(true);
+    if (statusLine) statusLine.textContent = t('gameStudioGenerating');
+    aiChat('Build the page described below.\n\nInstruction:\n' + text).then(function (raw) {
+      var html = cleanHtml(raw);
+      if (!html) throw new Error('EMPTY');
+      setCurrent(html);
+      if (statusLine) statusLine.textContent = '';
+      return saveArtifact(html, true).catch(function () {
+        if (host && host.toast) host.toast(t('gameStudioSaveFailed'));
+      });
+    }).catch(function (e) {
+      fail(e);
+    }).then(function () {
+      setBusy(false);
+      updateCounts();
+    });
+  }
+
+  function appendGenerate() {
+    if (generating) return;
+    var text = (appendInput.value || '').trim();
+    if (!text) return;
+    if (!currentHtml) { generate(); return; }
+    if (!ctx.api && host && !host.isStandalone()) { fail(new Error(t('gameRuntimeNoAPI'))); return; }
+
+    var prev = currentHtml.slice(0, 30000);
+    setBusy(true);
+    if (statusLine) statusLine.textContent = t('gameStudioGenerating');
+    aiChat(
+      'Modify the existing page according to the follow-up instruction. Return the FULL updated HTML document.\n\n' +
+      'Previous page code (may be truncated):\n' + prev + '\n\nFollow-up instruction:\n' + text
+    ).then(function (raw) {
+      var html = cleanHtml(raw);
+      if (!html) throw new Error('EMPTY');
+      setCurrent(html);
+      appendInput.value = '';
+      if (statusLine) statusLine.textContent = '';
+      return saveArtifact(html, true).catch(function () {
+        if (host && host.toast) host.toast(t('gameStudioSaveFailed'));
+      });
+    }).catch(function (e) {
+      fail(e);
+    }).then(function () {
+      setBusy(false);
+      updateCounts();
+    });
+  }
+
+  /* ===== 成品儲存（IDB，跨帳號分開） ===== */
+  function saveArtifact(html, silent) {
+    if (!host || !host.artifact) throw new Error('NO_ARTIFACTS');
+    if (!html) return Promise.resolve();
+    var name = 'page-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    return host.artifact.save(name, html).then(function (res) {
+      var meta = readKv('studio_history', []);
+      if (!Array.isArray(meta)) meta = [];
+      meta.unshift({
+        key: (res && res.key) || name,
+        name: name,
+        ts: Date.now(),
+        chars: String(html).length
+      });
+      writeKv('studio_history', meta.slice(0, 20));
+      renderHistory();
+      if (!silent && host.toast) host.toast(t('gameStudioSaved'));
+      return true;
+    }).catch(function () {
+      throw new Error(t('gameStudioSaveFailed'));
+    });
+  }
+
+  function manualSave() {
+    if (!currentHtml) return;
+    saveArtifact(currentHtml, false).catch(function () {
+      if (host && host.toast) host.toast(t('gameStudioSaveFailed'));
+    });
+  }
+
+  function loadArtifact(key) {
+    if (!host || !host.artifact) return;
+    host.artifact.load(key).then(function (html) {
+      if (!html) throw new Error('EMPTY');
+      setCurrent(html);
+      if (statusLine) statusLine.textContent = '';
+    }).catch(function (e) { fail(e); });
+  }
+
+  function deleteArtifact(key, idx) {
+    var remove = function () {
+      var meta = readKv('studio_history', []);
+      if (Array.isArray(meta)) {
+        meta.splice(idx, 1);
+        writeKv('studio_history', meta);
+      }
+      if (host && host.artifact) host.artifact.remove(key).catch(function () {});
+      renderHistory();
+    };
+    if (host && host.confirm) {
+      host.confirm({ title: t('gameStudioDeleteConfirm'), text: '', ok: t('gameStudioDelete'), cancel: t('gameCancel') })
+        .then(function (ok) { if (ok) remove(); });
+    } else {
+      remove();
+    }
+  }
+
+  // 若 kv 遺失但 IDB 還有成品，補回歷史清單
+  function syncArtifacts() {
+    if (!host || !host.artifact || !host.artifact.list) return;
+    host.artifact.list().then(function (list) {
+      if (!Array.isArray(list) || !list.length) return;
+      var meta = readKv('studio_history', []);
+      if (!Array.isArray(meta)) meta = [];
+      var known = {};
+      meta.forEach(function (m) { if (m && m.key) known[m.key] = true; });
+      var added = false;
+      list.forEach(function (it) {
+        if (!it || !it.key || known[it.key]) return;
+        meta.push({ key: it.key, name: it.name || it.key, ts: Date.now(), chars: 0 });
+        added = true;
+      });
+      if (added) {
+        writeKv('studio_history', meta.slice(0, 20));
+        renderHistory();
+      }
+    }).catch(function () {});
+  }
+
+  function renderHistory() {
+    var list = readKv('studio_history', []);
+    if (!Array.isArray(list) || !list.length) {
+      historyList.innerHTML = '<div class="studio-history-empty">' + esc(t('gameStudioHistoryEmpty')) + '</div>';
+      updateCounts();
+      return;
+    }    historyList.innerHTML = list.map(function (item, i) {
+      return '<div class="studio-history-item">' +
+        '<div class="studio-history-info">' +
+          '<div class="studio-history-name">' + esc(item.name || item.key || '') + '</div>' +
+          '<div class="studio-history-meta">' + esc(formatTime(item.ts)) + ' · ' + esc(t('gameStudioChars', { n: item.chars || 0 })) + '</div>' +
+        '</div>' +
+        '<div class="studio-history-actions">' +
+          '<button type="button" data-load="' + i + '">' + esc(t('gameStudioLoad')) + '</button>' +
+          '<button type="button" data-del="' + i + '">' + esc(t('gameStudioDelete')) + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    historyList.querySelectorAll('[data-load]').forEach(function (btn) {
+      btn.onclick = function () {
+        var item = readKv('studio_history', [])[parseInt(btn.getAttribute('data-load'), 10)];
+        if (item) loadArtifact(item.key);
+      };
+    });
+    historyList.querySelectorAll('[data-del]').forEach(function (btn) {
+      btn.onclick = function () {
+        var idx = parseInt(btn.getAttribute('data-del'), 10);
+        var item = readKv('studio_history', [])[idx];
+        if (item) deleteArtifact(item.key, idx);
+      };
+    });
+    updateCounts();
+  }
+
+  /* ===== 預覽 iframe ↔ 生成頁面 的 AI 轉發 ===== */
+  function replyToPreview(id, ok, content) {
+    if (!previewFrame || !previewFrame.contentWindow) return;
+    try {
+      previewFrame.contentWindow.postMessage({
+        __mizuStudioResult: 1,
+        id: id,
+        ok: !!ok,
+        content: ok ? String(content || '') : '',
+        error: ok ? '' : String(content || '')
+      }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || d.__mizuStudio !== 1) return;
+    if (!previewFrame || ev.source !== previewFrame.contentWindow) return;
+
+    if (d.type === 'chat') {
+      if (!host || !host.chat) { replyToPreview(d.id, false, t('gameRuntimeNoAPI')); return; }
+      var payload = d.payload || {};
+      var opts = payload.opts || {};
+      host.chat(payload.messages || [], {
+        temperature: typeof opts.temperature === 'number' ? opts.temperature : undefined,
+        maxTokens: typeof opts.maxTokens === 'number' ? opts.maxTokens : undefined,
+        json: !!opts.json
+      }).then(function (text) {
+        replyToPreview(d.id, true, text);
+      }).catch(function (e) {
+        replyToPreview(d.id, false, (e && e.message) || 'ERROR');
+      });
+      return;
+    }
+    if (d.type === 'toast') {
+      if (host && host.toast) host.toast(String((d.payload && d.payload.text) || ''));
+    }
+  });
+
+  /* ===== 動作 ===== */
+  function copyCode() {
+    if (!currentHtml) return;
+    var done = function () { if (host && host.toast) host.toast(t('gameStudioCopied')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(currentHtml).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = currentHtml;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (e) {}
+    }
+  }
+
+  function downloadCode() {
+    if (!currentHtml) return;
+    try {
+      var blob = new Blob([currentHtml], { type: 'text/html' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'mizu-page.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    } catch (e) {}
+  }
+
+  function applyCode() {
+    var html = cleanHtml(codeEditor.value);
+    if (!html) return;
+    setCurrent(html);
+    switchTab('preview');
+    if (statusLine) statusLine.textContent = t('gameStudioApplyDone');
+  }
+
+  /* ===== 初始化 ===== */
+  function init() {
+    if (host && host.applyI18n) host.applyI18n();
+    renderSource();
+    renderHistory();
+    syncArtifacts();
+    updateCounts();
+
+    instruction.addEventListener('input', updateCounts);
+
+    $('generateBtn').addEventListener('click', generate);
+    $('appendBtn').addEventListener('click', appendGenerate);
+    appendInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); appendGenerate(); }
+    });
+
+    document.querySelectorAll('.studio-tab').forEach(function (b) {
+      b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+    });
+
+    $('expandBtn').addEventListener('click', function () { setExpanded(!expanded); });
+    $('downloadBtn').addEventListener('click', downloadCode);
+    $('copyBtn').addEventListener('click', copyCode);
+    $('applyCodeBtn').addEventListener('click', applyCode);
+    $('saveBtn').addEventListener('click', manualSave);
+
+    if (host && host.onLangChange) {
+      host.onLangChange(function () {
+        if (host.applyI18n) host.applyI18n();
+        renderSource();
+        renderHistory();
+        updateCounts();
+        setExpanded(expanded);
+        if (generating) {
+          var btn = $('generateBtn');
+          if (btn) btn.textContent = t('gameStudioGenerating');
+        }
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

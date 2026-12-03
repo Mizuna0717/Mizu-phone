@@ -1,6 +1,198 @@
 /* ========== 11-memory.css ========== */
 /* 記憶系統：統計、時間線、角色篩選、心情、照片上傳 */
 
+/* ===== Mood Log（memory.log） ===== */
+.mood-section {
+  margin: 0 16px 4px;
+}
+
+.mood-hero {
+  background: #fff;
+  border: 1px solid #ececec;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .03);
+}
+
+.mood-hero--empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+}
+
+.mood-hero-empty-ic {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d1d1f;
+  flex-shrink: 0;
+}
+
+.mood-hero-empty-ic svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.mood-hero-empty-txt {
+  font-size: 13px;
+  color: #3a3a3c;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.mood-hero-empty-txt span {
+  font-size: 11.5px;
+  color: #8e8e93;
+  font-weight: 400;
+}
+
+.mood-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mood-hero-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #f7f7fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d1d1f;
+  flex-shrink: 0;
+}
+
+.mood-hero-ic svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.mood-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mood-hero-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.mood-hero-meta {
+  font-size: 11.5px;
+  color: #8e8e93;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mood-hero-add {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: #1d1d1f;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.mood-hero-add:active {
+  opacity: .8;
+}
+
+.mood-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  height: 52px;
+  margin: 14px 2px 6px;
+}
+
+.mood-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.mood-bar {
+  width: 100%;
+  max-width: 22px;
+  border-radius: 4px;
+  transition: height .25s ease;
+}
+
+.mood-bar-day {
+  font-size: 9.5px;
+  color: #c7c7cc;
+}
+
+.mood-hero-foot {
+  font-size: 11.5px;
+  color: #8e8e93;
+}
+
+.mood-quick {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 12px 0 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mood-quick::-webkit-scrollbar {
+  display: none;
+}
+
+.mood-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  border: 1px solid #ececec;
+  background: #fff;
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 12px;
+  color: #3a3a3c;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.mood-chip .mood-ic-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.mood-chip svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.mood-chip:active {
+  background: #f2f2f7;
+}
+
 .mem-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -531,7 +723,7 @@
   border: none;
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: #1d1d1f;
   outline: none;
   min-width: 0;
@@ -605,8 +797,18 @@
   transition: transform .2s;
 }
 
-.rs-toggle input:checked + .rs-toggle-track { background: #34c759; }
+.rs-toggle input:checked + .rs-toggle-track { background: #1d1d1f; }
 .rs-toggle input:checked + .rs-toggle-track::after { transform: translateX(18px); }
+
+/* ===== 記憶設定頁：底部灰色說明文字 ===== */
+.mem-settings-hint {
+  margin: 0 20px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8e8e93;
+}
+.mem-settings-hint p { margin: 0 0 6px; }
+.mem-settings-hint p:last-child { margin-bottom: 0; }
 
 /* ===== 核心记忆标签 & 按钮 ===== */
 .mem-type-core {
@@ -672,3 +874,347 @@
   border-color: #f5d87a;
   box-shadow: 0 1px 6px rgba(212, 160, 23, .12);
 }
+
+/* ===== Mood Log：最近記錄 ===== */
+.mood-recent {
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid #ececec;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.mood-recent:empty {
+  display: none;
+}
+
+.mood-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #f2f2f7;
+}
+
+.mood-row:last-child {
+  border-bottom: none;
+}
+
+.mood-row-ic {
+  width: 24px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d1d1f;
+  flex-shrink: 0;
+}
+
+.mood-row-ic svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.mood-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mood-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mood-row-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mood-row-time {
+  font-size: 10.5px;
+  color: #c7c7cc;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.mood-row-note {
+  font-size: 12.5px;
+  color: #3a3a3c;
+  margin-top: 3px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.mood-row-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+.mood-row-tags span {
+  font-size: 10.5px;
+  color: #8e8e93;
+  background: #f7f7fa;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.mood-row-del {
+  background: none;
+  border: none;
+  color: #c7c7cc;
+  padding: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.mood-row-del:active {
+  color: #ff3b30;
+}
+
+/* ===== Mood Log：主動關心列 ===== */
+.mood-care {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #ececec;
+  border-radius: 16px;
+}
+
+.mood-care-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mood-care-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.mood-care-sub {
+  font-size: 11px;
+  color: #8e8e93;
+  margin-top: 2px;
+}
+
+.mood-care-now {
+  border: none;
+  background: #f2f2f7;
+  color: #1d1d1f;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+
+.mood-care-now:active {
+  background: #e5e5ea;
+}
+
+.mood-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: #e5e5ea;
+  transition: background .2s;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mood-switch span {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+  transition: transform .2s;
+}
+
+.mood-switch.on {
+  background: #34c759;
+}
+
+.mood-switch.on span {
+  transform: translateX(18px);
+}
+
+/* ===== Mood Log：記錄心情 bottom sheet ===== */
+.mood-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, .35);
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+
+.mood-sheet-overlay.show {
+  opacity: 1;
+}
+
+.mood-sheet {
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 22px 22px 0 0;
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%);
+  transition: transform .22s ease;
+}
+
+.mood-sheet-overlay.show .mood-sheet {
+  transform: translateY(0);
+}
+
+.mood-sheet-grab {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e5e5ea;
+  margin: 0 auto 14px;
+}
+
+.mood-sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1d1d1f;
+}
+
+.mood-sheet-sub {
+  font-size: 12px;
+  color: #8e8e93;
+  margin-top: 3px;
+}
+
+.mood-sheet-moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+
+.mood-sheet-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #ececec;
+  background: #fafafa;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: #3a3a3c;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s, color .15s;
+}
+
+.mood-sheet-chip .mood-ic-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.mood-sheet-chip svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.mood-sheet-chip.selected {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+  color: #fff;
+}
+
+.mood-sheet-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8e93;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-top: 16px;
+}
+
+.mood-sheet-int {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mood-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #ececec;
+  background: #fff;
+  color: #8e8e93;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s, color .15s;
+}
+
+.mood-dot.on {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+  color: #fff;
+}
+
+.mood-sheet-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  background: #fafafa;
+  color: #1d1d1f;
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+}
+
+.mood-sheet-input:focus {
+  border-color: #c7c7cc;
+  background: #fff;
+}
+
+.mood-sheet-save {
+  width: 100%;
+  margin-top: 12px;
+  border: none;
+  border-radius: 14px;
+  background: #1d1d1f;
+  color: #fff;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.mood-sheet-save:active {
+  opacity: .85;
+}
+

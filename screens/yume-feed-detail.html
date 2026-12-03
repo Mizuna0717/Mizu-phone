@@ -1,0 +1,18 @@
+<!-- ====== YUME — FEED DETAIL ====== -->
+<div class="screen yu" id="screen-yume-feed-detail">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="yumeBackToFeed()" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title" data-i18n="yumePost">Post</span>
+    <button class="nav-btn nav-right" onclick="yumeOpenGenerateComments()" title="Generate comments">
+      <svg viewBox="0 0 20 20"><path d="M4 4h12v9H9l-4 3v-3H4z" fill="none" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="screen-body" id="yumeFeedDetailBody"></div>
+  <div class="yu-chat-input-row">
+    <input class="yu-chat-input" id="yumeCommentInput" type="text" data-i18n="yumeCommentPlaceholder" placeholder="Leave a comment..." autocomplete="off"
+           onkeydown="if(event.key==='Enter')yumeSubmitManualComment()">
+    <button class="yu-chat-send" onclick="yumeSubmitManualComment()" data-i18n="yumeSend">Send</button>
+  </div>
+</div>

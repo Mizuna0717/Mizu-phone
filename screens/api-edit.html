@@ -4,12 +4,12 @@
 		<button class="nav-btn" onclick="nav('screen-settings')">
 			<svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
 		</button>
-		<span class="nav-title" id="apiEditTitle">添加 API</span>
+		<span class="nav-title" id="apiEditTitle" data-i18n="apiEditText1b0bd2">添加 API</span>
 	</div>
 	<div class="screen-body" style="padding-top:16px">
 		<div class="form-group">
 			<div class="form-row">
-				<span class="form-label">名称</span>
+				<span class="form-label" data-i18n="apiEditText56b451">名称</span>
 				<input class="form-input" id="apiName" placeholder="My API"/>
 			</div>
 			<div class="form-row">
@@ -17,25 +17,28 @@
 				<input class="form-input" id="apiUrl" placeholder="https://api.example.com"/>
 			</div>
 			<div class="form-row">
-				<span class="form-label">密钥</span>
+				<span class="form-label" data-i18n="apiEditTexta9ae7e">密钥</span>
 				<input class="form-input" id="apiKey" placeholder="sk-..." type="password"/>
 			</div>
 			<div class="url-status" id="urlStatus">
 				<div class="dot pending"></div>
-				<span>未测试</span>
+				<span data-i18n="apiEditTexte9b226">未测试</span>
 			</div>
 		</div>
-		<div class="form-hint">/v1 自动识别</div>
+		<div class="form-hint" data-i18n="apiEditText32ae6c">/v1 自动识别</div>
 		<button class="form-btn secondary" onclick="fetchModels()" id="fetchModelsBtn">
-			<span id="fetchBtnText">拉取模型</span>
+			<span id="fetchBtnText" data-i18n="apiEditText7853b6">拉取模型</span>
 		</button>
 		<div class="form-group" id="modelSelectGroup" style="display:none">
 			<div class="form-row">
-				<span class="form-label">模型</span>
+				<span class="form-label" data-i18n="apiEditText9c1d05">模型</span>
 				<select class="form-select" id="modelSelect"></select>
 			</div>
 		</div>
-		<div class="section-header">高级设置</div>
+		<div class="section-header" data-i18n="apiLaneAssignTitle">用途車道</div>
+		<div class="form-group" id="apiLaneAssignGroup"></div>
+		<div class="form-hint" data-i18n="apiLaneAssignHint">指定這個 API 要負責哪些用途；Main 由「保存並激活 / 設為現用 API」決定。未指定的用途會使用 Main。</div>
+		<div class="section-header" data-i18n="apiEditText69aee5">高级设置</div>
 		<div class="form-group">
 			<div class="range-row">
 				<span class="form-label">Temp</span>
@@ -45,13 +48,13 @@
 		</div>
 		<div class="split-dropdown">
 			<div class="split-btn-wrap">
-				<button class="split-main" onclick="saveApi(false)">保存</button>
+				<button class="split-main" onclick="saveApi(false)" data-i18n="apiEditText67498d">保存</button>
 				<button class="split-arrow" onclick="toggleSplitMenu()">▾</button>
 			</div>
 			<div class="split-menu" id="splitMenu">
-				<div class="split-opt" onclick="saveApi(true)">保存并激活</div>
+				<div class="split-opt" onclick="saveApi(true)" data-i18n="apiEditText8abe02">保存并激活</div>
 			</div>
 		</div>
-		<button class="form-btn danger" id="deleteApiBtn" onclick="deleteApi()" style="display:none">删除 API</button>
+		<button class="form-btn danger" id="deleteApiBtn" onclick="deleteApi()" style="display:none" data-i18n="apiEditText3f5e95">删除 API</button>
 	</div>
 </div>

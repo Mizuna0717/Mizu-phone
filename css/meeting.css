@@ -90,7 +90,7 @@
 .mtg-form-input {
   width: 100%;
   padding: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: #1d1d1f;
   background: transparent;
   border: none;
@@ -105,7 +105,7 @@
 .mtg-form-num {
   width: 64px;
   text-align: right;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   color: #1d1d1f;
   background: transparent;
@@ -596,7 +596,7 @@
   min-width: 0;
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 .mtg-msg-sender {
@@ -614,7 +614,7 @@
   color: #d1d1d6;
   font-weight: 400;
   flex-shrink: 0;
-  margin-left: 8px;
+  margin-left: auto;
   letter-spacing: .1px;
 }
 
@@ -766,28 +766,29 @@
    ══════════════════════════════════════════ */
 .mtg-chat-bar {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: rgba(255,255,255,.97);
-  border-top: 1px solid #e8e8ed;
+  bottom: var(--dock-gap, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  left: var(--dock-inset-x, 12px);
+  right: var(--dock-inset-x, 12px);
+  background: var(--dock-bg, rgba(255, 255, 255, 0.8));
+  border: var(--dock-border, 0.5px solid rgba(255, 255, 255, 0.5));
+  border-radius: var(--dock-radius, 999px);
+  box-shadow: var(--dock-shadow, 0 8px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6));
   z-index: 10;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .mtg-chat-bar-row {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 10px 14px;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  padding: var(--dock-pad-y, 4px) var(--dock-pad-x, 6px);
 }
 
 .mtg-chat-input {
   flex: 1;
-  padding: 10px 16px;
-  font-size: 15px;
+  padding: 7px 14px;
+  font-size: 14px;
   color: #1d1d1f;
   background: #f5f5f7;
   border: 1.5px solid transparent;
@@ -1165,7 +1166,7 @@
 .mtg-panel-text-input {
   width: 100%;
   padding: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: #1d1d1f;
   background: transparent;
   border: none;
@@ -1235,4 +1236,389 @@
   color: #86868b;
   font-weight: 400;
   line-height: 1.4;
+}
+
+/* ========================================
+   高级版 CoT 配置面板
+   ======================================== */
+.mtg-cot-config-panel {
+  display: none;
+}
+.mtg-cot-config-panel.show {
+  display: block;
+}
+
+/* ========================================
+   高级版 CoT 思维链卡片
+   ======================================== */
+.mtg-cot-card {
+  margin: 0 15px 10px 57px;
+  background: rgba(0, 0, 0, 0.025); /* 极淡的背景 */
+  border-left: 2px solid rgba(0, 0, 0, 0.08); /* 左侧细线替代边框 */
+  border-radius: 0 8px 8px 0;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.mtg-cot-card:active {
+  background: rgba(0, 0, 0, 0.05);
+}
+.mtg-cot-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #86868b;
+  letter-spacing: 0.5px;
+}
+.mtg-cot-head svg {
+  width: 10px; 
+  height: 10px;
+  stroke: #86868b; 
+  fill: none; 
+  stroke-width: 2.5;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mtg-cot-card.collapsed .mtg-cot-head svg {
+  transform: rotate(-90deg);
+}
+.mtg-cot-body {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #86868b;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transition: opacity 0.3s ease;
+}
+.mtg-cot-card.collapsed .mtg-cot-body {
+  display: none;
+}
+
+/* ========================================
+   高级版 剧情选项按钮
+   ======================================== */
+.mtg-options-wrap {
+  padding: 4px 15px 15px 57px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mtg-option-btn {
+  display: flex !important;
+  align-items: center !important; 
+  justify-content: space-between !important; /* 左右两端对齐 */
+  background: rgba(255, 255, 255, 0.8) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+  cursor: pointer !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.mtg-opt-content {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex: 1 !important;
+  text-align: left !important;
+}
+.mtg-opt-num {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #aeaeb2 !important;
+  flex-shrink: 0 !important;
+}
+.mtg-opt-text {
+  font-size: 14px !important;
+  color: #1d1d1f !important;
+  flex: 1 !important;
+  text-align: left !important;
+  word-break: break-word !important;
+}
+.mtg-opt-arrow {
+  width: 14px !important;
+  height: 14px !important;
+  stroke: #c7c7cc !important;
+  flex-shrink: 0 !important;
+  margin-left: 10px !important;
+}
+
+.mtg-option-btn:active .mtg-opt-arrow {
+  transform: translateX(3px);
+  stroke: #86868b;
+}
+
+/* ══════════════════════════════════════════
+   ★ 多角色徽章 / 版本徽章 / 卡片操作（Action Sheet）
+   ══════════════════════════════════════════ */
+.mtg-group-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #636366;
+  background: #f0f0f5;
+  border-radius: 5px;
+  letter-spacing: .3px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* ── 版本徽章（header） ── */
+.mtg-ver-badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #aeaeb2;
+  background: #f0f0f5;
+  border-radius: 5px;
+  padding: 1px 5px;
+  margin-left: 6px;
+  flex-shrink: 0;
+  letter-spacing: .2px;
+}
+
+/* ── More（⋯）按鈕圖示 ── */
+.mtg-action-more svg.mtg-dots {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ── 卡片內 Retry loading ── */
+.mtg-msg-card.mtg-regenerating { position: relative; }
+.mtg-msg-card.mtg-regenerating .mtg-msg-body,
+.mtg-msg-card.mtg-regenerating .mtg-cot-card,
+.mtg-msg-card.mtg-regenerating .mtg-options-wrap {
+  opacity: .35;
+  pointer-events: none;
+}
+.mtg-msg-card.mtg-regenerating .mtg-msg-actions { pointer-events: none; }
+.mtg-msg-card.mtg-regenerating::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid rgba(0, 0, 0, .12);
+  border-top-color: #86868b;
+  border-radius: 50%;
+  animation: mtgSpin .7s linear infinite;
+  pointer-events: none;
+}
+@keyframes mtgSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── iOS Action Sheet ── */
+.mtg-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, .32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.mtg-sheet-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mtg-sheet {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, .14);
+  transform: translateY(100%);
+  transition: transform .28s cubic-bezier(.2, .9, .3, 1);
+}
+.mtg-sheet-overlay.active .mtg-sheet {
+  transform: translateY(0);
+}
+
+.mtg-sheet-title {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #aeaeb2;
+  padding: 8px 0 10px;
+  letter-spacing: .2px;
+}
+
+.mtg-sheet-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  background: none;
+  border: none;
+  border-top: 1px solid #f2f2f7;
+  font-size: 15px;
+  font-family: inherit;
+  color: #1d1d1f;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.mtg-sheet-item:active { background: #f5f5f7; }
+.mtg-sheet-item.danger { color: #ff3b30; }
+.mtg-sheet-item.disabled { opacity: .35; pointer-events: none; }
+.mtg-sheet-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.mtg-sheet-item-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mtg-sheet-cancel {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 16px;
+  background: #f5f5f7;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #1d1d1f;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mtg-sheet-cancel:active { background: #e8e8ed; }
+
+/* ========================================
+   存檔設定：inline CoT Prompt / 記憶總結
+   ======================================== */
+.mtg-cot-textarea {
+  min-height: 96px;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.mtg-cot-clip {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #aeaeb2;
+  text-align: center;
+}
+
+.mtg-msg-body.mtg-cot-only {
+  color: #8e8e93;
+  font-style: italic;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
+.mtg-row-disabled {
+  opacity: .45;
+  pointer-events: none;
+}
+
+/* ========================================
+   快速存檔設定（聊天頁齒輪）
+   ======================================== */
+.mtg-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 16px;
+  margin-bottom: 2px;
+  background: #fff;
+  border: none;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #1d1d1f;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mtg-quick-row:active { background: #f5f5f7; }
+
+.mtg-quick-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.mtg-quick-sub {
+  font-size: 12px;
+  color: #aeaeb2;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mtg-quick-chevron {
+  width: 14px;
+  height: 14px;
+  stroke: #c7c7cc;
+  fill: none;
+  stroke-width: 1.8;
+  flex-shrink: 0;
+}
+
+.mtg-quick-stepper { cursor: default; }
+
+.mtg-quick-step {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font-size: 16px;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mtg-quick-step:active { background: #e8e8ed; }
+.mtg-quick-step:disabled { opacity: .35; }
+
+.mtg-quick-val {
+  min-width: 22px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mtg-quick-divider {
+  height: 1px;
+  margin: 6px 12px;
+  background: rgba(0, 0, 0, 0.06);
 }

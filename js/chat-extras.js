@@ -44,7 +44,7 @@ function setImgType(t) {
   document.getElementById('imgSimArea').style.display = t === 'sim' ? 'block' : 'none';
   // ★ 底部按钮文字随 tab 切换
   var btn = document.getElementById('imageModalSendBtn');
-  if (btn) btn.textContent = (t === 'real') ? '解析图片' : '发送';
+  if (btn) btn.textContent = (t === 'real') ? T('chatExtrasParseImage') : T('chatExtrasSend');
 }
 
 function previewRealImage(inp) {
@@ -105,7 +105,7 @@ async function _sendRealImageWithVision(dataUrl, hint) {
 
   var msg = {
     id: uid(), role: 'user',
-    content: '[图片识别中...]',
+    content: '[' + T('chatExtrasImgRecognizing') + ']',
     type: 'image',
     dataUrl: dataUrl,
     timestamp: Date.now(),
@@ -119,59 +119,43 @@ async function _sendRealImageWithVision(dataUrl, hint) {
   try {
     var desc = await _describeImage(dataUrl, hint);
     msg.desc = desc || '';
-    msg.content = desc ? '[图片: ' + desc + ']' : '[图片]';
+    msg.content = desc ? '[' + Tf('chatExtrasImageWithDesc', { desc: desc }) + ']' : '[' + T('chatExtrasImage') + ']';
     delete msg._visionLoading;
     saveState();
     renderChat();
-    showToast(desc ? '图片识别完成' : '图片识别完成（无文字内容）');
+    showToast(desc ? T('chatExtrasVisionDone') : T('chatExtrasVisionDoneNoText'));
   } catch (e) {
     console.error('[vision] 失败:', e);
     msg.desc = '';
-    msg.content = '[图片（识别失败）]';
+    msg.content = '[' + T('chatExtrasImageFailed') + ']';
     delete msg._visionLoading;
     saveState();
     renderChat();
-    showToast('图片识别失败');
+    showToast(T('chatExtrasToastcfd46b'));
   }
 }
 
 async function _describeImage(dataUrl, hint) {
-  var api = state.apis.find(function(a){ return a.id === state.activeApiId; });
-  if (!api || !api.url || !api.model) throw new Error('无可用 API');
+  var api = (typeof getApiForLane === 'function') ? getApiForLane('vision') : null;
+  if (!api || !api.url || !api.model) throw new Error(T('chatExtrasNoApi'));
 
-  var base = api._resolvedBase || api.url;
-  var endpoint = base.replace(/\/$/, '') + '/chat/completions';
-  var apiKey = api.key || api.apiKey || api.token || '';
-
+  // i18n-ignore-start
   var basePrompt = '请详细描述这张图片：主体、场景、人物表情、氛围、图中文字。用中文，一段话，不要前言，不要markdown。';
   // ★ 用户填的提示词附加在后面，帮助 AI 更准确识别
   var finalPrompt = hint
     ? basePrompt + '\n\n（用户补充说明：' + hint + '）'
     : basePrompt;
+  // i18n-ignore-end
 
-  var resp = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + apiKey
-    },
-    body: JSON.stringify({
-      model: api.model,
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'text', text: finalPrompt },
-          { type: 'image_url', image_url: { url: dataUrl } }
-        ]
-      }],
-      max_tokens: 300
-    })
-  });
+  // ★ 走共用 sendChat（候選 URL 回退 + 統一錯誤處理），並鎖定 Vision 車道
+  var text = await sendChat(api, [{
+    role: 'user',
+    content: [
+      { type: 'text', text: finalPrompt },
+      { type: 'image_url', image_url: { url: dataUrl } }
+    ]
+  }], { lane: 'vision', maxTokens: 300, suppressErrorModal: true });
 
-  if (!resp.ok) throw new Error('HTTP ' + resp.status);
-  var data = await resp.json();
-  var text = data && data.choices && data.choices[0] && data.choices[0].message
-           ? data.choices[0].message.content : '';
   return String(text || '').trim();
 }
 
@@ -510,7 +494,7 @@ function openGroupManagePanel() {
   var addView = document.getElementById('gmAddMemberView');
   if (addView) addView.style.display = 'none';
   var addBtn = document.getElementById('gmAddMemberBtn');
-  if (addBtn) addBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg> 添加成员';
+  if (addBtn) addBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg> ' + T('chatExtrasAddMember');
 
   // ★ 用 nav 切页，不是弹窗
   nav('screen-group-manage');
@@ -544,7 +528,7 @@ function renderGroupMemberList() {
     }
     html += '</div>';
     // ★ 改成"管理"
-    html += '<button onclick="openMemberManageModal(\'' + mid + '\')" style="background:none;border:1px solid #d1d1d6;border-radius:6px;padding:4px 10px;cursor:pointer;color:#3a3a3c;font-size:12px;font-family:inherit">管理</button>';
+    html += '<button onclick="openMemberManageModal(\'' + mid + '\')" style="background:none;border:1px solid #d1d1d6;border-radius:6px;padding:4px 10px;cursor:pointer;color:#3a3a3c;font-size:12px;font-family:inherit">' + T('chatExtrasManage') + '</button>';
     html += '</div>';
   });
 
@@ -559,10 +543,10 @@ function toggleAddMemberView() {
   if (view.style.display === 'none' || !view.style.display) {
     renderAvailableCharList();
     view.style.display = 'block';
-    if (btn) btn.textContent = '收起';
+    if (btn) btn.textContent = T('chatExtrasDomf07216');
   } else {
     view.style.display = 'none';
-    if (btn) btn.textContent = '添加';
+    if (btn) btn.textContent = T('wiki.schedule.add');
   }
 }
 
@@ -573,7 +557,7 @@ function renderAvailableCharList() {
   const available = state.characters.filter(c => !(grp.members || []).includes(c.id));
   let html = '';
   if (!available.length) {
-    html = '<div style="text-align:center;color:#8e8e93;padding:16px;font-size:13px">没有可添加的角色</div>';
+    html = '<div style="text-align:center;color:#8e8e93;padding:16px;font-size:13px">' + T('chatExtrasHtml21b569') + '</div>';
   } else {
     available.forEach(function(c) {
       const avSrc = c.avatar
@@ -582,7 +566,7 @@ function renderAvailableCharList() {
       html += '<div onclick="addMemberToGroup(\'' + c.id + '\')" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f2f2f7;cursor:pointer">';
       html += '<div style="width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0">' + avSrc + '</div>';
       html += '<div style="flex:1;font-size:14px;color:#1d1d1f">' + esc(c.name) + '</div>';
-      html += '<span style="color:#007aff;font-size:13px;font-weight:500">+ 添加</span>';
+      html += '<span style="color:#007aff;font-size:13px;font-weight:500">' + T('chatExtrasHtmld91b2d') + '</span>';
       html += '</div>';
     });
   }
@@ -599,7 +583,7 @@ function addMemberToGroup(charId) {
     renderGroupMemberList();
     renderAvailableCharList();
     renderChat();
-    showToast('成员已添加');
+    showToast(T('chatExtrasToasta01b13'));
   }
 }
 
@@ -608,7 +592,7 @@ function removeMemberFromGroup(charId) {
   if (!grp) return;
   // ★ 现在成员数包含自己，所以最少 3 个（2 个角色 + 我），移除后剩 2（1 角色 + 我）就报错
   if ((grp.members || []).length <= 1) {
-    showToast('群组至少需要1名其他成员');
+    showToast(T('chatExtrasToasteaacca'));
     return;
   }
   grp.members = (grp.members || []).filter(m => m !== charId);
@@ -617,7 +601,7 @@ function removeMemberFromGroup(charId) {
   renderGroupMemberList();
   renderAvailableCharList();
   renderChat();
-  showToast('成员已移除');
+  showToast(T('chatExtrasToast6ebad5'));
 }
 
 // ========== 成员管理弹窗 ==========
@@ -636,7 +620,7 @@ function openMemberManageModal(charId) {
   if (nickInput) {
     var existing = (grp.nicknames && grp.nicknames[charId]) || '';
     nickInput.value = existing;
-    nickInput.placeholder = '默认：' + mc.name;
+    nickInput.placeholder = Tf('chatExtrasDefaultName', { name: mc.name });
   }
 
   document.getElementById('gmMemberManageModal').classList.add('show');
@@ -659,7 +643,7 @@ function saveMemberGroupNickname() {
   closeModal('gmMemberManageModal');
   renderGroupMemberList();
   renderChat();
-  showToast(val ? '群昵称已保存' : '已恢复默认名称');
+  showToast(val ? T('chatExtrasNickSaved') : T('chatExtrasNickReset'));
 }
 
 function removeMemberFromGroupFromManage() {
@@ -693,7 +677,7 @@ function saveGroupInfo() {
   }
   saveState();
   renderChat();
-  showToast('群信息已保存');
+  showToast(T('chatExtrasToast3fdb85'));
 }
 
 function saveGroupNickname() {
@@ -702,11 +686,11 @@ function saveGroupNickname() {
   const nick = document.getElementById('gmNickname').value.trim();
   grp.userNickname = nick;
   saveState();
-  showToast('群昵称已保存');
+  showToast(T('chatExtrasToast59ddac'));
 }
 
 function confirmLeaveGroup() {
-  if (!confirm('退出群聊？\n\n退出后该群聊的所有消息将从你的列表移除，且无法恢复。')) return;
+  if (!confirm(T('chatExtrasAlertdb9b60'))) return;
   leaveGroup();
 }
 
@@ -719,7 +703,7 @@ function leaveGroup() {
   saveState();
   nav('screen-imessage');
   renderCharList();
-  showToast('已退出群组');
+  showToast(T('chatExtrasToastc20017'));
 }
 
 // ============================================================
@@ -741,10 +725,10 @@ function _renderHeartEmotions(charId) {
         '<span class="hv-emotion-title">Emotions</span>' +
       '</div>' +
       '<div class="hv-emotion-list">' +
-        _buildEmotionRow('anger', '愤怒') +
-        _buildEmotionRow('suspicion', '怀疑') +
-        _buildEmotionRow('trust', '信任') +
-        _buildEmotionRow('patience', '耐心') +
+        _buildEmotionRow('anger', T('csEmotionAnger')) +
+        _buildEmotionRow('suspicion', T('csEmotionSuspicion')) +
+        _buildEmotionRow('trust', T('csEmotionTrust')) +
+        _buildEmotionRow('patience', T('csEmotionPatience')) +
       '</div>';
     content.appendChild(section);
   }

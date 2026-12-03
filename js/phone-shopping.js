@@ -237,7 +237,7 @@
     var h = '<div class="pshop-section-title">Order History</div>';
     orders.forEach(function(o){
       var itemNames = (o.items || []).map(function(it){ return it.name; }).join(', ');
-      var statusLabel = { delivered: '已送达', shipped: '运送中', processing: '处理中', cancelled: '已取消' }[o.status] || o.status;
+      var statusLabel = { delivered: T('pshopDelivered'), shipped: T('pshopShipped'), processing: T('pshopProcessing'), cancelled: T('pshopCancelled') }[o.status] || o.status;
 
       h += '<div class="pshop-order">';
       h += '<div class="pshop-order-header">';
@@ -397,7 +397,7 @@
     // 想法
     if (p.thoughts && String(p.thoughts).trim()) {
       h += '<div class="pshop-detail-thoughts">';
-      h += '<div class="pshop-thoughts-label">内心想法</div>';
+      h += '<div class="pshop-thoughts-label">' + T('phoneShoppingHtmlc6b3f5') + '</div>';
       h += '<div class="pshop-thoughts-text">' + _pshopEscape(p.thoughts) + '</div>';
       h += '</div>';
     }
@@ -507,7 +507,7 @@
   // ══════════════════════════════════════════════
   //  11. Prompt
   // ══════════════════════════════════════════════
-  function _pshopBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr) {
+  function _pshopBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr, memoryBlock) {
     return 'You are writing the SHOPPING APP of a fictional phone owner.\n' +
       'The phone owner is "' + ownerInfo.name + '".\n' +
       'Today is: ' + todayStr + '\n\n' +
@@ -515,6 +515,8 @@
       '=== PHONE OWNER ===\n' + ownerInfo.block + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent, HIGHEST PRIORITY) ===\n' + memoryBlock + '\n\n' : '') +
 
       (historyBlock ? historyBlock + '\n' : '') +
 
@@ -568,7 +570,7 @@
 
       '=== STEP 4: PRIVATE PASSWORD (4-digit) ===\n' +
       'Password extraction priority:\n' +
-      '  1. PERSONA anniversary (纪念日 / 記念日 / 기념일) → MM DD → MMDD\n' +
+      '  1. PERSONA anniversary (纪念日 / 記念日 / 기념일) → MM DD → MMDD\n' + // i18n-ignore
       '  2. PERSONA owner\'s birthday → MMDD\n' +
       '  3. CHAT HISTORY mentioned date (user birthday, first meeting, etc.) → MMDD\n' +
       '  4. Fallback: "1234"\n\n' +
@@ -591,7 +593,7 @@
       '=== STEP 7: LANGUAGE ===\n' +
       'ALL text (product names, store names, imageDesc, thoughts) in owner\'s native language.\n' +
       'Non-Chinese → native FIRST, Chinese translation in parentheses.\n' +
-      'Example: "ワイヤレスイヤホン (无线耳机)"\n' +
+      'Example: "ワイヤレスイヤホン (无线耳机)"\n' + // i18n-ignore
       'Pure Chinese → no translation.\n\n' +
 
       '=== STEP 8: CONTENT BOUNDARY ===\n' +
@@ -604,23 +606,23 @@
       '  "currency": "JPY",\n' +
       '  "products": [\n' +
       '    {\n' +
-      '      "name": "ワイヤレスイヤホン (无线耳机)",\n' +
+      '      "name": "ワイヤレスイヤホン (无线耳机)",\n' + // i18n-ignore
       '      "price": 24800, "currency": "JPY",\n' +
       '      "category": "electronics",\n' +
       '      "rating": 4.6, "reviewCount": 1240,\n' +
       '      "store": "Amazon",\n' +
-      '      "imageDesc": "黒いケースに入った白いワイヤレスイヤホン (白色无线耳机配有黑色充电盒)",\n' +
-      '      "thoughts": "前から欲しかった。 (一直想要。)",\n' +
+      '      "imageDesc": "黒いケースに入った白いワイヤレスイヤホン (白色无线耳机配有黑色充电盒)",\n' + // i18n-ignore
+      '      "thoughts": "前から欲しかった。 (一直想要。)",\n' + // i18n-ignore
       '      "isAdult": false\n' +
       '    }\n' +
       '  ],\n' +
       '  "cart": [\n' +
-      '    { "name": "ノート3冊セット (笔记本 3 本装)", "price": 980, "qty": 1 }\n' +
+      '    { "name": "ノート3冊セット (笔记本 3 本装)", "price": 980, "qty": 1 }\n' + // i18n-ignore
       '  ],\n' +
       '  "orders": [\n' +
       '    {\n' +
       '      "merchant": "Uniqlo",\n' +
-      '      "items": [ { "name": "Tシャツ (T恤)", "price": 1500, "qty": 3 } ],\n' +
+      '      "items": [ { "name": "Tシャツ (T恤)", "price": 1500, "qty": 3 } ],\n' + // i18n-ignore
       '      "total": 4500, "currency": "JPY",\n' +
       '      "status": "delivered",\n' +
       '      "daysAgo": 3\n' +
@@ -643,23 +645,20 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 20) : [];
-    var historyBlock = '';
-    if (recent.length > 0) {
-      historyBlock = '=== CHAT HISTORY (HIGHEST PRIORITY) ===\n';
-      recent.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 20 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
     var now = new Date();
     var todayStr = now.getFullYear() + '-' + ('' + (now.getMonth()+1)).padStart(2,'0') + '-' + ('' + now.getDate()).padStart(2,'0');
 
-    var prompt = _pshopBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr);
+    var prompt = _pshopBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr, memoryBlock);
     console.log('[rollShoppingData] prompt 长度:', prompt.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollShoppingData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollShoppingData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollShoppingData] raw reply 长度:', rawReply.length);
 
@@ -799,7 +798,7 @@
     var productCount = out.filter(function(x){ return x.type === 'product'; }).length;
     var adultCount = out.filter(function(x){ return x.type === 'product' && x.isAdult; }).length;
     var orderCount = out.filter(function(x){ return x.type === 'order'; }).length;
-    console.log('[rollShoppingData] 生成完成: 商品', productCount, '(含成人', adultCount, ') | 订单', orderCount, '| 币种', defaultCur);
+    console.log('[rollShoppingData] 生成完成: 商品', productCount, '(含成人', adultCount, ') | 订单', orderCount, '| 币种', defaultCur); // i18n-ignore
     return out;
   }
 

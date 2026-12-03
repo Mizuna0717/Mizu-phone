@@ -6,6 +6,8 @@
 	</div>
 	<div class="screen-body" style="padding-top:8px">
 
+		<div id="csSingleSection">
+
 		<!-- REPLY COUNT -->
 		<div class="cs-section-header">
 			<div class="cs-section-icon"><svg viewBox="0 0 16 16"><path d="M2 4h12M2 8h8M2 12h10" stroke-linecap="round"/></svg></div>
@@ -154,12 +156,12 @@
 				<span class="cs-row-label" data-i18n="csLanguage">Language</span>
 				<div class="cs-select-wrap">
 					<select class="cs-select" id="csChatLang" onchange="updateCsSetting('chatLang',this.value)">
-						<option value="zh-CN">简体中文</option>
-												<option value="zh-TW">繁體中文</option>
+						<option value="zh-CN" data-i18n="chatSettingsText36a6d6">简体中文</option>
+												<option value="zh-TW" data-i18n="chatSettingsText75da33">繁體中文</option>
 												<option value="ko">한국어</option>
-												<option value="ja">日本語</option>
+												<option value="ja" data-i18n="chatSettingsText709346">日本語</option>
 												<option value="en">English</option>
-												<option value="yue">粤语</option>
+												<option value="yue" data-i18n="chatSettingsText60702a">粤语</option>
 												<option value="es">Español</option>
 												<option value="fr">Français</option>
 					</select>
@@ -196,12 +198,20 @@
 				<span class="cs-row-label" data-i18n="csEnableAutoMsg">Enable Auto Message</span>
 				<div class="toggle" id="csAutoMsgToggle" onclick="toggleCsToggle('autoMessage','csAutoMsgToggle')"><div class="toggle-knob"></div></div>
 			</div>
-			<div class="cs-row cs-row-last">
+			<div class="cs-row">
 				<span class="cs-row-label" data-i18n="csIntervalMinutes">Interval (minutes)</span>
 				<div class="cs-range-group">
 					<input type="range" id="csAutoMsgInterval" min="1" max="60" step="1" value="10" oninput="updateCsSetting('autoMessageInterval',this.value);document.getElementById('csAutoMsgIntervalVal').textContent=this.value">
 					<span class="cs-range-val" id="csAutoMsgIntervalVal">10</span>
 				</div>
+			</div>
+			<!-- ★ 場景 C：AI 主動邀請 -->
+			<div class="cs-row cs-row-last">
+				<div class="cs-row-label-col">
+					<span class="cs-row-label" data-i18n="csAiTogetherInvite">AI Together Invites</span>
+					<span class="cs-row-sublabel" data-i18n="csAiTogetherInviteSub">When you seem low or haven't talked in a while, the character invites you to listen / watch together</span>
+				</div>
+				<div class="toggle" id="csAiTogetherInviteToggle" onclick="toggleCsToggle('aiTogetherInvite','csAiTogetherInviteToggle')"><div class="toggle-knob"></div></div>
 			</div>
 		</div>
 
@@ -233,21 +243,21 @@
 			<!-- ★FC★ Force Control 配置子面板（开启后可见） -->
 			<div id="csFcConfigPanel" style="display:none">
 				<div class="cs-row">
-					<span class="cs-row-label">允许切换账号</span>
+					<span class="cs-row-label" data-i18n="chatSettingsText7785f3">允许切换账号</span>
 					<div class="toggle" id="csFcSwitchAcctToggle" onclick="toggleFcOption('allowSwitchAccount','csFcSwitchAcctToggle')"><div class="toggle-knob"></div></div>
 				</div>
 				<div class="cs-row">
-					<span class="cs-row-label">允许发送消息</span>
+					<span class="cs-row-label" data-i18n="chatSettingsTextd473b7">允许发送消息</span>
 					<div class="toggle" id="csFcSendMsgToggle" onclick="toggleFcOption('allowSendMessage','csFcSendMsgToggle')"><div class="toggle-knob"></div></div>
 				</div>
 				<div class="cs-row">
-					<span class="cs-row-label">最大强控时长</span>
+					<span class="cs-row-label" data-i18n="chatSettingsText3e4b52">最大强控时长</span>
 					<div class="cs-select-wrap">
 						<select class="cs-select" id="csFcMaxDuration" onchange="updateFcOption('maxDuration',this.value)">
-							<option value="60">1 分钟</option>
-							<option value="180" selected>3 分钟</option>
-							<option value="300">5 分钟</option>
-							<option value="0">无限制</option>
+							<option value="60" data-i18n="chatSettingsText50d93c">1 分钟</option>
+							<option value="180" selected data-i18n="chatSettingsText9a9ff5">3 分钟</option>
+							<option value="300" data-i18n="chatSettingsText4d8069">5 分钟</option>
+							<option value="0" data-i18n="chatSettingsText32436d">无限制</option>
 						</select>
 						<svg class="cs-select-arrow" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
 					</div>
@@ -264,6 +274,62 @@
 				<div class="toggle" id="csTopPriorityToggle" onclick="toggleCsToggle('topPriority','csTopPriorityToggle')"><div class="toggle-knob"></div></div>
 			</div>
 		</div>
+
+		</div><!-- /#csSingleSection -->
+
+		<!-- ★ GROUP CHAT SETTINGS（群聊專屬，單聊時隱藏） -->
+		<div id="csGroupSection" style="display:none">
+
+			<!-- MEMORY MOUNT -->
+			<div class="cs-section-header">
+				<div class="cs-section-icon"><svg viewBox="0 0 16 16"><path d="M6 2.5a2.5 2.5 0 00-2.5 2.5c-.9.4-1.5 1.3-1.5 2.4 0 .6.2 1.1.5 1.6-.3.4-.5.9-.5 1.5 0 1.2.8 2.2 1.9 2.5A2.5 2.5 0 006.5 15c.6 0 1.1-.2 1.5-.5.4.3.9.5 1.5.5a2.5 2.5 0 002.6-2.5c1.1-.3 1.9-1.3 1.9-2.5 0-.6-.2-1.1-.5-1.5.3-.5.5-1 .5-1.6 0-1.1-.6-2-1.5-2.4A2.5 2.5 0 0010 2.5c-.6 0-1.1.2-1.5.5-.4-.3-.9-.5-1.5-.5-.2 0-.5 0-.7.1z" stroke-linejoin="round"/><path d="M8 4v9" stroke-linecap="round"/></svg></div>
+				<div class="cs-section-text">
+					<span class="cs-section-title" data-i18n="chatSettingsText214785">掛載角色單聊記憶</span>
+					<span class="cs-section-sub" data-i18n="chatSettingsTextaa0e97">群聊時把每位成員在單聊中累積的記憶注入回覆</span>
+				</div>
+			</div>
+			<div class="cs-card">
+				<div class="cs-row">
+					<span class="cs-row-label" data-i18n="chatSettingsText19a49e">啟用記憶掛載</span>
+					<div class="toggle" id="csGroupMemToggle" onclick="toggleGroupMemory()"><div class="toggle-knob"></div></div>
+				</div>
+				<div class="cs-row cs-row-last" id="csGroupMemCountRow">
+					<span class="cs-row-label" data-i18n="chatSettingsText2f969f">記憶條數</span>
+					<div class="cs-select-wrap">
+						<select class="cs-select" id="csGroupMemCount" onchange="setGroupMemoryCount(this.value)">
+							<option value="20" data-i18n="chatSettingsText5f4f5e">20 條</option>
+							<option value="50" data-i18n="chatSettingsText81d4cd">50 條</option>
+							<option value="100" data-i18n="chatSettingsTextcbcf46">100 條</option>
+						</select>
+						<svg class="cs-select-arrow" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					</div>
+				</div>
+			</div>
+
+			<!-- REPLY MODE -->
+			<div class="cs-section-header">
+				<div class="cs-section-icon"><svg viewBox="0 0 16 16"><circle cx="5.5" cy="5.5" r="2.5"/><circle cx="11" cy="6.5" r="2"/><path d="M1.5 14c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" stroke-linecap="round"/><path d="M10.5 11c1.6.2 3 1.3 3 3" stroke-linecap="round"/></svg></div>
+				<div class="cs-section-text">
+					<span class="cs-section-title" data-i18n="chatSettingsText6170c4">群聊回覆模式</span>
+					<span class="cs-section-sub" data-i18n="chatSettingsText8a6282">決定哪些成員會回應你的訊息</span>
+				</div>
+			</div>
+			<div class="cs-card">
+				<div class="cs-row cs-row-last">
+					<span class="cs-row-label" data-i18n="chatSettingsText6bb94b">回覆模式</span>
+					<div class="cs-select-wrap">
+						<select class="cs-select" id="csGroupReplyMode" onchange="setGroupReplyMode(this.value)">
+							<option value="all" data-i18n="chatSettingsText7c79ab">全部回覆</option>
+							<option value="relevant" data-i18n="chatSettingsText6af51e">相關回覆</option>
+							<option value="random" data-i18n="chatSettingsText55db70">隨機回</option>
+							<option value="roast" data-i18n="chatSettingsText4f1e83">互相吐槽</option>
+						</select>
+						<svg class="cs-select-arrow" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					</div>
+				</div>
+			</div>
+
+		</div><!-- /#csGroupSection -->
 
 		<!-- DANGER ZONE -->
 		<div class="cs-section-header cs-section-danger">

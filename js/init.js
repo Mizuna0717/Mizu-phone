@@ -24,6 +24,25 @@
     // ═══════════════════════════════════════════════
    try { await loadState(); } catch(e) { console.error('loadState failed:', e); }
 
+       // ★ 从 LS fallback 恢复 lang（防止切换语言后立刻退出丢数据）
+    try {
+      var _fbLang = localStorage.getItem('ai_app_lang_fallback');
+      if (_fbLang && _fbLang !== state.lang) {
+        console.log('[init] 从 LS fallback 修正 lang:', state.lang, '→', _fbLang);
+        state.lang = _fbLang;
+        saveState();
+      }
+    } catch(e) {}
+
+        // ★ 修复：loadState 完成后，强制重新应用 homeIcons（等 DOM 就绪）
+    setTimeout(function () {
+      try {
+        if (window.__reapplyHomeIcons) window.__reapplyHomeIcons();
+      } catch (e) {
+        console.warn('[init] __reapplyHomeIcons failed:', e);
+      }
+    }, 500);
+
     // 认证成功后同步 state.user
     if (window.__user && typeof state !== 'undefined') {
       state.user = window.__user;
@@ -38,6 +57,10 @@
 
     // ── 1.5 初始化系统提示词（必须在 loadState 之后） ──
     try { initSystemPrompts(); } catch(e) { console.error('initSystemPrompts failed:', e); }
+
+    // ★ 依載入後的設定建立記憶檢索器（Embedding / Memory 車道）
+    try { if (typeof initAutoRetriever === 'function') initAutoRetriever(); }
+    catch(e) { console.warn('[init] initAutoRetriever failed:', e); }
 
     // 验证 initSystemPrompts 没有破坏数据
     if (state.characters.length !== _postLoadChars) {
@@ -165,6 +188,13 @@
     try {
       if (typeof restartAllAutoMoments === 'function') {
         restartAllAutoMoments();
+      }
+    } catch(e) {}
+
+    // ── 5b. AI 主動邀請（場景 C）：有任何角色開啟就啟動巡邏 ──
+    try {
+      if (typeof refreshTogetherInviteTicker === 'function') {
+        refreshTogetherInviteTicker();
       }
     } catch(e) {}
 

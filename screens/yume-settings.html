@@ -1,0 +1,91 @@
+<!-- ====== YUME — SETTINGS ====== -->
+<div class="screen yu" id="screen-yume-settings">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="nav('screen-yume')" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title" data-i18n="yumeSettingsTitle">Yume Settings</span>
+    <button class="nav-btn nav-right" onclick="yumeOpenAccountPicker()" title="Switch account" style="font-size:13px;font-weight:600;gap:5px">
+      <svg viewBox="0 0 20 20" style="width:18px;height:18px"><path d="M4 8h12l-2.5-2.5M16 12H4l2.5 2.5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <div class="screen-body">
+    <!-- Fan -->
+    <div class="yu-set-hero">
+      <div class="yu-avatar" id="ysFanAvatar"></div>
+      <div class="yu-hero-name" id="ysFanName">—</div>
+      <div class="yu-hero-handle" id="ysFanHandle"></div>
+    </div>
+
+    <!-- Identity -->
+    <div class="yu-section-title" data-i18n="yumeIdentity">Identity</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" onclick="yumeOpenMaskPicker()">
+        <span class="yu-set-label" data-i18n="yumeMyMask">My Mask (Persona)</span>
+        <span class="yu-set-value" id="ysMaskName" data-i18n="yumeMaskNone">None</span>
+        <svg class="yu-chevron" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
+      </div>
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="yumeIm">I am</span>
+        <div class="yu-seg" id="ysDimensionSeg">
+          <button data-dim="2d" onclick="yumeSetDimension('2d')" data-i18n="yume2D">2D Character</button>
+          <button data-dim="3d" onclick="yumeSetDimension('3d')" data-i18n="yume3D">3D Idol</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom setting -->
+    <div class="yu-section-title" data-i18n="yumeCustomText">Custom setting</div>
+    <div class="yu-set-card" style="padding:12px">
+      <textarea class="yu-textarea" id="ysCustomText" data-i18n="yumeCustomTextPH" placeholder="Describe how you appear in this world... (empty = use mask persona)" onchange="yumeSetCustomText(this.value)"></textarea>
+    </div>
+
+    <!-- Language -->
+    <div class="yu-section-title" data-i18n="yumeLanguageSection">Language &amp; Display</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="yumeLanguage">Language</span>
+        <select class="yu-select" id="ysLanguage" onchange="yumeSetLanguage(this.value)">
+          <option value="zh-TW" data-i18n="yumeSettingsText96f3fe">繁體中文</option>
+          <option value="zh-CN" data-i18n="yumeSettingsText477ec9">简体中文</option>
+          <option value="ja" data-i18n="yumeSettingsText7a8705">日本語</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="yu-set-row" style="cursor:default">
+        <span class="yu-set-label" data-i18n="yumeBilingual">Chinese reference (non-Chinese)</span>
+        <div class="yu-toggle" id="ysBilingualToggle" onclick="yumeToggleBilingual()"><div class="yu-knob"></div></div>
+      </div>
+    </div>
+
+    <!-- Worldbook & Memory -->
+    <div class="yu-section-title" data-i18n="yumeWorldbookMemory">Worldbook &amp; Memory</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" onclick="yumeOpenMemory()">
+        <span class="yu-set-label" data-i18n="yumeMemory">Yume Memory</span>
+        <span class="yu-set-value" id="ysMemCount">0</span>
+        <svg class="yu-chevron" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
+      </div>
+      <div class="yu-set-row" onclick="yumeOpenWorldbook()">
+        <span class="yu-set-label" data-i18n="yumeWorldbook">Yume Worldbook</span>
+        <span class="yu-set-value" id="ysWbCount">0</span>
+        <svg class="yu-chevron" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="yu-section-title" data-i18n="yumeChatSection">Chat</div>
+    <div class="yu-set-card">
+      <div class="yu-set-row" onclick="yumeOpenChatSettings()">
+        <span class="yu-set-label" data-i18n="yumeChatSettings">Chat Settings</span>
+        <svg class="yu-chevron" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
+      </div>
+      <div class="yu-set-row" onclick="yumeOpenChat()">
+        <span class="yu-set-label" data-i18n="yumeEnterYumeChat">Enter Yume Chat</span>
+        <svg class="yu-chevron" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
+      </div>
+    </div>
+    <div style="height:32px"></div>
+  </div>
+</div>

@@ -1,44 +1,318 @@
-<!-- AO3 -->
+<!-- AO3 MODULE -->
 <div class="screen" id="screen-ao3">
-	<div class="nav-bar">
-		<button class="nav-btn" onclick="nav('screen-home')"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
-		<span class="nav-title">AO3</span>
-		<button class="nav-btn nav-right" onclick=""><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
+	<div class="ao3-wrapper">
+		<div class="nav-bar">
+			<button class="nav-btn" onclick="nav('screen-home')">
+				<svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+			</button>
+			<span class="nav-title">AO3</span>
+			<button class="nav-btn nav-right" onclick="openGeneratorModal()">
+				<svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+			</button>
+		</div>
+		
+		<div class="large-title">Fanfiction</div>
+
+		<div class="ao3-content-body">
+			<!-- Tab 1: 发现 / 首页 -->
+			<div class="ao3-tab-content active" id="ao3-tab-explore"></div>
+
+			<!-- Tab 2: 书架 -->
+			<div class="ao3-tab-content" id="ao3-tab-library"></div>
+
+			<!-- Tab 3: 专区 -->
+			<div class="ao3-tab-content" id="ao3-tab-zones"></div>
+
+			<!-- Tab 4: 我的 -->
+			<div class="ao3-tab-content" id="ao3-tab-profile">
+                <div class="profile-header-wrapper">
+                    <div class="profile-avatar-large" onclick="openEditProfileModal()">
+                        <svg id="profileAvatarSvg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <img id="profileAvatarImg" style="display: none;">
+                        <div class="profile-edit-badge">
+                            <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </div>
+                    </div>
+                    <div class="profile-info-center" onclick="openEditProfileModal()">
+                        <div class="profile-name-large" id="profileName" data-i18n="ao3Text065ac0">作者名称</div>
+                        <div class="profile-bio" id="profileBio" data-i18n="ao3Text862e53">点击编辑个人简介...</div>
+                    </div>
+                </div>
+                
+                <div class="profile-stats-wrapper">
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-num" id="profileStatLikes">0</span>
+                        <span class="profile-stat-label" data-i18n="ao3Text3682fa">获赞</span>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-num" id="profileStatWorks">0</span>
+                        <span class="profile-stat-label" data-i18n="ao3Text53dc58">作品</span>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-num" id="profileStatWords">0</span>
+                        <span class="profile-stat-label" data-i18n="ao3Text6d51bd">总字数</span>
+                    </div>
+                </div>
+                
+                <div class="detail-section" style="margin-top: 24px;">
+                    <div class="detail-section-title" data-i18n="ao3Text600b63">我的创作</div>
+                    <div id="profileFicList"></div>
+                </div>
+                <div style="height: 60px;"></div>
+            </div>
+		</div>
+
+		<!-- 底部导航栏 -->
+		<div class="ao3-tab-bar">
+			<div class="ao3-tab-item active" id="ao3-nav-explore" onclick="switchAO3Tab('explore')">
+				<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+				<span data-i18n="ao3TabExplore">发现</span>
+			</div>
+			<div class="ao3-tab-item" id="ao3-nav-library" onclick="switchAO3Tab('library')">
+				<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+				<span data-i18n="ao3TabLibrary">书架</span>
+			</div>
+			<div class="ao3-tab-item" id="ao3-nav-zones" onclick="switchAO3Tab('zones')">
+				<svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7" stroke-width="3" stroke-linecap="round"/></svg>
+				<span data-i18n="ao3TabZones">专区</span>
+			</div>
+			<div class="ao3-tab-item" id="ao3-nav-profile" onclick="switchAO3Tab('profile')">
+				<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+				<span data-i18n="ao3TabProfile">我的</span>
+			</div>
+		</div>
 	</div>
-	<div class="large-title">Fanfiction</div>
-	<div class="screen-body">
-		<div style="margin:0 16px 20px;background:linear-gradient(135deg,#1d1d1f,#3a3a3c);border-radius:20px;padding:28px 24px;color:#fff;position:relative;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.2)">
-			<div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.03)"></div>
-			<div style="font-size:22px;font-weight:700;margin-bottom:4px;position:relative">Stories</div>
-			<div style="font-size:13px;color:rgba(255,255,255,.45);position:relative">Read and write fanfiction about your characters</div>
-		</div>
-		<div style="display:flex;gap:8px;padding:0 16px 16px;overflow-x:auto">
-			<div style="padding:6px 14px;background:#1d1d1f;color:#fff;border-radius:20px;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0">All</div>
-			<div style="padding:6px 14px;background:#fff;color:#3a3a3c;border-radius:20px;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0;border:1px solid #e5e5ea">My Works</div>
-			<div style="padding:6px 14px;background:#fff;color:#3a3a3c;border-radius:20px;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0;border:1px solid #e5e5ea">Bookmarks</div>
-			<div style="padding:6px 14px;background:#fff;color:#3a3a3c;border-radius:20px;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0;border:1px solid #e5e5ea">Romance</div>
-			<div style="padding:6px 14px;background:#fff;color:#3a3a3c;border-radius:20px;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0;border:1px solid #e5e5ea">Angst</div>
-		</div>
-		<div style="margin:0 16px 12px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #ececec">
-			<div style="padding:16px;border-bottom:1px solid #f2f2f7;cursor:pointer">
-				<div style="font-size:16px;font-weight:600;color:#1d1d1f;margin-bottom:6px">Midnight Conversations</div>
-				<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">Romance</span><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">Slow Burn</span><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">3.2k words</span></div>
-				<div style="font-size:13px;color:#8e8e93;line-height:1.4;margin-bottom:8px">The city sleeps but they don't. Two strangers connected by late-night messages discover that some conversations are better left unfinished...</div>
-				<div style="display:flex;justify-content:space-between;font-size:12px;color:#c7c7cc"><span>by Anonymous</span><span style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 14 14" style="width:12px;height:12px;stroke:#c7c7cc;fill:none;stroke-width:1.5"><path d="M7 12C7 12 2 9 2 6a3 3 0 016 0 3 3 0 016 0c0 3-5 6-5 6h-2z"/></svg>128</span></div>
-			</div>
-			<div style="padding:16px;border-bottom:1px solid #f2f2f7;cursor:pointer">
-				<div style="font-size:16px;font-weight:600;color:#1d1d1f;margin-bottom:6px">Letters Never Sent</div>
-				<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">Angst</span><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">One-shot</span><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">1.8k words</span></div>
-				<div style="font-size:13px;color:#8e8e93;line-height:1.4;margin-bottom:8px">A collection of unsent letters, each one a confession that never found its way...</div>
-				<div style="display:flex;justify-content:space-between;font-size:12px;color:#c7c7cc"><span>by Anonymous</span><span style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 14 14" style="width:12px;height:12px;stroke:#c7c7cc;fill:none;stroke-width:1.5"><path d="M7 12C7 12 2 9 2 6a3 3 0 016 0 3 3 0 016 0c0 3-5 6-5 6h-2z"/></svg>85</span></div>
-			</div>
-			<div style="padding:16px;cursor:pointer">
-				<div style="font-size:16px;font-weight:600;color:#1d1d1f;margin-bottom:6px">Different Timelines</div>
-				<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">AU</span><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">Multi-chapter</span><span style="padding:2px 8px;background:#f2f2f7;border-radius:4px;font-size:10px;color:#3a3a3c;font-weight:500">12k words</span></div>
-				<div style="font-size:13px;color:#8e8e93;line-height:1.4;margin-bottom:8px">What if they met differently? Five alternate universes, five different love stories...</div>
-				<div style="display:flex;justify-content:space-between;font-size:12px;color:#c7c7cc"><span>by Anonymous</span><span style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 14 14" style="width:12px;height:12px;stroke:#c7c7cc;fill:none;stroke-width:1.5"><path d="M7 12C7 12 2 9 2 6a3 3 0 016 0 3 3 0 016 0c0 3-5 6-5 6h-2z"/></svg>256</span></div>
-			</div>
-		</div>
-		<div style="height:40px"></div>
-	</div>
+</div>
+
+<!-- FANFIC DETAIL (书籍详情页) -->
+<div class="screen" id="screen-fanfic-detail">
+    <div class="nav-bar">
+        <button class="nav-btn" onclick="nav('screen-ao3')">
+            <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <span class="nav-title">Details</span>
+        <button class="nav-btn nav-right" onclick="if(window.currentFicId) openContinueModal(window.currentFicId)">
+            <svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+    <div class="screen-body" id="ficDetailContent" style="background:#f2f2f7;"></div>
+</div>
+
+<!-- FANFIC READER (单章阅读器) -->
+<div class="screen" id="screen-fanfic-reader">
+    <div class="nav-bar">
+        <button class="nav-btn" onclick="nav('screen-fanfic-detail')">
+            <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <div style="flex:1; text-align:center; overflow:hidden;">
+            <div id="readerTopSub" style="font-size:15px; font-weight:600; color:inherit;"></div>
+        </div>
+        <button class="nav-btn" onclick="toggleReaderTheme()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+    </div>
+    <div class="screen-body" id="readerContentArea" style="padding-bottom: 12px;"></div>
+    <div class="reader-extra-bar">
+        <button class="reader-extra-btn" onclick="shareAo3Fanfic()">
+            <svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/><path d="M12 16V3"/><path d="M8 7l4-4 4 4"/></svg>
+            <span data-i18n="ao3Textabf3e7">分享到聊天室</span>
+        </button>
+        <button class="reader-extra-btn" onclick="saveFicToWorldbook()">
+            <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+            <span data-i18n="ao3Text6cca97">收進世界書</span>
+        </button>
+        <button class="reader-extra-btn" onclick="saveFicToMemory()">
+            <svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 00-4 4v1a3 3 0 00-1 5.8V16a4 4 0 007 2.6A4 4 0 0019 15v-1.2A3 3 0 0018 8V7a4 4 0 00-4-4z"/><path d="M9 9h6M9 13h6"/></svg>
+            <span data-i18n="ao3Text04f39e">寫進記憶</span>
+        </button>
+    </div>
+</div>
+
+<!-- GENERATOR MODAL (生成器弹窗) -->
+<div class="ao3-modal-overlay" id="ao3GeneratorModal" style="display:none;">
+    <div class="ao3-modal-content">
+        <div class="ao3-modal-header">
+            <div class="ao3-modal-title" data-i18n="ao3Textcc5978">创作同人文</div>
+            <button class="ao3-modal-close" onclick="closeGeneratorModal()">
+                <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        
+        <div class="ao3-modal-body">
+            <div class="ao3-gen-mode-tabs">
+                <div class="ao3-gen-tab active" id="gen-tab-original" onclick="switchGenMode('original')" data-i18n="ao3Text75d04d">AI 原创</div>
+                <div class="ao3-gen-tab" id="gen-tab-chat" onclick="switchGenMode('chat')" data-i18n="ao3Text71c9b0">聊天改编</div>
+            </div>
+
+            <div id="genOriginalPanel">
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3GenChar">选择角色</label>
+                    <div class="ao3-char-select" id="genCharList"></div>
+                </div>
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3GenWorld">世界观 / AU</label>
+                    <div class="ao3-tags-select" id="genWorldTags">
+                        <span class="ao3-tag-btn active" onclick="selectWorldTag(this, '现代都市')" data-i18n="ao3Textd13851">现代都市</span>
+                        <span class="ao3-tag-btn" onclick="selectWorldTag(this, '校园AU')" data-i18n="ao3Text627783">校园AU</span>
+                        <span class="ao3-tag-btn" onclick="selectWorldTag(this, '赛博朋克')" data-i18n="ao3Textbd4b19">赛博朋克</span>
+                        <span class="ao3-tag-btn" onclick="selectWorldTag(this, '民国')" data-i18n="ao3Text0f29f3">民国</span>
+                        <span class="ao3-tag-btn" onclick="selectWorldTag(this, '仙侠')" data-i18n="ao3Textbd5253">仙侠</span>
+                        <span class="ao3-tag-btn" onclick="selectWorldTag(this, '末世')" data-i18n="ao3Texte2544f">末世</span>
+                    </div>
+                    <input type="text" id="genWorldCustom" class="ao3-input" data-i18n-placeholder="ao3AttrPlaceholderdc9d10" placeholder="或输入自定义世界观...">
+                </div>
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3Textaa40b5">题材 / Tropes</label>
+                    <div class="ao3-tags-select" id="genTropeTags">
+                        <span class="ao3-tag-btn active" onclick="selectTropeTag(this, '无特定题材')" data-i18n="ao3Text2b77e4">无特定</span>
+                        <span class="ao3-tag-btn" onclick="selectTropeTag(this, '婚后日常')" data-i18n="ao3Text617a79">婚后日常</span>
+                        <span class="ao3-tag-btn" onclick="selectTropeTag(this, '破镜重圆')" data-i18n="ao3Text204e59">破镜重圆</span>
+                        <span class="ao3-tag-btn" onclick="selectTropeTag(this, '追妻火葬场')" data-i18n="ao3Text071611">追妻火葬场</span>
+                        <span class="ao3-tag-btn" onclick="selectTropeTag(this, '带球跑')" data-i18n="ao3Text590777">带球跑</span>
+                    </div>
+                    <input type="text" id="genTropeCustom" class="ao3-input" data-i18n-placeholder="ao3AttrPlaceholder419b5b" placeholder="或输入自定义题材...">
+                </div>
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3GenPrompt">一句话梗概</label>
+                    <textarea id="genPrompt" class="ao3-textarea" data-i18n-placeholder="ao3AttrPlaceholder6c4dea" placeholder="例如：破镜重圆，他们在暴雨中相遇..."></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                    <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                        <label data-i18n="ao3Textf42525">字数最少</label>
+                        <input type="number" id="genWordMin" class="ao3-input" value="800" min="100" max="5000">
+                    </div>
+                    <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                        <label data-i18n="ao3Text428892">字数最多</label>
+                        <input type="number" id="genWordMax" class="ao3-input" value="2000" min="200" max="5000">
+                    </div>
+                    <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                        <label data-i18n="ao3Text3dd9af">生成篇数</label>
+                        <input type="number" id="genCount" class="ao3-input" value="1" min="1" max="5">
+                    </div>
+                </div>
+            </div>
+
+            <div id="genChatPanel" style="display: none;">
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3Textd87086">选择角色（提取谁的聊天）</label>
+                    <select id="chatToFicChar" class="ao3-input"></select>
+                </div>
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3Text9c79f3">提取最近的消息条数</label>
+                    <input type="number" id="chatToFicCount" class="ao3-input" value="20" min="5" max="100">
+                </div>
+                <div class="ao3-form-group">
+                    <label data-i18n="ao3Texta568da">题材倾向</label>
+                    <input type="text" id="chatToFicTrope" class="ao3-input" data-i18n-value="ao3AttrValue7eb5fb" value="破镜重圆 / 高甜" data-i18n-placeholder="ao3AttrPlaceholder64bdd8" placeholder="例如：虐心 / 日常">
+                </div>
+                <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                    <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                        <label data-i18n="ao3Textf42525">字数最少</label>
+                        <input type="number" id="chatWordMin" class="ao3-input" value="800" min="100" max="5000">
+                    </div>
+                    <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                        <label data-i18n="ao3Text428892">字数最多</label>
+                        <input type="number" id="chatWordMax" class="ao3-input" value="2000" min="200" max="5000">
+                    </div>
+                </div>
+                <div style="font-size: 12px; color: #8e8e93; line-height: 1.5;" data-i18n="ao3Text08c5c3">
+                    系统将提取你与该角色的最近聊天记录，自动提取情感矛盾点并改写成小说。
+                </div>
+            </div>
+        </div>
+
+        <div class="ao3-modal-footer">
+            <label class="ao3-check-row">
+                <input type="checkbox" id="genPublishMine">
+                <span data-i18n="ao3Text32d20f">发布为我的作品（不勾选则匿名投稿）</span>
+            </label>
+            <button class="ao3-btn-primary" id="genSubmitBtn" onclick="submitGeneration()" data-i18n="ao3Text4643ca">开始生成</button>
+        </div>
+    </div>
+</div>
+
+<!-- CONTINUE WRITING MODAL (续写弹窗) -->
+<div class="ao3-modal-overlay" id="ao3ContinueModal" style="display:none;">
+    <div class="ao3-modal-content" style="max-width: 320px;">
+        <div class="ao3-modal-header">
+            <div class="ao3-modal-title" data-i18n="ao3Text3d176b">续写同人文</div>
+            <button class="ao3-modal-close" onclick="closeContinueModal()">
+                <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        
+        <div class="ao3-modal-body" style="padding: 20px;">
+            <div class="ao3-form-group">
+                <label data-i18n="ao3Text5070f4">续写章节数</label>
+                <input type="number" id="continueCount" class="ao3-input" value="1" min="1" max="3">
+            </div>
+            <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                    <label data-i18n="ao3Textf42525">字数最少</label>
+                    <input type="number" id="continueWordMin" class="ao3-input" value="800" min="100" max="5000">
+                </div>
+                <div class="ao3-form-group" style="flex:1; margin-bottom:0;">
+                    <label data-i18n="ao3Text428892">字数最多</label>
+                    <input type="number" id="continueWordMax" class="ao3-input" value="2000" min="200" max="5000">
+                </div>
+            </div>
+            <div class="ao3-form-group">
+                <label data-i18n="ao3Textee2041">后续发展方向（选填）</label>
+                <textarea id="continuePrompt" class="ao3-textarea" data-i18n-placeholder="ao3AttrPlaceholder161f0e" placeholder="例如：两人因为误会大吵一架..." style="height: 80px;"></textarea>
+            </div>
+            <div style="font-size: 12px; color: #8e8e93; line-height: 1.5;" data-i18n="ao3Text40eb58">
+                系统将自动提取前文的最后三章作为上下文，确保剧情完美衔接。
+            </div>
+        </div>
+
+        <div class="ao3-modal-footer">
+            <button class="ao3-btn-primary" id="continueSubmitBtn" onclick="startContinueGeneration()" data-i18n="ao3Text1c8a87">开始续写</button>
+        </div>
+    </div>
+</div>
+
+<!-- ZONE DETAIL (专区详情页) -->
+<div class="screen" id="screen-ao3-zone-detail">
+    <div class="nav-bar">
+        <button class="nav-btn" onclick="nav('screen-ao3')">
+            <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <span class="nav-title" id="zoneDetailTitle" data-i18n="ao3Text084923">专区</span>
+        <div class="nav-group-right"></div>
+    </div>
+    <div class="screen-body" id="zoneDetailContent" style="background:#f2f2f7; padding-top: 8px;"></div>
+</div>
+
+<!-- EDIT PROFILE MODAL (编辑资料) -->
+<div class="ao3-modal-overlay" id="ao3EditProfileModal" style="display:none;">
+    <div class="ao3-modal-content" style="max-width: 320px;">
+        <div class="ao3-modal-header">
+            <div class="ao3-modal-title" data-i18n="ao3Text8f281a">编辑个人资料</div>
+            <button class="ao3-modal-close" onclick="closeEditProfileModal()">
+                <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="ao3-modal-body" style="padding: 20px;">
+            <div class="ao3-form-group">
+                <label data-i18n="ao3Text5a4ba6">更换头像</label>
+                <input type="file" id="editProfileAvatarFile" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)">
+                <label for="editProfileAvatarFile" style="display:block; width:100%; padding:12px; background:#f2f2f7; text-align:center; border-radius:10px; border:1px dashed #c7c7cc; font-size:14px; color:#1d1d1f; cursor:pointer; box-sizing:border-box;" data-i18n="ao3Text3269ad">
+                    点击选择本地图片
+                </label>
+                <div style="font-size:11px; color:#8e8e93; margin-top:6px;" data-i18n="ao3Textc42fc8">或者输入网络图片链接：</div>
+                <input type="text" id="editProfileAvatar" class="ao3-input" placeholder="https://..." style="margin-top:6px;">
+            </div>
+            <div class="ao3-form-group">
+                <label data-i18n="ao3Text93ac54">笔名 / 昵称</label>
+                <input type="text" id="editProfileName" class="ao3-input" data-i18n-placeholder="ao3AttrPlaceholderc10675" placeholder="输入名字...">
+            </div>
+            <div class="ao3-form-group">
+                <label data-i18n="ao3Text09bc32">个人简介</label>
+                <textarea id="editProfileBio" class="ao3-textarea" data-i18n-placeholder="ao3AttrPlaceholderdfb9d4" placeholder="介绍一下自己吧..."></textarea>
+            </div>
+        </div>
+        <div class="ao3-modal-footer">
+            <button class="ao3-btn-primary" onclick="saveProfileInfo()" data-i18n="ao3Texted5dd3">保存修改</button>
+        </div>
+    </div>
 </div>

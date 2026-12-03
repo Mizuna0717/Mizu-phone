@@ -28,6 +28,8 @@ function getCharConfig(cid) {
   if (cfg.translation === undefined) cfg.translation = false;
   if (cfg.autoMessage === undefined) cfg.autoMessage = false;
   if (cfg.autoMessageInterval === undefined) cfg.autoMessageInterval = 10;
+  // ★ 場景 C：AI 主動發起 Together（察覺低落 / 久沒回覆時發邀請卡片）
+  if (cfg.aiTogetherInvite === undefined) cfg.aiTogetherInvite = false;
   if (cfg.useStickers === undefined) cfg.useStickers = false;
   if (cfg.forceControl === undefined) cfg.forceControl = false;
     if (cfg.topPriority === undefined) cfg.topPriority = false;
@@ -46,10 +48,32 @@ function getCharConfig(cid) {
   if (cfg.stmLoadCount === undefined) cfg.stmLoadCount = 5;   // 0 / 数字 / 'all'
   if (cfg.ltmLoadCount === undefined) cfg.ltmLoadCount = 3;
 
+  // ★ MCP 陪伴工具：此角色是否允許 AI 調用工具
+  if (cfg.mcpEnabled === undefined) cfg.mcpEnabled = true;
+
   return cfg;
 }
 
 function saveCharConfig() { saveState(); }
+
+// ========== 群聊專屬設定 ==========
+// 每條群聊（state.groups 中 isGroup === true）各自一份；與逐角色的 charConfig 分開，
+// 避免以 groupId 當 charId 去污染 state.charConfig。
+function getGroupConfig(groupId) {
+  if (!groupId) return {
+    mountMemories: false, memoryCount: 50, replyMode: 'all', contextCount: 50
+  };
+  if (!state.groupConfig || typeof state.groupConfig !== 'object') state.groupConfig = {};
+  if (!state.groupConfig[groupId] || typeof state.groupConfig[groupId] !== 'object') {
+    state.groupConfig[groupId] = {};
+  }
+  var g = state.groupConfig[groupId];
+  if (g.mountMemories === undefined) g.mountMemories = false;
+  if (g.memoryCount === undefined) g.memoryCount = 50;
+  if (g.replyMode === undefined) g.replyMode = 'all';
+  if (g.contextCount === undefined) g.contextCount = 50;
+  return g;
+}
 
 function openChatConfig() {
   if (!state.currentCharId) return;

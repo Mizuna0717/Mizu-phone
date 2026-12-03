@@ -116,12 +116,24 @@ function showBubbleMenu(el, msgId) {
   menu.style.left = left + 'px';
   menu.classList.add('open');
   document.getElementById('bubbleMenuOverlay').classList.add('show');
+  window._bubbleMenuShownAt = Date.now();   // ★ 记录显示时间
 }
 
 function closeBubbleMenu() {
   document.getElementById('bubbleMenu').classList.remove('open');
   document.getElementById('bubbleMenuOverlay').classList.remove('show');
 }
+
+// ★ 安全关闭：菜单刚显示的 500ms 内忽略 click（防合成 click 误关）
+function closeBubbleMenuSafe() {
+  var shownAt = window._bubbleMenuShownAt || 0;
+  if (Date.now() - shownAt < 500) {
+    console.log('[bubbleMenu] 忽略最近 500ms 内的关闭请求（防误关）');
+    return;
+  }
+  closeBubbleMenu();
+}
+window.closeBubbleMenuSafe = closeBubbleMenuSafe;
 
 // ===== 引用 =====
 function quoteMsg(msgId) {
@@ -176,7 +188,7 @@ function startEditMsg(msgId) {
     if (!msg) return;
     const segs = parseReplySegments(msg.content, state.stickers || []);
     const targetSeg = segs[segIdx];
-    if (!targetSeg || targetSeg.type !== 'text') { showToast('无法编辑'); return; }
+    if (!targetSeg || targetSeg.type !== 'text') { showToast(T('bubbleMenuToast89ef91')); return; }
     bubbleState.editingMsgId = msgId;
     input.value = targetSeg.content || '';
     input.placeholder = '';
@@ -207,7 +219,7 @@ function startEditMsg(msgId) {
     }
 
     // 其他类型：原有的检查
-    if (msg.type && msg.type !== 'text') { showToast('无法编辑'); return; }
+    if (msg.type && msg.type !== 'text') { showToast(T('bubbleMenuToast89ef91')); return; }
     bubbleState.editingMsgId = msgId;
     input.value = msg.content || '';
     input.placeholder = '';
@@ -373,7 +385,7 @@ function regenerateMsg(msgId) {
   msgs.splice(idx);
   saveState();
   renderChat();
-  showToast('正在重新生成…');
+  showToast(T('bubbleMenuToast515cb7'));
 
   // 重新触发 AI 回复
   triggerResponse();

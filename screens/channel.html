@@ -1,0 +1,170 @@
+<!-- ====== CHANNEL — MAIN ====== -->
+<div class="screen" id="screen-channel">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="nav('screen-home')" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title">Channel</span>
+    <button class="nav-btn nav-right" onclick="openChannelCreate()" title="Create room">
+      <svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <!-- body: State A (hero) 或 State B (room list)，由 JS 渲染 -->
+  <div class="screen-body" id="channelBody"></div>
+
+  <!-- 底部 Tab 栏（仅 State B 显示） -->
+  <div class="channel-tabbar" id="channelTabbar" style="display:none">
+    <div class="channel-tab active" id="channelTabOngoing" onclick="switchChannelTab('ongoing')">Ongoing</div>
+    <div class="channel-tab" id="channelTabHistory" onclick="switchChannelTab('history')">History</div>
+  </div>
+
+  <!-- 加入房间弹窗（复用 modals 样式） -->
+  <div class="modal-overlay" id="channelJoinModal" onclick="if(event.target===this)closeChannelJoin()">
+    <div class="modal">
+      <div class="modal-title">Join Room</div>
+      <div class="modal-body">
+        <span class="modal-label">Room code</span>
+        <input type="text" id="channelJoinCode" placeholder="Enter room code" autocomplete="off">
+        <span class="modal-label" style="margin-top:6px">Nickname</span>
+        <input type="text" id="channelJoinNickname" placeholder="Your nickname" autocomplete="off" maxlength="24">
+        <span class="modal-label" style="margin-top:6px">Avatar</span>
+        <div class="channel-avatar-row">
+          <img class="channel-avatar-preview" id="channelJoinAvatarPreview" alt=""
+               title="Click to remove" onclick="channelClearAvatar('channelJoinAvatar')">
+          <input type="text" id="channelJoinAvatar" placeholder="Avatar URL (optional)" autocomplete="off"
+                 oninput="channelAvatarTyping(this)">
+          <!-- Phase 5：本地上傳（選圖後自動壓到 256px 內，轉 Base64 填回欄位） -->
+          <label class="channel-upload-btn" data-for="channelJoinAvatar" title="Upload image">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 14V4"/><path d="M6.5 7.5L10 4l3.5 3.5"/><path d="M4 13v3.5h12V13"/>
+            </svg>
+            <input type="file" id="channelJoinAvatarFile" accept="image/*" hidden
+                   onchange="channelAvatarFileChange(this,'channelJoinAvatar')">
+          </label>
+        </div>
+        <span class="modal-label" style="margin-top:6px">Choose a character</span>
+        <div class="channel-join-charlist" id="channelJoinCharList"></div>
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeChannelJoin()">Cancel</button>
+        <button onclick="confirmChannelJoin()">Join</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== CHANNEL — CREATE ROOM（独立视图） ====== -->
+<div class="screen" id="screen-channel-create">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="closeChannelCreate()" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title">Create Room</span>
+  </div>
+  <div class="screen-body">
+    <div class="channel-section-label">Room Name</div>
+    <div class="channel-field">
+      <input type="text" id="channelCreateName" placeholder="Enter room name" autocomplete="off">
+    </div>
+
+    <!-- Phase 4：人類暱稱 / 頭像（顯示在你的發言上，不是角色名） -->
+    <div class="channel-section-label">Your Profile</div>
+    <div class="channel-field">
+      <input type="text" id="channelCreateNickname" placeholder="Nickname" autocomplete="off" maxlength="24">
+    </div>
+    <div class="channel-field channel-avatar-field">
+      <img class="channel-avatar-preview" id="channelCreateAvatarPreview" alt=""
+           title="Click to remove" onclick="channelClearAvatar('channelCreateAvatar')">
+      <input type="text" id="channelCreateAvatar" placeholder="Avatar URL (optional)" autocomplete="off"
+             oninput="channelAvatarTyping(this)">
+      <!-- Phase 5：本地上傳（選圖後自動壓到 256px 內，轉 Base64 填回欄位） -->
+      <label class="channel-upload-btn" data-for="channelCreateAvatar" title="Upload image">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 14V4"/><path d="M6.5 7.5L10 4l3.5 3.5"/><path d="M4 13v3.5h12V13"/>
+        </svg>
+        <input type="file" id="channelCreateAvatarFile" accept="image/*" hidden
+               onchange="channelAvatarFileChange(this,'channelCreateAvatar')">
+      </label>
+    </div>
+
+    <div class="channel-section-label">Select Character</div>
+    <div class="channel-char-list" id="channelCreateCharList"></div>
+
+    <div style="height:14px"></div>
+    <button class="form-btn primary" onclick="confirmChannelCreate()">Create Room</button>
+    <button class="form-btn secondary" onclick="closeChannelCreate()">Cancel</button>
+    <div style="height:30px"></div>
+  </div>
+</div>
+
+<!-- ====== CHANNEL — ROOM（Phase 2：即時聊天室） ====== -->
+<div class="screen" id="screen-channel-room">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="exitChannelRoom()" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span class="nav-title" id="channelRoomTitle">Room</span>
+    <div class="nav-group-right">
+      <button class="nav-btn" onclick="openChannelRoomInfo()" title="Room info">
+        <svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10" cy="10" r="7.5"/><path d="M10 9.2v5"/><circle cx="10" cy="6.4" r=".9" fill="#1d1d1f" stroke="none"/>
+        </svg>
+      </button>
+      <button class="nav-btn" onclick="refreshChannelRoom()" title="Refresh">
+        <svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 10a6 6 0 10-1.8 4.3"/><path d="M16 4v4h-4"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 聊天區（複用 iMessage 樣式：.chat-messages / .msg-row / .msg-bubble / .chat-input-bar） -->
+  <div class="channel-chat" id="channelChat">
+    <!-- Phase 6：History 唯讀提示（已結束 / 已離開的房間） -->
+    <div class="channel-readonly-banner" id="channelReadOnlyBanner" style="display:none"></div>
+
+    <div class="chat-messages" id="channelMessages"></div>
+
+    <!-- Phase 3：@ 成員選單（打字輸入 @ 時彈出，選單為 flex 子元素，不會被輸入框遮住） -->
+    <div class="channel-mention-menu" id="channelMentionMenu" style="display:none"></div>
+
+    <!-- Phase 3：其他成員的 AI 正在輸入（Broadcast 通知） -->
+    <div class="channel-typing-bar" id="channelTypingBar" style="display:none"></div>
+
+    <div class="chat-input-bar">
+      <!-- Phase 4：手動生成回覆（點了才呼叫 AI；loading 時轉圈） -->
+      <button class="chat-btn channel-ai-btn" id="channelGenerateBtn" onclick="channelGenerateReply()"
+              title="Generate reply" aria-label="Generate reply">
+        <svg viewBox="0 0 22 22">
+          <path d="M4 18V8a2 2 0 012-2h6l4 4v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>
+          <path d="M12 6v4h4"/>
+          <path d="M8 13h6M8 16h4"/>
+        </svg>
+      </button>
+      <div class="chat-input-wrap">
+        <textarea id="channelInput" placeholder="Message" rows="1"
+                  oninput="channelOnInput(this)"
+                  onkeydown="channelInputKeydown(event)"
+                  onblur="channelMentionBlur()"></textarea>
+      </div>
+      <button class="chat-send-btn" id="channelSendBtn" onclick="sendChannelMessage()">
+        <svg viewBox="0 0 20 20">
+          <path d="M3.5 10L16 3.5 12.5 17l-3-5.5z" stroke-linejoin="round"/>
+          <path d="M16 3.5L9.5 11.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 房間資訊（邀請碼 + 成員 + 離開 / 結束） -->
+  <div class="modal-overlay" id="channelRoomInfoModal" onclick="if(event.target===this)closeChannelRoomInfo()">
+    <div class="modal">
+      <div class="modal-title">Room Info</div>
+      <div class="modal-body" id="channelRoomInfoBody"></div>
+      <div class="modal-actions">
+        <button onclick="closeChannelRoomInfo()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -4,8 +4,8 @@
 		<button class="nav-btn" onclick="navCharEditBack()">
 			<svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
 		</button>
-		<span class="nav-title" id="charEditTitle">新建角色</span>
-		<button class="nav-btn nav-right" onclick="openCharImportModal()" title="导入">
+		<span class="nav-title" id="charEditTitle" data-i18n="charEditText451480">新建角色</span>
+		<button class="nav-btn nav-right" onclick="openCharImportModal()" data-i18n-title="charEditAttrTitle1aa8f2" title="导入">
 			<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
 				<path d="M10 3v10"/>
 				<path d="M6 9l4 4 4-4"/>
@@ -21,22 +21,22 @@
 		</div>
 		<div class="form-group">
 			<div class="form-row">
-				<span class="form-label">名称</span>
-				<input class="form-input" id="charName" placeholder="角色名"/>
+				<span class="form-label" data-i18n="charEditText21abbc">名称</span>
+				<input class="form-input" id="charName" data-i18n-placeholder="charEditAttrPlaceholderc659fe" placeholder="角色名"/>
 			</div>
 			<div class="form-row">
-				<span class="form-label">备注</span>
-				<input class="form-input" id="charNotes" placeholder="备注"/>
+				<span class="form-label" data-i18n="charEditText15210b">备注</span>
+				<input class="form-input" id="charNotes" data-i18n-placeholder="charEditAttrPlaceholdera47c31" placeholder="备注"/>
 			</div>
 		</div>
-		<div class="section-header">角色设定</div>
+		<div class="section-header" data-i18n="charEditText4c42f5">角色设定</div>
 		<div class="form-textarea">
-			<textarea id="charPromptArea" placeholder="角色性格..."></textarea>
+			<textarea id="charPromptArea" data-i18n-placeholder="charEditAttrPlaceholder062683" placeholder="角色性格..."></textarea>
 		</div>
-		<div class="section-header">世界书绑定</div>
+		<div class="section-header" data-i18n="charEditTextb3d399">世界书绑定</div>
 		<div class="form-group" id="charWbList"></div>
-		<button class="form-btn primary" onclick="saveChar()" style="margin-top:8px">保存</button>
-		<button class="form-btn danger" id="deleteCharBtn" onclick="deleteChar()" style="display:none">删除角色</button>
+		<button class="form-btn primary" onclick="saveChar()" style="margin-top:8px" data-i18n="charEditTexte18beb">保存</button>
+		<button class="form-btn danger" id="deleteCharBtn" onclick="deleteChar()" style="display:none" data-i18n="charEditText1934a6">删除角色</button>
 		<div style="height:40px"></div>
 	</div>
 </div>

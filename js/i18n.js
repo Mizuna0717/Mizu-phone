@@ -1,162 +1,214 @@
 // ========== 04-i18n.js ==========
 // 依賴：01-config.js (LANG), 02-state.js (state)
+//
+// 全站 UI 文案的唯一入口：
+//   T(key)            → 取字串（缺 zh 回退 en，再回退 key）
+//   Tf(key, vars)     → 插值，例：Tf('ao3Page', { page: 3 })
+//   Tp(key, n, vars)  → 複數，自動選 key_one / key_other
+//   fmtDate / fmtTime / fmtDateTime / fmtRelative / fmtNumber / joinList
+//   registerLangHook(fn) → 註冊語言切換時的重繪 hook
+// ==========================================================
+
+function _i18nLang() {
+  try { return (typeof state !== 'undefined' && state && state.lang) || 'en'; }
+  catch (e) { return 'en'; }
+}
 
 function T(k) {
-  return LANG[state.lang]?.[k] || LANG.en[k] || k;
+  if (k == null) return '';
+  var lang = _i18nLang();
+  var dict = (typeof LANG !== 'undefined' && LANG) ? LANG : null;
+  if (!dict) return String(k);
+  var v = dict[lang] && dict[lang][k];
+  if (v != null) return v;
+  v = dict.en && dict.en[k];
+  if (v != null) return v;
+  if (typeof window !== 'undefined' && window.__I18N_DEBUG) {
+    try { console.warn('[i18n] missing key:', k); } catch (e) {}
+  }
+  return String(k);
+}
+
+// 插值：{name} → vars.name
+function Tf(k, vars) {
+  var s = T(k);
+  if (!vars) return s;
+  return String(s).replace(/\{(\w+)\}/g, function (_, name) {
+    return vars[name] != null ? String(vars[name]) : '{' + name + '}';
+  });
+}
+
+// 複數：en 用 key_one / key_other；zh 兩個都給同一句
+function Tp(k, n, vars) {
+  var suffix = Number(n) === 1 ? '_one' : '_other';
+  var key = k;
+  try {
+    if (typeof LANG !== 'undefined' && LANG && LANG.en && (k + suffix) in LANG.en) key = k + suffix;
+  } catch (e) {}
+  var data = {};
+  data.n = n;
+  if (vars) for (var x in vars) if (Object.prototype.hasOwnProperty.call(vars, x)) data[x] = vars[x];
+  return Tf(key, data);
+}
+
+function locale() {
+  return _i18nLang() === 'zh' ? 'zh-CN' : 'en-US';
+}
+
+function _toDate(ts) {
+  if (ts == null || ts === '') return null;
+  var d = (ts instanceof Date) ? ts : new Date(ts);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function fmtDate(ts, opts) {
+  var d = _toDate(ts);
+  if (!d) return '';
+  var o = opts || { month: 'short', day: 'numeric' };
+  try { return new Intl.DateTimeFormat(locale(), o).format(d); }
+  catch (e) { return d.toLocaleDateString(); }
+}
+
+function fmtTime(ts, opts) {
+  var d = _toDate(ts);
+  if (!d) return '';
+  var o = opts || { hour: '2-digit', minute: '2-digit' };
+  try { return new Intl.DateTimeFormat(locale(), o).format(d); }
+  catch (e) { return d.toTimeString().slice(0, 5); }
+}
+
+function fmtDateTime(ts, opts) {
+  var d = _toDate(ts);
+  if (!d) return '';
+  var o = opts || { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+  try { return new Intl.DateTimeFormat(locale(), o).format(d); }
+  catch (e) { return fmtDate(d) + ' ' + fmtTime(d); }
+}
+
+function fmtRelative(ts) {
+  var d = _toDate(ts);
+  if (!d) return '';
+  var diff = d.getTime() - Date.now();
+  var abs = Math.abs(diff);
+  var units = [
+    ['year', 31536000000],
+    ['month', 2592000000],
+    ['day', 86400000],
+    ['hour', 3600000],
+    ['minute', 60000],
+    ['second', 1000]
+  ];
+  try {
+    var rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
+    for (var i = 0; i < units.length; i++) {
+      var u = units[i];
+      if (abs >= u[1] || u[0] === 'second') {
+        return rtf.format(Math.round(diff / u[1]), u[0]);
+      }
+    }
+    return rtf.format(0, 'second');
+  } catch (e) {
+    return fmtDate(d);
+  }
+}
+
+function fmtNumber(n, opts) {
+  try { return new Intl.NumberFormat(locale(), opts || {}).format(Number(n) || 0); }
+  catch (e) { return String(n); }
+}
+
+function joinList(items) {
+  var arr = (items || []).filter(function (x) { return x != null && x !== ''; }).map(String);
+  if (!arr.length) return '';
+  try { return new Intl.ListFormat(locale(), { style: 'long', type: 'conjunction' }).format(arr); }
+  catch (e) { return arr.join(locale() === 'zh-CN' ? '、' : ', '); }
+}
+
+// ── 語言切換重繪 hook ──
+var _langHooks = [];
+
+function registerLangHook(fn) {
+  if (typeof fn === 'function' && _langHooks.indexOf(fn) < 0) _langHooks.push(fn);
+}
+
+function runLangHooks(screenId) {
+  var lang = _i18nLang();
+  for (var i = 0; i < _langHooks.length; i++) {
+    try { _langHooks[i](screenId, lang); } catch (e) {}
+  }
+  // 兼容既有 Yume 掛鉤
+  try {
+    if (typeof window.__yumeOnLangChange === 'function') window.__yumeOnLangChange(screenId);
+  } catch (e) {}
+  try {
+    document.dispatchEvent(new CustomEvent('mizu:langchange', { detail: { lang: lang } }));
+  } catch (e) {}
+}
+
+// ── data-i18n* 套用 ──
+function _applyOne(el) {
+  // 防禦：節點不存在或不是 Element 時直接跳過（避免單一節點中斷整個 applyLang）
+  if (!el || typeof el.getAttribute !== 'function') return;
+  var key = el.getAttribute('data-i18n');
+  if (key) {
+    var val = T(key);
+    if (val != null) el.textContent = val;
+  }
+  var ph = el.getAttribute('data-i18n-placeholder');
+  if (ph) el.setAttribute('placeholder', T(ph));
+  var title = el.getAttribute('data-i18n-title');
+  if (title) el.setAttribute('title', T(title));
+  var aria = el.getAttribute('data-i18n-aria-label');
+  if (aria) el.setAttribute('aria-label', T(aria));
+  var value = el.getAttribute('data-i18n-value');
+  if (value) el.setAttribute('value', T(value));
 }
 
 function applyLang() {
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = T(el.dataset.i18n);
-    else el.textContent = T(el.dataset.i18n);
-  });
-  document.querySelectorAll('.seg-option').forEach(el =>
-    el.classList.toggle('active', el.dataset.lang === state.lang)
-  );
-  renderHelpAccordion();
-  const a = document.querySelector('.screen.active');
-  if (a?.id === 'screen-settings') renderSettings();
-  if (a?.id === 'screen-imessage') { renderCharList(); renderMaskList(); renderProfileInfo(); renderProfileStickers(); }
-  if (a?.id === 'screen-worldbook') renderWbList();
-  if (a?.id === 'screen-chat') renderChat();
+  if (typeof document === 'undefined' || !document) return; // 防禦：非瀏覽器環境
+  var lang = _i18nLang();
+
+  // 1) 靜態文字 / placeholder / title / aria-label / value
+  try {
+    document.querySelectorAll('[data-i18n],[data-i18n-placeholder],[data-i18n-title],[data-i18n-aria-label],[data-i18n-value]').forEach(function (el) {
+      try { _applyOne(el); } catch (e) {}
+    });
+  } catch (e) {}
+
+  // 2) 語言切換器 active 狀態
+  try {
+    document.querySelectorAll('.seg-option').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.lang === lang);
+    });
+  } catch (e) {}
+
+  // 3) <html lang>
+  try { document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; } catch (e) {}
+
+  // 4) 當前畫面動態重繪
+  var active = null;
+  try { active = document.querySelector('.screen.active'); } catch (e) {}
+  var screenId = active && active.id ? active.id : '';
+
+  // 既有個別畫面重繪（保留舊行為）
+  try {
+    if (screenId === 'screen-settings') renderSettings();
+  } catch (e) {}
+  try {
+    if (screenId === 'screen-imessage') { renderCharList(); renderMaskList(); renderProfileInfo(); renderProfileStickers(); }
+  } catch (e) {}
+  try { if (screenId === 'screen-worldbook') renderWbList(); } catch (e) {}
+  try { if (screenId === 'screen-chat') renderChat(); } catch (e) {}
+
+  // 5) 各 App 註冊的 hook（Yume 也在其中）
+  runLangHooks(screenId);
 }
 
 function setLang(l) {
+  if (typeof state === 'undefined' || !state) return; // 防禦：state 尚未初始化
   state.lang = l;
-  saveState();
+  // ★ 同步寫 LS 作為 fallback（防止切換後立刻退出，IDB 異步沒完成）
+  try { localStorage.setItem('ai_app_lang_fallback', l); } catch (e) {}
+  try { if (typeof saveState === 'function') saveState(); } catch (e) {}
   applyLang();
-}
-
-// ★ Schedule Awareness i18n keys (injected into LANG if available)
-(function _injectScheduleAwareI18n() {
-  if (typeof LANG === 'undefined') return;
-  var keys = {
-    csScheduleAware: { en: 'Schedule Awareness', zh: '日程感知' },
-    csScheduleAwareDesc: { en: 'Auto-adjust replies based on schedule', zh: '根据日程自动调整回复行为' },
-    csScheduleAwareRequireTime: { en: 'Requires Time Awareness', zh: '请先开启时间感知' },
-    csEnableScheduleAware: { en: 'Enable Schedule Awareness', zh: '开启日程感知' }
-  };
-  Object.keys(keys).forEach(function(k) {
-    Object.keys(keys[k]).forEach(function(lang) {
-      if (LANG[lang]) LANG[lang][k] = keys[k][lang];
-    });
-  });
-})();
-
-function renderHelpAccordion() {
-  document.getElementById('helpAccordion').innerHTML = [1, 2, 3, 4].map(i =>
-    `<div class="accordion-item"><div class="accordion-head" onclick="toggleAcc(this)"><span>${T('helpQ' + i)}</span><span class="chev">⌄</span></div><div class="accordion-body"><div class="accordion-inner">${T('helpA' + i)}</div></div></div>`
-  ).join('');
-}
-
-function applyDataI18n() {
-  document.querySelectorAll('[data-i18n]').forEach(function(el) {
-    var key = el.getAttribute('data-i18n');  applyTextI18n();   // ★ 新增
-    if (!key) return;
-    var val = T(key);
-    if (val && val !== key) {
-      el.textContent = val;
-    }
-  });
-}
-
-
-// ═══════════════════════════════════════════
-//  Theme 子页面 — 运行时文本替换
-//  不改 HTML，只在渲染后扫描替换
-// ═══════════════════════════════════════════
-var _THEME_TEXT_MAP_ZH = {
-  // ─── 主页面 + nav-title ───
-  'Theme': '主题',
-
-  // ─── General ───
-  'General': '通用',
-  'Font Size': '字号',
-  'Desktop Background': '桌面背景',
-  'Clear': '清除',
-  'Local Upload': '本地上传',
-  'Choose Image': '选择图片',
-  'Image URL': '图片 URL',
-  'Desktop Icons': '桌面图标',
-  'Customize each icon individually — name and image': '单独调整每个图标的名称和图片',
-  'Upload': '上传',
-  'Reset All': '全部重置',
-  'Chat Background': '聊天背景',
-  'Apply Changes': '应用更改',
-  'Apply All': '全部应用',
-  'Reset': '重置',
-  'Small': '小',
-  'Medium': '中',
-  'Large': '大',
-  'Extra Large': '特大',
-
-  // ─── Bubble Style ───
-  'Bubble Style': '气泡样式',
-  'Preview': '预览',
-  'Parameters': '参数',
-  'Bubble Font Size': '气泡字号',
-  'Bubble Font Color': '气泡字体颜色',
-  'User Bubble Background': '用户气泡背景',
-  'Character Bubble Background': '角色气泡背景',
-  'Avatar Display': '头像显示',
-  'Show on every message': '每条消息都显示',
-  'Show on last in group': '仅组末显示',
-  'Avatar Corner Radius': '头像圆角',
-  'Bubble Corner Radius': '气泡圆角',
-
-  // ─── 通用（Chat/Meeting/Heart/Archive/Call 共用）───
-  'Chat Interface': '聊天界面',
-  'Meeting Style': 'Meeting 样式',
-  'Heart Panel': '心声面板',
-  'Meeting Archive': 'Meeting 存档',
-  'Call Interface': '通话界面',
-  'CSS Editor': 'CSS 编辑器',
-  'Custom CSS': '自定义 CSS',
-  'Apply': '应用',
-  'Copy Source Code': '复制源码',
-  'Copy Source': '复制源码',
-  'Copy Source CSS': '复制源码',
-};
-
-function applyTextI18n() {
-  if ((state.lang || 'en') === 'en') return;   // 英文环境不动
-
-  // 只处理 theme 系列页面，避免误伤其他界面
-  var roots = [
-    document.getElementById('screen-theme'),
-    document.getElementById('screen-theme-fontsize'),
-    document.getElementById('screen-theme-bubble'),
-    document.getElementById('screen-theme-chat'),
-    document.getElementById('screen-theme-meeting'),
-    document.getElementById('screen-theme-heart'),
-    document.getElementById('screen-theme-archive'),
-    document.getElementById('screen-theme-call'),
-  ].filter(Boolean);
-
-  roots.forEach(function(root) {
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: function(node) {
-        var p = node.parentElement;
-        if (!p) return NodeFilter.FILTER_REJECT;
-        var t = p.tagName;
-        if (t === 'SCRIPT' || t === 'STYLE' || t === 'NOSCRIPT') return NodeFilter.FILTER_REJECT;
-        if (t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
-        if (p.hasAttribute('data-i18n') || p.closest('[data-i18n]')) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-
-    var node;
-    while ((node = walker.nextNode())) {
-      var text = (node.textContent || '').trim();
-      if (!text) continue;
-      var zh = _THEME_TEXT_MAP_ZH[text];
-      if (zh && zh !== text) {
-        // 保留前后空白
-        var before = node.textContent.match(/^\s*/)[0];
-        var after  = node.textContent.match(/\s*$/)[0];
-        node.textContent = before + zh + after;
-      }
-    }
-  });
 }

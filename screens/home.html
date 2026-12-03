@@ -1,4 +1,4 @@
-﻿<!-- HOME -->
+<!-- HOME -->
 <div class="screen active" id="screen-home">
 	<div style="flex:1;display:flex;flex-direction:column;">
 		<div class="home-pages" id="homePages">
@@ -169,14 +169,14 @@
 						</div>
 						<div class="p2-mini-grid">
 							<div class="app-icon-wrap" onclick="navOrWarn('screen-forum')"><div class="app-icon"><svg viewBox="0 0 32 32"><path d="M6 6h14a2 2 0 012 2v8a2 2 0 01-2 2H12l-4 3v-3H6a2 2 0 01-2-2V8a2 2 0 012-2z"/><path d="M22 12h4a2 2 0 012 2v8a2 2 0 01-2 2h-2v3l-4-3h-6a2 2 0 01-2-2v-2"/></svg></div><span class="app-label">Forum</span></div>
-							<div class="app-icon-wrap" onclick="navOrWarn('screen-ao3')"><div class="app-icon"><svg viewBox="0 0 32 32"><path d="M8 4h16a2 2 0 012 2v20l-5-3H8a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M10 10h12M10 14h10M10 18h6"/></svg></div><span class="app-label">AO3</span></div>
+							<div class="app-icon-wrap" onclick="nav('screen-ao3')"><div class="app-icon"><svg viewBox="0 0 32 32"><path d="M8 4h16a2 2 0 012 2v20l-5-3H8a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M10 10h12M10 14h10M10 18h6"/></svg></div><span class="app-label">AO3</span></div>
 							<div class="app-icon-wrap" onclick="navOrWarn('screen-couple')"><div class="app-icon"><svg viewBox="0 0 32 32"><path d="M16 28C16 28 5 21 5 13a6 6 0 0111-3.3A6 6 0 0127 13c0 8-11 15-11 15z"/></svg></div><span class="app-label">Couple</span></div>
 							<div class="app-icon-wrap" onclick="nav('screen-memory')"><div class="app-icon"><svg viewBox="0 0 32 32"><rect x="6" y="4" width="20" height="24" rx="3"/><rect x="9" y="7" width="14" height="11" rx="1.5"/><path d="M12 23h8"/></svg></div><span class="app-label" data-i18n="memory">Memory</span></div>
 						</div>
 					</div>
 					<div class="p2-right">
 						<div class="p2-mini-grid">
-							<div class="app-icon-wrap" onclick="navOrWarn('screen-game')"><div class="app-icon"><svg viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="17" rx="4"/><circle cx="10" cy="16" r="3"/><path d="M10 14v4M8 16h4"/><circle cx="21" cy="14" r="1.2" fill="#3a3a3c" stroke="none"/><circle cx="24" cy="17" r="1.2" fill="#3a3a3c" stroke="none"/><circle cx="21" cy="20" r="1.2" fill="#3a3a3c" stroke="none"/><circle cx="18" cy="17" r="1.2" fill="#3a3a3c" stroke="none"/></svg></div><span class="app-label">Game</span></div>
+							<div class="app-icon-wrap" onclick="nav('screen-game')"><div class="app-icon"><svg viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="17" rx="4"/><circle cx="10" cy="16" r="3"/><path d="M10 14v4M8 16h4"/><circle cx="21" cy="14" r="1.2" fill="#3a3a3c" stroke="none"/><circle cx="24" cy="17" r="1.2" fill="#3a3a3c" stroke="none"/><circle cx="21" cy="20" r="1.2" fill="#3a3a3c" stroke="none"/><circle cx="18" cy="17" r="1.2" fill="#3a3a3c" stroke="none"/></svg></div><span class="app-label" data-i18n="game">Game</span></div>
 							<div class="app-icon-wrap" onclick="openTogether()"><div class="app-icon"><svg viewBox="0 0 32 32"><circle cx="12.5" cy="16" r="7"/><circle cx="19.5" cy="16" r="7"/></svg></div><span class="app-label" data-i18n="together">Together</span></div>
 							<div class="app-icon-wrap" onclick="navOrWarn('screen-shop')"><div class="app-icon"><svg viewBox="0 0 32 32"><path d="M6 2 3 6v20a2 2 0 002 2h22a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="29" y2="6"/><path d="M20 10a4 4 0 01-8 0"/></svg></div><span class="app-label" data-i18n="shop">Shop</span></div>
 							<div class="app-icon-wrap" onclick="nav('screen-wiki')"><div class="app-icon"><svg viewBox="0 0 32 32"><path d="M5 6a2 2 0 012-2h7l2 2h9a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V6z"/><path d="M5 12h22"/><path d="M12 17h8"/></svg></div><span class="app-label" data-i18n="wiki">Wiki</span></div>
@@ -224,10 +224,46 @@
 					</div>
 				</div>
 			</div>
+			<!-- PAGE 3 -->
+			<div class="home-page" id="homePage3">
+				<div class="home-p3-icons">
+					<div class="app-icon-wrap" onclick="openPlaza()">
+						<div class="app-icon">
+							<svg viewBox="0 0 24 24">
+								<path d="M11 5L6 9H3.5A1.5 1.5 0 0 0 2 10.5v3A1.5 1.5 0 0 0 3.5 15H6l5 4V5z"/>
+								<path d="M15 9a4 4 0 0 1 0 6"/>
+								<path d="M18 6a8 8 0 0 1 0 12"/>
+							</svg>
+						</div>
+						<span class="app-label">Plaza</span>
+					</div>
+					<div class="app-icon-wrap" onclick="openChannel()">
+						<div class="app-icon">
+							<svg viewBox="0 0 24 24">
+								<path d="M9 3L7 21"/>
+								<path d="M17 3l-2 18"/>
+								<path d="M3 9h18"/>
+								<path d="M3 15h18"/>
+							</svg>
+						</div>
+						<span class="app-label">Channel</span>
+					</div>
+					<div class="app-icon-wrap" onclick="openYume()">
+						<div class="app-icon">
+							<svg viewBox="0 0 24 24">
+								<path d="M15 3a8.5 8.5 0 106.5 14.2A9.5 9.5 0 0115 3z"/>
+								<path d="M13.5 6l-1.2 3.2 2 1.6-1.5 3.5"/>
+							</svg>
+						</div>
+						<span class="app-label">Yume</span>
+					</div>
+				</div>
+			</div>
 		</div>
 		<div class="home-dots">
 			<div class="home-dot active" id="homeDot0"></div>
 			<div class="home-dot" id="homeDot1"></div>
+			<div class="home-dot" id="homeDot2"></div>
 		</div>
 		<div class="home-dock">
 			<div class="app-icon-wrap" onclick="nav('screen-archive')">

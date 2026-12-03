@@ -265,13 +265,13 @@
             // 反应标记（无图标，纯文字）
       h += '<div class="pmail-reaction-tag pmail-reaction-tag-' + r.type + '">';
       if (r.type === 'replied') {
-        h += '<span>已回复</span>';
+        h += '<span>' + T('phoneMailHtml6264e7') + '</span>';
       } else if (r.type === 'read_no_reply') {
-        h += '<span>已读 · 未回复</span>';
+        h += '<span>' + T('phoneMailHtmlcd750b') + '</span>';
       } else if (r.type === 'unread') {
-        h += '<span>未读</span>';
+        h += '<span>' + T('phoneMailHtml21e49a') + '</span>';
       } else if (r.type === 'starred_only') {
-        h += '<span>已加星标</span>';
+        h += '<span>' + T('phoneMailHtml31cc85') + '</span>';
       }
       h += '</div>';
 
@@ -297,7 +297,7 @@
       // 想法
       if (r.thoughts) {
         h += '<div class="pmail-thoughts-block">';
-        h += '<div class="pmail-thoughts-label"><span class="pmail-tag-icon">' + _pmailIconQuote + '</span><span>内心想法</span></div>';
+        h += '<div class="pmail-thoughts-label"><span class="pmail-tag-icon">' + _pmailIconQuote + '</span><span>' + T('phoneMailHtmldd6e97') + '</span></div>';
         h += '<div class="pmail-thoughts-text">' + _pmailEscape(r.thoughts) + '</div>';
         h += '</div>';
       }
@@ -343,14 +343,14 @@
   // ══════════════════════════════════════════════
   //  7. Prompt 构建
   // ══════════════════════════════════════════════
-  function _pmailBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk) {
+  function _pmailBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk, memoryBlock) {
     var ownerName = ownerInfo.name;
     var ownerLang = ownerInfo.lang;
     var ownerBlock = ownerInfo.block;
 
     var contactsText = contacts.length > 0
       ? contacts.map(function(c, i){
-          var nick = (c.nickname && c.nickname !== c.name) ? ' (备注: ' + c.nickname + ')' : '';
+          var nick = (c.nickname && c.nickname !== c.name) ? ' (备注: ' + c.nickname + ')' : ''; // i18n-ignore
           return (i + 1) + '. ' + c.name + nick + ' [familiarity: ' + c.familiarity + ']';
         }).join('\n')
       : '(none — you must invent plausible personal contacts too)';
@@ -360,7 +360,7 @@
       : '   - Phone owner speaks a NON-Chinese language.\n' +
         '     ALL text (subject, body, thoughts, replyBody) MUST be written in the native language FIRST,\n' +
         '     then a Chinese translation in parentheses on the SAME line.\n' +
-        '     Format: "おはよう (早上好)" / "Hello (你好)" / "안녕 (你好)"\n' +
+        '     Format: "おはよう (早上好)" / "Hello (你好)" / "안녕 (你好)"\n' + // i18n-ignore
         '   - Even commercial / system emails follow this rule.\n';
 
     var prompt =
@@ -371,6 +371,8 @@
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
 
+      (memoryBlock ? '=== MEMORY (long-term & recent) ===\n' + memoryBlock + '\n\n' : '') +
+
       historyBlock +
 
       '=== CONTACTS (from their Messages app) ===\n' +
@@ -380,14 +382,14 @@
       'Generate a complete inbox WITH full email bodies AND the owner\'s reaction.\n\n' +
 
       '=== TOTAL EMAILS — based on phone owner personality ===\n' +
-      '   - Very social / extroverted / outgoing / talkative / 热情开朗 / 社交达人 → 10-15\n' +
+      '   - Very social / extroverted / outgoing / talkative / 热情开朗 / 社交达人 → 10-15\n' + // i18n-ignore
       '   - Moderately social / ordinary → 7-12\n' +
-      '   - Introverted / quiet / cold / antisocial / 孤僻冷漠 / 不善社交 → 5-8\n\n' +
+      '   - Introverted / quiet / cold / antisocial / 孤僻冷漠 / 不善社交 → 5-8\n\n' + // i18n-ignore
 
       '=== EMAIL SOURCES (must be mixed) ===\n' +
       '   - 40-50% from the contacts above (personal emails, use their exact names)\n' +
-      '   - 30-40% commercial/subscription (Netflix / Spotify / Amazon / 银行 / 促销 等)\n' +
-      '   - 10-20% system/transactional (验证码 / 快递 / 账单 / 发票 等)\n\n' +
+      '   - 30-40% commercial/subscription (Netflix / Spotify / Amazon / 银行 / 促销 等)\n' + // i18n-ignore
+      '   - 10-20% system/transactional (验证码 / 快递 / 账单 / 发票 等)\n\n' + // i18n-ignore
 
       '=== TIME SPREAD (hoursAgo) ===\n' +
       '   Must span across all ranges:\n' +
@@ -465,21 +467,17 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recentHistory = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 15) : [];
-    var historyBlock = '';
-    if (recentHistory.length > 0) {
-      historyBlock = '=== RECENT iMESSAGE (owner ↔ user) ===\n';
-      recentHistory.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 15 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
-    var prompt = _pmailBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk);
+    var prompt = _pmailBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk, memoryBlock);
     console.log('[rollMailData] prompt 长度:', prompt.length, '| 联系人数:', contacts.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollMailData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollMailData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollMailData] raw reply 长度:', rawReply.length);
 
@@ -548,7 +546,7 @@
         ownerCharId: ownerCharId,
         from: String(item.from).trim(),
         fromEmail: (item.fromEmail != null) ? String(item.fromEmail).trim() : '',
-        to: (item.to != null) ? String(item.to).trim() : '我',
+        to: (item.to != null) ? String(item.to).trim() : T('forumMe'),
         subject: (item.subject != null) ? String(item.subject).trim() : '(No subject)',
         body: (item.body != null) ? String(item.body) : '',
         timestamp: now - hoursAgo * HOUR,

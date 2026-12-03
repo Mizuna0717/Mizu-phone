@@ -156,41 +156,41 @@
 		<div class="wiki-modal-backdrop" onclick="closeScheduleAddModal()"></div>
 		<div class="wiki-modal wiki-modal-center">
 			<div class="wiki-modal-header">
-				<span class="wiki-modal-title">添加日程</span>
+				<span class="wiki-modal-title" data-i18n="wikiText2a84be">添加日程</span>
 				<button class="wiki-modal-close" onclick="closeScheduleAddModal()"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg></button>
 			</div>
 			<!-- Tab switcher -->
 			<div class="sched-modal-tabs">
-				<button class="sched-modal-tab active" id="sched-tab-manual" onclick="switchSchedModalTab('manual')">手动添加</button>
-				<button class="sched-modal-tab" id="sched-tab-ai" onclick="switchSchedModalTab('ai')">AI 生成</button>
+				<button class="sched-modal-tab active" id="sched-tab-manual" onclick="switchSchedModalTab('manual')" data-i18n="wikiTexta0e9c7">手动添加</button>
+				<button class="sched-modal-tab" id="sched-tab-ai" onclick="switchSchedModalTab('ai')" data-i18n="wikiText176b3f">AI 生成</button>
 			</div>
 			<!-- Manual panel -->
 			<div class="sched-modal-panel" id="sched-panel-manual">
 				<div class="wiki-modal-body">
-					<div class="modal-field"><label class="modal-field-label">事项标题</label><input type="text" class="modal-field-input" id="sched-add-title" placeholder="输入事项标题..."/></div>
-					<div class="modal-field-row"><div class="modal-field" style="flex:1"><label class="modal-field-label">日期</label><input type="date" class="modal-field-input" id="sched-add-date"/></div><div class="modal-field" style="flex:1"><label class="modal-field-label">时间</label><input type="time" class="modal-field-input" id="sched-add-time"/></div></div>
-					<div class="modal-field"><label class="modal-field-label">相关角色</label><div class="modal-tag-select" id="sched-add-chars"></div></div>
-					<div class="modal-field"><label class="modal-field-label">描述</label><textarea class="modal-field-textarea" id="sched-add-desc" rows="3" placeholder="简要描述..."></textarea></div>
+					<div class="modal-field"><label class="modal-field-label" data-i18n="wikiText070557">事项标题</label><input type="text" class="modal-field-input" id="sched-add-title" data-i18n-placeholder="wikiAttrPlaceholder3e765d" placeholder="输入事项标题..."/></div>
+					<div class="modal-field-row"><div class="modal-field" style="flex:1"><label class="modal-field-label" data-i18n="wikiTextd44a2f">日期</label><input type="date" class="modal-field-input" id="sched-add-date"/></div><div class="modal-field" style="flex:1"><label class="modal-field-label" data-i18n="wikiText141e76">时间</label><input type="time" class="modal-field-input" id="sched-add-time"/></div></div>
+					<div class="modal-field"><label class="modal-field-label" data-i18n="wikiTexta1d67a">相关角色</label><div class="modal-tag-select" id="sched-add-chars"></div></div>
+					<div class="modal-field"><label class="modal-field-label" data-i18n="wikiText3ad08d">描述</label><textarea class="modal-field-textarea" id="sched-add-desc" rows="3" data-i18n-placeholder="wikiAttrPlaceholderc277ec" placeholder="简要描述..."></textarea></div>
 				</div>
-				<div class="wiki-modal-footer"><button class="wiki-modal-btn-outline" onclick="closeScheduleAddModal()">取消</button><button class="wiki-modal-btn-outline primary" onclick="saveScheduleEvent()">保存</button></div>
+				<div class="wiki-modal-footer"><button class="wiki-modal-btn-outline" onclick="closeScheduleAddModal()" data-i18n="wikiText6829bf">取消</button><button class="wiki-modal-btn-outline primary" onclick="saveScheduleEvent()" data-i18n="wikiTexte1978e">保存</button></div>
 			</div>
 			<!-- AI panel -->
 			<div class="sched-modal-panel" id="sched-panel-ai" style="display:none">
 				<div class="wiki-modal-body">
 					<div class="sched-ai-hint">
 						<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v4M8 11v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-						<span>AI 将根据角色人设、世界书设定和用户面具，自动生成一天的日程安排（6–20 项）。</span>
+						<span data-i18n="wikiTextc8be75">AI 将根据角色人设、世界书设定和用户面具，自动生成一天的日程安排（6–20 项）。</span>
 					</div>
 					<div class="modal-field">
-						<label class="modal-field-label">生成日期</label>
+						<label class="modal-field-label" data-i18n="wikiText013538">生成日期</label>
 						<input type="date" class="modal-field-input" id="sched-ai-date"/>
 					</div>
 					<div class="sched-ai-status" id="sched-ai-status" style="display:none">
 						<div class="sched-ai-dots"><span></span><span></span><span></span></div>
-						<span>正在生成日程...</span>
+						<span data-i18n="wikiTexta378ab">正在生成日程...</span>
 					</div>
 				</div>
-				<div class="wiki-modal-footer"><button class="wiki-modal-btn-outline" onclick="closeScheduleAddModal()">取消</button><button class="wiki-modal-btn-outline primary" id="sched-ai-confirm-btn" onclick="generateScheduleByAI()">生成日程</button></div>
+				<div class="wiki-modal-footer"><button class="wiki-modal-btn-outline" onclick="closeScheduleAddModal()" data-i18n="wikiText6829bf">取消</button><button class="wiki-modal-btn-outline primary" id="sched-ai-confirm-btn" onclick="generateScheduleByAI()" data-i18n="wikiText01bb02">生成日程</button></div>
 			</div>
 		</div>
 	</div>

@@ -6,3 +6,13 @@ deploy.bat
 deploy.sh
 .env
 *.log
+worker
+tools
+tmp
+*.bak
+*.bak.*
+tests
+docs
+.wrangler
+*.py
+games/_template

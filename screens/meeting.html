@@ -1,371 +1,172 @@
 <!-- ====== MEETING SCREEN (Main Archive List) ====== -->
 <div class="screen" id="screen-meeting">
   <div class="nav-bar">
-    <button class="nav-btn" onclick="nav('screen-home')">
-      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
+    <button class="nav-btn" onclick="nav('screen-home')"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
     <span class="nav-title" data-i18n="meetingTitle">Meeting</span>
-    <button class="nav-btn" style="margin-left:auto" onclick="openMeetingNewArchive()">
-      <svg viewBox="0 0 20 20" style="width:20px;height:20px">
-        <path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </button>
+    <button class="nav-btn" style="margin-left:auto" onclick="openMeetingNewArchive()"><svg viewBox="0 0 20 20" style="width:20px;height:20px"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
-
-  <div class="screen-body" id="meetingMainBody">
-    <!-- Archive list rendered by JS (grouped by mode: continue / if) -->
-    <div id="meetingArchiveList"></div>
-
-    <div style="height:40px"></div>
-  </div>
+  <div class="screen-body" id="meetingMainBody"><div id="meetingArchiveList"></div><div style="height:40px"></div></div>
 </div>
-
 
 <!-- ====== NEW ARCHIVE SCREEN ====== -->
 <div class="screen" id="screen-meeting-new">
   <div class="nav-bar">
-    <button class="nav-btn" onclick="exitMeetingNew()">
-      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
+    <button class="nav-btn" onclick="exitMeetingNew()"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
     <span class="nav-title" data-i18n="meetingNewArchive">New Archive</span>
     <div style="width:32px"></div>
   </div>
-
   <div class="screen-body" style="padding-bottom:40px">
-
-    <!-- Archive Name -->
     <div class="mtg-section-label" data-i18n="meetingArchiveName">ARCHIVE NAME</div>
-    <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <input type="text" class="mtg-form-input" id="mtgNewName"
-               data-i18n-placeholder="meetingArchiveNamePh" placeholder="Enter archive name">
-      </div>
-    </div>
-
-    <!-- Mode -->
+    <div class="mtg-form-card"><div class="mtg-form-row"><input type="text" class="mtg-form-input" id="mtgNewName" data-i18n-placeholder="meetingArchiveNamePh" placeholder="Enter archive name"></div></div>
+    
     <div class="mtg-section-label" data-i18n="meetingMode">MODE</div>
-    <div class="mtg-form-card">
-      <div class="mtg-form-col">
-        <div class="mtg-seg" id="mtgNewModeSeg">
-          <div class="mtg-seg-opt active" data-value="continue" onclick="mtgSegToggle(this);mtgNewModeChanged()">
-            <span data-i18n="meetingContinue">Continue</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="if" onclick="mtgSegToggle(this);mtgNewModeChanged()">
-            <span data-i18n="meetingIF">IF</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-form-col"><div class="mtg-seg" id="mtgNewModeSeg"><div class="mtg-seg-opt active" data-value="continue" onclick="mtgSegToggle(this);mtgNewModeChanged()"><span data-i18n="meetingContinue">Continue</span></div><div class="mtg-seg-opt" data-value="if" onclick="mtgSegToggle(this);mtgNewModeChanged()"><span data-i18n="meetingIF">IF</span></div></div></div></div>
 
-    <!-- Character Select -->
     <div class="mtg-section-label" data-i18n="meetingCharacters">CHARACTERS</div>
-    <div class="mtg-form-card">
-      <div class="mtg-char-select-list" id="mtgNewCharList">
-        <!-- JS renders character items here -->
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-char-select-list" id="mtgNewCharList"></div></div>
 
-    <!-- Perspective -->
     <div class="mtg-section-label" data-i18n="meetingPerspective">PERSPECTIVE</div>
     <div class="mtg-form-card">
-      <div class="mtg-form-col">
-        <div class="mtg-form-sublabel" data-i18n="meetingCharPerspectiveShort">Character</div>
-        <div class="mtg-seg" id="mtgNewCharPersonSeg">
-          <div class="mtg-seg-opt active" data-value="first" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingFirstPerson">First</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingSecondPerson">Second</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingThirdPerson">Third</span>
-          </div>
-        </div>
-      </div>
+      <div class="mtg-form-col"><div class="mtg-form-sublabel" data-i18n="meetingCharPerspectiveShort">Character</div><div class="mtg-seg" id="mtgNewCharPersonSeg"><div class="mtg-seg-opt active" data-value="first" onclick="mtgSegToggle(this)"><span data-i18n="meetingFirstPerson">First</span></div><div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)"><span data-i18n="meetingSecondPerson">Second</span></div><div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)"><span data-i18n="meetingThirdPerson">Third</span></div></div></div>
       <div class="mtg-form-divider"></div>
-      <div class="mtg-form-col">
-        <div class="mtg-form-sublabel" data-i18n="meetingUserPerspectiveShort">User</div>
-        <div class="mtg-seg" id="mtgNewUserPersonSeg">
-          <div class="mtg-seg-opt active" data-value="first" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingFirstPerson">First</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingSecondPerson">Second</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingThirdPerson">Third</span>
-          </div>
-        </div>
-      </div>
+      <div class="mtg-form-col"><div class="mtg-form-sublabel" data-i18n="meetingUserPerspectiveShort">User</div><div class="mtg-seg" id="mtgNewUserPersonSeg"><div class="mtg-seg-opt active" data-value="first" onclick="mtgSegToggle(this)"><span data-i18n="meetingFirstPerson">First</span></div><div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)"><span data-i18n="meetingSecondPerson">Second</span></div><div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)"><span data-i18n="meetingThirdPerson">Third</span></div></div></div>
     </div>
 
-    <!-- Word Count -->
     <div class="mtg-section-label" data-i18n="meetingWordCount">WORD COUNT</div>
-    <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingMin">Min</span>
-        <input type="number" class="mtg-form-num" id="mtgNewWcMin" value="100" min="10" max="2000">
-      </div>
-      <div class="mtg-form-divider"></div>
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingMax">Max</span>
-        <input type="number" class="mtg-form-num" id="mtgNewWcMax" value="300" min="10" max="5000">
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingMin">Min</span><input type="number" class="mtg-form-num" id="mtgNewWcMin" value="100"></div><div class="mtg-form-divider"></div><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingMax">Max</span><input type="number" class="mtg-form-num" id="mtgNewWcMax" value="300"></div></div>
 
-    <!-- Turn Summary -->
     <div class="mtg-section-label" data-i18n="meetingTurnSummary">TURN SUMMARY</div>
-    <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingTurnSummaryEnable">Enable turn summary</span>
-        <div class="mtg-toggle" id="mtgNewToggleSummary"
-             onclick="this.classList.toggle('active');mtgNewSummaryToggled()"></div>
-      </div>
-      <div id="mtgNewSummaryIntervalWrap" style="display:none">
-        <div class="mtg-form-divider"></div>
-        <div class="mtg-form-row">
-          <span class="mtg-form-label" data-i18n="meetingSummaryInterval">Interval (turns)</span>
-          <input type="number" class="mtg-form-num" id="mtgNewSummaryInterval" value="5" min="2" max="50">
-        </div>
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingTurnSummaryEnable">Enable turn summary</span><div class="mtg-toggle" id="mtgNewToggleSummary" onclick="this.classList.toggle('active');mtgNewSummaryToggled()"></div></div><div id="mtgNewSummaryIntervalWrap" style="display:none"><div class="mtg-form-divider"></div><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingSummaryInterval">Interval (turns)</span><input type="number" class="mtg-form-num" id="mtgNewSummaryInterval" value="5"></div></div></div>
 
-    <!-- Context Count -->
     <div class="mtg-section-label" data-i18n="meetingContextCount">CONTEXT COUNT</div>
+    <div class="mtg-form-card"><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingContextCount">Context Count</span><input type="number" class="mtg-form-num" id="mtgNewContextCount" value="50"></div></div>
+
+    <div class="mtg-section-label" data-i18n="meetingOptionsSection">OPTIONS</div>
     <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingContextCount">Context Count</span>
-        <input type="number" class="mtg-form-num" id="mtgNewContextCount" value="50" min="1" max="500">
-      </div>
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingBanNsfw">Ban NSFW</span><span class="mtg-panel-hint" data-i18n="meetingBanNsfwDesc">No explicit, adult, or violent content</span></div><div class="mtg-toggle" id="mtgNewToggleBanNsfw" onclick="this.classList.toggle('active')"></div></div>
+      <div class="mtg-form-divider"></div>
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingAntiSnatch">Anti-Snatch</span><span class="mtg-panel-hint" data-i18n="meetingAntiSnatchDesc">Wait for user to finish before replying</span></div><div class="mtg-toggle" id="mtgNewToggleAntiSnatch" onclick="this.classList.toggle('active')"></div></div>
+      <div class="mtg-form-divider"></div>
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingOptionsEnable">Generate choices</span><span class="mtg-panel-hint" data-i18n="meetingOptionsDesc">3 suggested replies after each segment</span></div><div class="mtg-toggle" id="mtgNewToggleOptions" onclick="this.classList.toggle('active')"></div></div>
     </div>
 
-
-    <!-- Worldview (IF only) -->
-    <div class="mtg-if-only" id="mtgNewWorldviewWrap" style="display:none">
-      <div class="mtg-section-label" data-i18n="meetingWorldview">WORLDVIEW</div>
-      <div class="mtg-form-card">
+    <div class="mtg-section-label" data-i18n="meetingCoT">CoT</div>
+    <div class="mtg-form-card">
+      <div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingCoTEnable">Enable CoT</span><div class="mtg-toggle" id="mtgNewToggleCoT" onclick="this.classList.toggle('active');document.getElementById('mtgNewCoTConfig').classList.toggle('show', this.classList.contains('active'))"></div></div>
+      <div id="mtgNewCoTConfig" class="mtg-cot-config-panel">
+        <div class="mtg-form-divider"></div>
         <div class="mtg-form-col">
-          <textarea class="mtg-form-textarea" id="mtgNewWorldview" rows="3"
-                    data-i18n-placeholder="meetingWorldviewPh" placeholder="Describe the world setting..."></textarea>
+          <span class="mtg-form-sublabel" data-i18n="meetingCoTCustom">Custom CoT Prompt</span>
+          <textarea class="mtg-form-textarea mtg-cot-textarea" id="mtgNewCotPrompt" rows="4" data-i18n-placeholder="meetingCotPromptPh" placeholder="Leave empty to use the default CoT prompt"></textarea>
+          <span class="mtg-panel-hint" id="mtgNewCotPromptHint" data-i18n="meetingCotPromptDefault">Using the default CoT prompt</span>
         </div>
       </div>
     </div>
 
-    <!-- Identity (IF only) -->
-    <div class="mtg-if-only" id="mtgNewIdentityWrap" style="display:none">
-      <div class="mtg-section-label" data-i18n="meetingIdentity">IDENTITY</div>
-      <div class="mtg-form-card">
-        <div class="mtg-form-col">
-          <textarea class="mtg-form-textarea" id="mtgNewIdentity" rows="3"
-                    data-i18n-placeholder="meetingIdentityPh" placeholder="Your character identity..."></textarea>
-        </div>
-      </div>
-    </div>
+    <div class="mtg-if-only" id="mtgNewWorldviewWrap" style="display:none"><div class="mtg-section-label" data-i18n="meetingWorldview">WORLDVIEW</div><div class="mtg-form-card"><div class="mtg-form-col"><textarea class="mtg-form-textarea" id="mtgNewWorldview" rows="3" data-i18n-placeholder="meetingWorldviewPh" placeholder="Describe the world setting..."></textarea></div></div></div>
+    <div class="mtg-if-only" id="mtgNewIdentityWrap" style="display:none"><div class="mtg-section-label" data-i18n="meetingIdentity">IDENTITY</div><div class="mtg-form-card"><div class="mtg-form-col"><textarea class="mtg-form-textarea" id="mtgNewIdentity" rows="3" data-i18n-placeholder="meetingIdentityPh" placeholder="Your character identity..."></textarea></div></div></div>
 
-    <!-- Action Buttons -->
-    <div class="mtg-form-actions">
-      <button class="mtg-primary-btn" onclick="mtgCreateArchive()">
-        <svg viewBox="0 0 16 16" style="width:14px;height:14px;margin-right:6px">
-          <path d="M3 8l3 3 7-7" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span data-i18n="meetingCreate">Create</span>
-      </button>
-      <button class="mtg-secondary-btn" onclick="exitMeetingNew()">
-        <span data-i18n="meetingCancel">Cancel</span>
-      </button>
-    </div>
-
+    <div class="mtg-form-actions"><button class="mtg-primary-btn" onclick="mtgCreateArchive()"><span data-i18n="meetingCreate">Create</span></button><button class="mtg-secondary-btn" onclick="exitMeetingNew()"><span data-i18n="meetingCancel">Cancel</span></button></div>
   </div>
 </div>
-
 
 <!-- ====== ARCHIVE SETTINGS SCREEN ====== -->
 <div class="screen" id="screen-meeting-settings">
   <div class="nav-bar">
-    <button class="nav-btn" onclick="exitMeetingSettings()">
-      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
+    <button class="nav-btn" onclick="exitMeetingSettings()"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
     <span class="nav-title" data-i18n="meetingArchiveSettings">Settings</span>
     <div style="width:32px"></div>
   </div>
-
   <div class="screen-body" style="padding-bottom:40px">
-
-    <!-- Archive Name (editable) -->
     <div class="mtg-section-label" data-i18n="meetingArchiveName">ARCHIVE NAME</div>
-    <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <input type="text" class="mtg-form-input" id="mtgSettingsName"
-               data-i18n-placeholder="meetingArchiveNamePh" placeholder="Enter archive name">
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-form-row"><input type="text" class="mtg-form-input" id="mtgSettingsName" data-i18n-placeholder="meetingArchiveNamePh" placeholder="Enter archive name"></div></div>
 
-    <!-- Bound Character (changeable) -->
     <div class="mtg-section-label" data-i18n="meetingCharacters">CHARACTERS</div>
-    <div class="mtg-form-card">
-      <div class="mtg-char-select-list" id="mtgSettingsCharList">
-        <!-- JS renders -->
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-char-select-list" id="mtgSettingsCharList"></div></div>
 
-    <!-- Perspective -->
     <div class="mtg-section-label" data-i18n="meetingPerspective">PERSPECTIVE</div>
     <div class="mtg-form-card">
-      <div class="mtg-form-col">
-        <div class="mtg-form-sublabel" data-i18n="meetingCharPerspectiveShort">Character</div>
-        <div class="mtg-seg" id="mtgSettingsCharPersonSeg">
-          <div class="mtg-seg-opt" data-value="first" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingFirstPerson">First</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingSecondPerson">Second</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingThirdPerson">Third</span>
-          </div>
-        </div>
-      </div>
+      <div class="mtg-form-col"><div class="mtg-form-sublabel" data-i18n="meetingCharPerspectiveShort">Character</div><div class="mtg-seg" id="mtgSettingsCharPersonSeg"><div class="mtg-seg-opt" data-value="first" onclick="mtgSegToggle(this)"><span data-i18n="meetingFirstPerson">First</span></div><div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)"><span data-i18n="meetingSecondPerson">Second</span></div><div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)"><span data-i18n="meetingThirdPerson">Third</span></div></div></div>
       <div class="mtg-form-divider"></div>
-      <div class="mtg-form-col">
-        <div class="mtg-form-sublabel" data-i18n="meetingUserPerspectiveShort">User</div>
-        <div class="mtg-seg" id="mtgSettingsUserPersonSeg">
-          <div class="mtg-seg-opt" data-value="first" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingFirstPerson">First</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingSecondPerson">Second</span>
-          </div>
-          <div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)">
-            <span data-i18n="meetingThirdPerson">Third</span>
-          </div>
-        </div>
-      </div>
+      <div class="mtg-form-col"><div class="mtg-form-sublabel" data-i18n="meetingUserPerspectiveShort">User</div><div class="mtg-seg" id="mtgSettingsUserPersonSeg"><div class="mtg-seg-opt" data-value="first" onclick="mtgSegToggle(this)"><span data-i18n="meetingFirstPerson">First</span></div><div class="mtg-seg-opt" data-value="second" onclick="mtgSegToggle(this)"><span data-i18n="meetingSecondPerson">Second</span></div><div class="mtg-seg-opt" data-value="third" onclick="mtgSegToggle(this)"><span data-i18n="meetingThirdPerson">Third</span></div></div></div>
     </div>
 
-    <!-- Word Count -->
     <div class="mtg-section-label" data-i18n="meetingWordCount">WORD COUNT</div>
-    <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingMin">Min Words</span>
-        <input type="number" class="mtg-form-num" id="mtgSettingsWcMin">
-      </div>
-      <div class="mtg-form-divider"></div>
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingMax">Max Words</span>
-        <input type="number" class="mtg-form-num" id="mtgSettingsWcMax">
-      </div>
-    </div>
+    <div class="mtg-form-card"><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingMin">Min Words</span><input type="number" class="mtg-form-num" id="mtgSettingsWcMin"></div><div class="mtg-form-divider"></div><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingMax">Max Words</span><input type="number" class="mtg-form-num" id="mtgSettingsWcMax"></div></div>
 
-    <!-- Summary Interval -->
     <div class="mtg-section-label" data-i18n="meetingSummarySettings">SUMMARY</div>
     <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingSummaryInterval">Summary Interval</span>
-        <input type="number" class="mtg-form-num" id="mtgSettingsSummaryInterval" min="2" max="50">
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingTurnSummaryEnable">Enable turn summary</span><span class="mtg-panel-hint" data-i18n="meetingTurnSummaryHint">Automatically summarize every N turns</span></div><div class="mtg-toggle" id="mtgSettingsToggleSummary" onclick="mtgSettingsSummaryToggled()"></div></div>
+      <div class="mtg-form-divider"></div>
+      <div id="mtgSettingsSummaryIntervalWrap"><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingSummaryInterval">Summary Interval</span><input type="number" class="mtg-form-num" id="mtgSettingsSummaryInterval" min="1" max="50"></div></div>
+      <div class="mtg-form-divider"></div>
+      <div class="mtg-form-row" style="cursor:pointer" onclick="mtgSummarizeNow()">
+        <div class="mtg-toggle-label-col">
+          <span class="mtg-form-label" data-i18n="meetingSummarizeNow">Summarize now</span>
+          <span class="mtg-panel-hint" id="mtgSettingsSummaryHint"></span>
+        </div>
+        <svg viewBox="0 0 16 16" style="width:16px;height:16px;stroke:#c7c7cc;fill:none;stroke-width:1.5;flex-shrink:0"><path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
     </div>
 
-    <!-- Context Count -->
     <div class="mtg-section-label" data-i18n="meetingContextCount">CONTEXT COUNT</div>
+    <div class="mtg-form-card"><div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingContextCount">Context Count</span><input type="number" class="mtg-form-num" id="mtgSettingsContextCount"></div></div>
+
+    <div class="mtg-section-label" data-i18n="meetingOptionsSection">OPTIONS</div>
     <div class="mtg-form-card">
-      <div class="mtg-form-row">
-        <span class="mtg-form-label" data-i18n="meetingContextCount">Context Count</span>
-        <input type="number" class="mtg-form-num" id="mtgSettingsContextCount" min="1" max="500">
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingBanNsfw">Ban NSFW</span><span class="mtg-panel-hint" data-i18n="meetingBanNsfwDesc">No explicit, adult, or violent content</span></div><div class="mtg-toggle" id="mtgManageToggleBanNsfw" onclick="this.classList.toggle('active')"></div></div>
+      <div class="mtg-form-divider"></div>
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingAntiSnatch">Anti-Snatch</span><span class="mtg-panel-hint" data-i18n="meetingAntiSnatchDesc">Wait for user to finish before replying</span></div><div class="mtg-toggle" id="mtgManageToggleAntiSnatch" onclick="this.classList.toggle('active')"></div></div>
+      <div class="mtg-form-divider"></div>
+      <div class="mtg-form-row"><div class="mtg-toggle-label-col"><span class="mtg-form-label" data-i18n="meetingOptionsEnable">Generate choices</span><span class="mtg-panel-hint" data-i18n="meetingOptionsDesc">3 suggested replies after each segment</span></div><div class="mtg-toggle" id="mtgSettingsToggleOptions" onclick="this.classList.toggle('active')"></div></div>
+    </div>
+
+    <div class="mtg-section-label" data-i18n="meetingCoT">CoT</div>
+    <div class="mtg-form-card">
+      <div class="mtg-form-row"><span class="mtg-form-label" data-i18n="meetingCoTEnable">Enable CoT</span><div class="mtg-toggle" id="mtgSettingsToggleCoT" onclick="this.classList.toggle('active');document.getElementById('mtgSettingsCoTConfig').classList.toggle('show', this.classList.contains('active'))"></div></div>
+      <div id="mtgSettingsCoTConfig" class="mtg-cot-config-panel">
+        <div class="mtg-form-divider"></div>
+        <div class="mtg-form-col">
+          <span class="mtg-form-sublabel" data-i18n="meetingCoTCustom">Custom CoT Prompt</span>
+          <textarea class="mtg-form-textarea mtg-cot-textarea" id="mtgSettingsCotPrompt" rows="4" data-i18n-placeholder="meetingCotPromptPh" placeholder="Leave empty to use the default CoT prompt"></textarea>
+          <span class="mtg-panel-hint" id="mtgSettingsCotPromptHint" data-i18n="meetingCotPromptDefault">Using the default CoT prompt</span>
+        </div>
       </div>
     </div>
 
-
-    <!-- Short-Term Memory -->
     <div class="mtg-section-label" data-i18n="meetingShortTermMemory">SHORT-TERM MEMORY</div>
     <div id="mtgSettingsMemoryList"></div>
 
-    <!-- Action Buttons -->
-    <div class="mtg-form-actions">
-      <button class="mtg-primary-btn" onclick="mtgSaveSettings()">
-        <svg viewBox="0 0 16 16" style="width:14px;height:14px;margin-right:6px">
-          <path d="M3 8l3 3 7-7" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span data-i18n="meetingSaveChanges">Save Changes</span>
-      </button>
-      <button class="mtg-secondary-btn" onclick="exitMeetingSettings()">
-        <span data-i18n="meetingCancel">Cancel</span>
-      </button>
-    </div>
-
+    <div class="mtg-form-actions"><button class="mtg-primary-btn" onclick="mtgSaveSettings()"><span data-i18n="meetingSaveChanges">Save Changes</span></button><button class="mtg-secondary-btn" onclick="exitMeetingSettings()"><span data-i18n="meetingCancel">Cancel</span></button></div>
   </div>
 </div>
-
 
 <!-- ====== MANAGE ARCHIVES SCREEN ====== -->
 <div class="screen" id="screen-meeting-manage">
   <div class="nav-bar">
-    <button class="nav-btn" onclick="exitMeetingManage()">
-      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
+    <button class="nav-btn" onclick="exitMeetingManage()"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
     <span class="nav-title" data-i18n="meetingManageTitle">Manage</span>
-    <button class="nav-btn" style="margin-left:auto" onclick="openMeetingNewArchive()">
-      <svg viewBox="0 0 20 20" style="width:20px;height:20px">
-        <path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </button>
+    <button class="nav-btn" style="margin-left:auto" onclick="openMeetingNewArchive()"><svg viewBox="0 0 20 20" style="width:20px;height:20px"><path d="M10 4v12M4 10h12" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
-
-  <div class="screen-body" style="padding-bottom:40px">
-    <div id="mtgManageArchiveList">
-      <!-- JS renders archive cards here -->
-    </div>
-  </div>
+  <div class="screen-body" style="padding-bottom:40px"><div id="mtgManageArchiveList"></div></div>
 </div>
-
 
 <!-- ====== CHAT SCREEN (Writing) ====== -->
 <div class="screen" id="screen-meeting-write">
   <div class="nav-bar" style="position:relative">
-    <button class="nav-btn" onclick="exitMeetingWrite()">
-      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-    <div class="mtg-write-nav-center">
-      <span class="mtg-write-nav-name" id="meetingWriteTitle">Session</span>
-      <span class="mtg-write-nav-char" id="meetingWriteCharName"></span>
-    </div>
+    <button class="nav-btn" onclick="exitMeetingWrite()"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div class="mtg-write-nav-center"><span class="mtg-write-nav-name" id="meetingWriteTitle">Session</span><span class="mtg-write-nav-char" id="meetingWriteCharName"></span></div>
     <div style="display:flex;align-items:center;gap:2px">
-      <!-- End Session -->
-      <button class="nav-btn" onclick="mtgEndSession()" title="End Session">
-        <svg viewBox="0 0 20 20" style="width:18px;height:18px">
-          <rect x="5" y="5" width="10" height="10" rx="2" stroke="#1d1d1f" fill="none" stroke-width="1.5"/>
-        </svg>
-      </button>
-      <!-- Settings -->
-      <button class="nav-btn" onclick="openMeetingSettingsFromWrite()" title="Settings">
-        <svg viewBox="0 0 20 20" style="width:18px;height:18px">
-          <circle cx="10" cy="10" r="2.5" stroke="#1d1d1f" fill="none" stroke-width="1.5"/>
-          <path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.2 4.2l2.1 2.1M13.7 13.7l2.1 2.1M4.2 15.8l2.1-2.1M13.7 6.3l2.1-2.1" stroke="#1d1d1f" fill="none" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-      </button>
+      <button class="nav-btn" onclick="mtgEndSession()"><svg viewBox="0 0 20 20" style="width:18px;height:18px"><rect x="5" y="5" width="10" height="10" rx="2" stroke="#1d1d1f" fill="none" stroke-width="1.5"/></svg></button>
+      <button class="nav-btn" onclick="mtgOpenQuickSettings()"><svg viewBox="0 0 20 20" style="width:18px;height:18px"><circle cx="10" cy="10" r="2.5" stroke="#1d1d1f" fill="none" stroke-width="1.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.2 4.2l2.1 2.1M13.7 13.7l2.1 2.1M4.2 15.8l2.1-2.1M13.7 6.3l2.1-2.1" stroke="#1d1d1f" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     </div>
   </div>
-
-  <!-- Scrollable chat body -->
-  <div class="screen-body mtg-chat-scroll" id="meetingWriteBody">
-    <div class="mtg-chat-content" id="mtgChatContent">
-      <!-- Messages rendered by JS -->
-    </div>
-    <div style="height:80px"></div>
-  </div>
-
-  <!-- Bottom input bar -->
+  <div class="screen-body mtg-chat-scroll" id="meetingWriteBody"><div class="mtg-chat-content" id="mtgChatContent"></div><div style="height:100px"></div></div>
   <div class="mtg-chat-bar">
-    <!-- Edit banner (hidden by default) -->
     <div class="mtg-edit-banner" id="mtgEditBanner" style="display:none"></div>
-    <!-- Input row -->
     <div class="mtg-chat-bar-row">
-      <textarea class="mtg-chat-input" id="meetingWriteInput" rows="1"
-                data-i18n-placeholder="meetingInputPh" placeholder="Enter message..."></textarea>
-      <button class="mtg-chat-send" id="meetingWriteSendBtn" onclick="meetingWriteSend()">
-        <svg viewBox="0 0 20 20" style="width:16px;height:16px">
-          <path d="M4 10h12M11 5l5 5-5 5" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
+      <textarea class="mtg-chat-input" id="meetingWriteInput" rows="1" data-i18n-placeholder="meetingInputPh" placeholder="Enter message..."></textarea>
+      <button class="mtg-chat-send" id="meetingWriteSendBtn" onclick="meetingWriteSend()"><svg viewBox="0 0 20 20" style="width:16px;height:16px"><path d="M4 10h12M11 5l5 5-5 5" stroke="#fff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </div>
 </div>

@@ -27,14 +27,14 @@
     var footerHtml;
     if (isWb) {
       footerHtml =
-        '<button class="ci-btn ci-btn-ghost"     id="ciCancelBtn">取消</button>' +
-        '<button class="ci-btn ci-btn-secondary" id="ciRawBtn"    disabled>直接导入</button>' +
-        '<button class="ci-btn ci-btn-primary"   id="ciParseBtn"  disabled>解析</button>';
+        '<button class="ci-btn ci-btn-ghost"     id="ciCancelBtn">' + T('charImportHtml233691') + '</button>' +
+        '<button class="ci-btn ci-btn-secondary" id="ciRawBtn"    disabled>' + T('charImportHtml3a41c1') + '</button>' +
+        '<button class="ci-btn ci-btn-primary"   id="ciParseBtn"  disabled>' + T('charImportHtml79707d') + '</button>';
     } else {
       footerHtml =
-        '<button class="ci-btn ci-btn-ghost"     id="ciCancelBtn">取消</button>' +
-        '<button class="ci-btn ci-btn-secondary" id="ciParseBtn"    disabled>解析</button>' +
-        '<button class="ci-btn ci-btn-primary"   id="ciCompleteBtn" disabled>解析并补全</button>';
+        '<button class="ci-btn ci-btn-ghost"     id="ciCancelBtn">' + T('charImportHtml233691') + '</button>' +
+        '<button class="ci-btn ci-btn-secondary" id="ciParseBtn"    disabled>' + T('charImportHtml79707d') + '</button>' +
+        '<button class="ci-btn ci-btn-primary"   id="ciCompleteBtn" disabled>' + T('charImportHtml2b0b0e') + '</button>';
     }
 
     var overlay = document.createElement('div');
@@ -53,8 +53,8 @@
               '<polyline points="17 8 12 3 7 8"/>' +
               '<line x1="12" y1="3" x2="12" y2="15"/>' +
             '</svg>' +
-            '<div class="ci-file-drop-title">选择文件</div>' +
-            '<div class="ci-file-drop-sub">支持 .txt 和 .docx</div>' +
+            '<div class="ci-file-drop-title">' + T('charImportHtml3d9853') + '</div>' +
+            '<div class="ci-file-drop-sub">' + T('charImportHtmld40b05') + '</div>' +
           '</div>' +
 
           '<div class="ci-file-info" id="ciFileInfo" style="display:none">' +
@@ -158,12 +158,12 @@
       if (!f) return;
       var lower = f.name.toLowerCase();
       if (lower.indexOf('.txt') === -1 && lower.indexOf('.docx') === -1) {
-        setStatus('仅支持 .txt 或 .docx 文件', 'error');
+        setStatus(T('charImportFileTypeInvalid'), 'error');
         fileInput.value = '';
         return;
       }
       if (f.size > MAX_FILE_SIZE) {
-        setStatus('文件过大（最大 1 MB）', 'error');
+        setStatus(T('charImportFileTooLarge'), 'error');
         fileInput.value = '';
         return;
       }
@@ -177,19 +177,19 @@
       rawBtn.addEventListener('click', function () {
         if (!_ciFile) return;
         setBusy(true);
-        setStatus('正在读取文件…');
+        setStatus(T('charImportReading'));
         _readFile(_ciFile).then(function (text) {
           if (!text || !text.trim()) {
-            setStatus('文件内容为空', 'error');
+            setStatus(T('charImportEmptyContent'), 'error');
             setBusy(false);
             return;
           }
           config.onRawImport(text);
-          setStatus('已导入', 'success');
+          setStatus(T('charImportImported'), 'success');
           setTimeout(function () {
             overlay.classList.remove('active');
             setTimeout(function () { overlay.remove(); }, 220);
-            if (typeof showToast === 'function') showToast('已导入内容');
+            if (typeof showToast === 'function') showToast(T('charImportToast48abc5'));
           }, 350);
         }).catch(function (err) {
           setStatus((err && err.message) || String(err), 'error');
@@ -246,14 +246,14 @@
     wrap.className = 'ci-submenu-overlay';
     wrap.innerHTML =
       '<div class="ci-submenu">' +
-        '<div class="ci-submenu-title">解析方式</div>' +
+        '<div class="ci-submenu-title">' + T('charImportHtmla9bfdb') + '</div>' +
         '<button class="ci-submenu-item" data-mode="parse">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
             '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>' +
           '</svg>' +
           '<div class="ci-submenu-item-text">' +
-            '<div class="ci-submenu-item-title">仅解析</div>' +
-            '<div class="ci-submenu-item-sub">只提取文档中已有信息</div>' +
+            '<div class="ci-submenu-item-title">' + T('charImportHtmld1758a') + '</div>' +
+            '<div class="ci-submenu-item-sub">' + T('charImportHtmlc0c845') + '</div>' +
           '</div>' +
         '</button>' +
         '<button class="ci-submenu-item" data-mode="complete">' +
@@ -262,11 +262,11 @@
             '<path d="M18 15l1 2.3L21 18l-2 1-1 2.3L17 19l-2-1 2-1z"/>' +
           '</svg>' +
           '<div class="ci-submenu-item-text">' +
-            '<div class="ci-submenu-item-title">解析并补全</div>' +
-            '<div class="ci-submenu-item-sub">提取并适当补充空缺内容</div>' +
+            '<div class="ci-submenu-item-title">' + T('charImportHtml2b0b0e') + '</div>' +
+            '<div class="ci-submenu-item-sub">' + T('charImportHtml0c5ddd') + '</div>' +
           '</div>' +
         '</button>' +
-        '<button class="ci-submenu-cancel" data-mode="cancel">返回</button>' +
+        '<button class="ci-submenu-cancel" data-mode="cancel">' + T('charImportHtml42d65b') + '</button>' +
       '</div>';
 
     document.body.appendChild(wrap);
@@ -300,7 +300,7 @@
       if (lower.indexOf('.txt') > -1) {
         var r = new FileReader();
         r.onload  = function (e) { resolve(e.target.result || ''); };
-        r.onerror = function () { reject(new Error('文件读取失败')); };
+        r.onerror = function () { reject(new Error(T('charImportReadFailed'))); };
         r.readAsText(file, 'UTF-8');
       } else if (lower.indexOf('.docx') > -1) {
         _loadMammoth().then(function (mammoth) {
@@ -308,13 +308,13 @@
           r.onload = function (e) {
             mammoth.extractRawText({ arrayBuffer: e.target.result })
               .then(function (result) { resolve(result.value || ''); })
-              .catch(function (err) { reject(new Error('DOCX 解析失败：' + (err.message || err))); });
+              .catch(function (err) { reject(new Error(Tf('charImportDocxFailed', { error: err.message || err }))); });
           };
-          r.onerror = function () { reject(new Error('文件读取失败')); };
+          r.onerror = function () { reject(new Error(T('charImportReadFailed'))); };
           r.readAsArrayBuffer(file);
         }).catch(reject);
       } else {
-        reject(new Error('不支持的文件类型'));
+        reject(new Error(T('charImportUnsupportedType')));
       }
     });
   }
@@ -326,9 +326,9 @@
       s.src = MAMMOTH_CDN;
       s.onload = function () {
         if (window.mammoth) resolve(window.mammoth);
-        else reject(new Error('mammoth 加载失败'));
+        else reject(new Error(T('charImportMammothFailed')));
       };
-      s.onerror = function () { reject(new Error('mammoth 加载失败（请检查网络）')); };
+      s.onerror = function () { reject(new Error(T('charImportMammothFailedNetwork'))); };
       document.head.appendChild(s);
     });
   }
@@ -341,24 +341,24 @@
 
     var api = (state && state.apis || []).filter(function (a) { return a.id === state.activeApiId; })[0];
     if (!api || !api.url || !api.model) {
-      setStatus('请先在设置中配置 API', 'error');
+      setStatus(T('charImportNeedApi'), 'error');
       return;
     }
 
     setBusy(true);
-    setStatus('正在读取文件…');
+    setStatus(T('charImportReading'));
 
     _readFile(_ciFile).then(function (text) {
       if (!text || !text.trim()) {
-        setStatus('文件内容为空', 'error');
+        setStatus(T('charImportEmptyContent'), 'error');
         setBusy(false);
         return;
       }
       if (text.length > MAX_TEXT_LEN) {
-        text = text.slice(0, MAX_TEXT_LEN) + '\n\n[内容过长，已截断]';
+        text = text.slice(0, MAX_TEXT_LEN) + '\n\n[内容过长，已截断]'; // i18n-ignore
       }
 
-      setStatus(complete ? '正在解析并补全…' : '正在解析…');
+      setStatus(complete ? T('charImportParsingCompleting') : T('charImportParsing'));
 
       var sysPrompt = config.getSystemPrompt(complete);
 
@@ -378,7 +378,11 @@
         }, 350);
       });
     }).catch(function (err) {
-      setStatus((err && err.message) || String(err), 'error');
+      var _msg = (err && err.message) || String(err);
+      if (typeof apiErrorWasShown === 'function' && apiErrorWasShown(err) && typeof ApiError !== 'undefined') {
+        _msg = ApiError.view(err).title;
+      }
+      setStatus(_msg, 'error');
       setBusy(false);
     });
   }
@@ -392,7 +396,7 @@
     var start = jsonStr.indexOf('{');
     var end   = jsonStr.lastIndexOf('}');
     if (start < 0 || end < 0 || end <= start) {
-      throw new Error('AI 返回内容无法识别为 JSON');
+      throw new Error(T('charImportAiNotJson'));
     }
     jsonStr = jsonStr.slice(start, end + 1);
 
@@ -401,7 +405,7 @@
       data = JSON.parse(jsonStr);
     } catch (e) {
       console.error('[import] JSON parse failed:', e, '\nRaw:', reply);
-      throw new Error('AI 返回的 JSON 格式有误');
+      throw new Error(T('charImportAiJsonInvalid'));
     }
 
     return data;
@@ -413,7 +417,7 @@
   function openCharImportModal() {
     _openImportModal({
       mode: 'character',
-      title: '导入角色',
+      title: T('charImportImportCharacter'),
       getSystemPrompt: function (complete) {
         if (complete) {
           return (
@@ -461,7 +465,7 @@
   function openWbImportModal() {
     _openImportModal({
       mode: 'worldbook',
-      title: '导入世界书',
+      title: T('charImportImportWorldbook'),
 
       onRawImport: function (text) {
         var contentEl = document.getElementById('wbContentArea');
@@ -488,14 +492,14 @@
         return head +
           '**结构说明**：\n' +
           '- "content" 字段：整体世界观/背景设定（时代、地理、社会、势力、规则等大范围描述）\n' +
-          '- "entries" 字段：具体的关键词条目（比如某个地点、角色、物品、概念），每条含 keyword（触发关键词）和 content（该条目的详细内容）\n' +
+          '- "entries" 字段：具体的关键词条目（比如某个地点、角色、物品、概念），每条含 keywords（触发关键词数组，可多个）和 content（该条目的详细内容）\n' +
           '- 如果文档中没有明确区分"整体背景"和"具体条目"，请你自己判断：适合作为大范围背景的进 content，具体可拆分为关键词的进 entries\n\n' +
           '**必须严格返回一个 JSON 对象，不要 markdown 代码块，不要任何解释**：\n' +
           '{\n' +
           '  "name": "世界书名（如果文档中没有明确名称就留空字符串）",\n' +
           '  "content": "整体背景设定正文",\n' +
           '  "entries": [\n' +
-          '    { "keyword": "关键词", "content": "条目内容" }\n' +
+          '    { "keywords": ["关键词1", "关键词2"], "content": "条目内容" }\n' +
           '  ]\n' +
           '}';
       },
@@ -509,12 +513,23 @@
 
         if (Array.isArray(data.entries)) {
           tmp.wbEntries = data.entries.map(function (e) {
-            return {
+            var kwArr = [];
+            if (e && Array.isArray(e.keywords)) {
+              kwArr = e.keywords.map(function (k) { return String(k == null ? '' : k).trim(); }).filter(Boolean);
+            } else if (e && e.keyword) {
+              kwArr = [String(e.keyword).trim()];
+            }
+            var entry = {
               id: uid(),
-              keyword: String((e && e.keyword) || '').trim(),
-              content: String((e && e.content) || '').trim()
+              keyword: kwArr[0] || '',
+              keywords: kwArr,
+              content: String((e && e.content) || ''),
+              trigger: (e && e.trigger === 'keyword') ? 'keyword' : 'always'
             };
-          }).filter(function (e) { return e.keyword || e.content; });
+            if (e && e.position) entry.position = e.position;
+            if (e && typeof e.depth === 'number') entry.depth = e.depth;
+            return entry;
+          }).filter(function (e) { return e.keywords.length || e.content; });
 
           if (typeof renderWbEntries === 'function') renderWbEntries();
         }

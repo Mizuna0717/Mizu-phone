@@ -261,7 +261,7 @@
     // ── 评论区 ──
     if (post.comments && post.comments.length > 0) {
       h += '<div class="psoc-comments-section">';
-      h += '<div class="psoc-comments-header">评论 (' + post.comments.length + ')</div>';
+      h += '<div class="psoc-comments-header">' + Tf('psocCommentsHeader', { n: post.comments.length }) + '</div>';
       post.comments.forEach(function(c) {
         var cAvatarColor = _psocAvatarColor(c.author);
         var cInitial = String(c.author || '?').trim().charAt(0).toUpperCase();
@@ -275,7 +275,7 @@
           h += '<span class="psoc-comment-handle">' + _psocEscape(c.authorHandle) + '</span>';
         }
         if (c.isOwnerReply) {
-          h += '<span class="psoc-comment-owner-badge">作者</span>';
+          h += '<span class="psoc-comment-owner-badge">' + T('phoneSocialHtml9a3084') + '</span>';
         }
         h += '</div>';
         h += '<div class="psoc-comment-text">' + _psocEscape(c.text) + '</div>';
@@ -292,10 +292,10 @@
       // 反应标记
       var tagLabel = '';
       var tagCls = '';
-      if (r.type === 'liked') { tagLabel = '已点赞'; tagCls = 'psoc-tag-liked'; }
-      else if (r.type === 'commented') { tagLabel = '已评论'; tagCls = 'psoc-tag-commented'; }
-      else if (r.type === 'saw') { tagLabel = '已看过'; tagCls = 'psoc-tag-saw'; }
-      else if (r.type === 'ignored') { tagLabel = '已忽略'; tagCls = 'psoc-tag-ignored'; }
+      if (r.type === 'liked') { tagLabel = T('psocLiked'); tagCls = 'psoc-tag-liked'; }
+      else if (r.type === 'commented') { tagLabel = T('psocCommented'); tagCls = 'psoc-tag-commented'; }
+      else if (r.type === 'saw') { tagLabel = T('psocSaw'); tagCls = 'psoc-tag-saw'; }
+      else if (r.type === 'ignored') { tagLabel = T('psocIgnored'); tagCls = 'psoc-tag-ignored'; }
 
       if (tagLabel) {
         h += '<div class="psoc-reaction-tag ' + tagCls + '">' + tagLabel + '</div>';
@@ -304,7 +304,7 @@
       // 角色自己的评论
       if (r.type === 'commented' && r.commentText) {
         h += '<div class="psoc-owner-comment-card">';
-        h += '<div class="psoc-owner-comment-header">角色的评论</div>';
+        h += '<div class="psoc-owner-comment-header">' + T('phoneSocialHtmlf0aa60') + '</div>';
         h += '<div class="psoc-owner-comment-body">' + _psocEscape(r.commentText) + '</div>';
         h += '</div>';
       }
@@ -312,7 +312,7 @@
       // 想法
       if (r.thoughts) {
         h += '<div class="psoc-thoughts-block">';
-        h += '<div class="psoc-thoughts-label">内心想法</div>';
+        h += '<div class="psoc-thoughts-label">' + T('phoneSocialHtml667cdf') + '</div>';
         h += '<div class="psoc-thoughts-text">' + _psocEscape(r.thoughts) + '</div>';
         h += '</div>';
       }
@@ -356,13 +356,13 @@
   // ══════════════════════════════════════════════
   //  10. Prompt 构建
   // ══════════════════════════════════════════════
-    function _psocBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk) {
+    function _psocBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk, memoryBlock) {
     var ownerName = ownerInfo.name;
     var ownerBlock = ownerInfo.block;
 
     var contactsText = contacts.length > 0
       ? contacts.map(function(c, i){
-          var nick = (c.nickname && c.nickname !== c.name) ? ' (备注: ' + c.nickname + ')' : '';
+          var nick = (c.nickname && c.nickname !== c.name) ? ' (备注: ' + c.nickname + ')' : ''; // i18n-ignore
           return (i + 1) + '. ' + c.name + nick + ' [familiarity: ' + c.familiarity + ']';
         }).join('\n')
       : '(none — invent plausible personal contacts too)';
@@ -374,6 +374,8 @@
       '=== PHONE OWNER ===\n' + ownerBlock + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent) ===\n' + memoryBlock + '\n\n' : '') +
 
       historyBlock +
 
@@ -514,7 +516,7 @@
       '=== TRANSLATION RULE ===\n' +
       'For every non-Chinese text (post text, comment text, reply, thoughts, commentText):\n' +
       '  → native language FIRST, Chinese translation in parentheses on SAME line.\n' +
-      '  Format: "こんにちは (你好)" / "Hello (你好)"\n' +
+      '  Format: "こんにちは (你好)" / "Hello (你好)"\n' + // i18n-ignore
       'Pure Chinese needs no translation.\n\n' +
 
       '=== OUTPUT — ONLY valid JSON array ===\n' +
@@ -531,7 +533,7 @@
       '    "likes": 89,\n' +
       '    "comments": [\n' +
       '      { "author": "Mom", "authorHandle": "@mom_luv", "text": "So pretty!", "language": "en" },\n' +
-      '      { "author": "Tomo", "authorHandle": "@tomo_jp", "text": "きれい (真美)", "language": "ja" }\n' +
+      '      { "author": "Tomo", "authorHandle": "@tomo_jp", "text": "きれい (真美)", "language": "ja" }\n' + // i18n-ignore
       '    ],\n' +
       '    "ownerReaction": { "type": "liked", "thoughts": "Pretty." }\n' +
       '  },\n' +
@@ -547,7 +549,7 @@
       '    "likes": 45,\n' +
       '    "comments": [\n' +
       '      { "author": "Yuki", "authorHandle": "@yuki_k", "text": "Looks nice!", "language": "en" },\n' +
-      '      { "author": "Naoya", "authorHandle": "@naoya_z", "text": "It is. (是的。)", "language": "en", "isOwnerReply": true }\n' +
+      '      { "author": "Naoya", "authorHandle": "@naoya_z", "text": "It is. (是的。)", "language": "en", "isOwnerReply": true }\n' + // i18n-ignore
       '    ],\n' +
       '    "ownerReaction": { "type": "saw", "thoughts": "..." }\n' +
       '  }\n' +
@@ -572,21 +574,17 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recentHistory = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 15) : [];
-    var historyBlock = '';
-    if (recentHistory.length > 0) {
-      historyBlock = '=== RECENT iMESSAGE (owner ↔ user) ===\n';
-      recentHistory.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 15 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
-    var prompt = _psocBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk);
-    console.log('[rollSocialData] prompt 长度:', prompt.length, '| 联系人数:', contacts.length);
+    var prompt = _psocBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk, memoryBlock);
+    console.log('[rollSocialData] prompt 长度:', prompt.length, '| 联系人数:', contacts.length); // i18n-ignore
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollSocialData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollSocialData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollSocialData] raw reply 长度:', rawReply.length);
 
@@ -604,7 +602,7 @@
         var lastBrace = body.lastIndexOf('}');
         if (lastBrace >= 0) {
           var truncated = '[' + body.slice(0, lastBrace + 1) + ']';
-          try { arr = JSON.parse(truncated); console.log('[rollSocialData] 截断补救成功:', arr.length, '条'); }
+          try { arr = JSON.parse(truncated); console.log('[rollSocialData] 截断补救成功:', arr.length, '条'); } // i18n-ignore
           catch(e) { console.error('[rollSocialData] 截断补救失败:', e); }
         }
       }
@@ -678,7 +676,7 @@
     out.sort(function(a, b){ return b.timestamp - a.timestamp; });
     var withImage = out.filter(function(p){ return p.hasImage; }).length;
     var withComments = out.filter(function(p){ return p.comments.length > 0; }).length;
-    console.log('[rollSocialData] 生成完成:', out.length, '条 | 带图:', withImage, '| 有评论:', withComments);
+    console.log('[rollSocialData] 生成完成:', out.length, '条 | 带图:', withImage, '| 有评论:', withComments); // i18n-ignore
     return out;
   }
 

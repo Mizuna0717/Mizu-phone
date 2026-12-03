@@ -10,7 +10,7 @@
 
 .wiki-search-wrap { margin: 0 16px 16px; position: relative; }
 .wiki-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #8e8e93; }
-.wiki-search-input { width: 100%; padding: 10px 14px 10px 36px; border: 1px solid #ececec; border-radius: 10px; background: #fff; font-size: 15px; outline: none; color: #1d1d1f; font-family: -apple-system, 'Inter', system-ui, sans-serif; box-sizing: border-box; transition: border-color .2s; }
+.wiki-search-input { width: 100%; padding: 10px 14px 10px 36px; border: 1px solid #ececec; border-radius: 10px; background: #fff; font-size: 14px; outline: none; color: #1d1d1f; font-family: -apple-system, 'Inter', system-ui, sans-serif; box-sizing: border-box; transition: border-color .2s; }
 .wiki-search-input:focus { border-color: #b0b0b0; }
 
 .wiki-section-label { display: flex; align-items: center; gap: 8px; padding: 12px 20px 10px; font-size: 12px; font-weight: 700; color: #8e8e93; text-transform: uppercase; letter-spacing: .6px; }
@@ -123,9 +123,9 @@
 .modal-field { margin-bottom: 20px; }
 .modal-field-row { display: flex; gap: 14px; }
 .modal-field-label { display: block; font-size: 12px; font-weight: 700; color: #8e8e93; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
-.modal-field-input { width: 100%; padding: 8px 0; border: none; border-bottom: 1.5px solid #e0e0e0; background: transparent; font-size: 15px; color: #1d1d1f; outline: none; font-family: inherit; transition: border-color .2s; box-sizing: border-box; }
+.modal-field-input { width: 100%; padding: 8px 0; border: none; border-bottom: 1.5px solid #e0e0e0; background: transparent; font-size: 14px; color: #1d1d1f; outline: none; font-family: inherit; transition: border-color .2s; box-sizing: border-box; }
 .modal-field-input:focus { border-bottom-color: #1d1d1f; }
-.modal-field-textarea { width: 100%; padding: 8px 0; border: none; border-bottom: 1.5px solid #e0e0e0; background: transparent; font-size: 15px; color: #1d1d1f; outline: none; resize: none; font-family: inherit; transition: border-color .2s; box-sizing: border-box; min-height: 60px; }
+.modal-field-textarea { width: 100%; padding: 8px 0; border: none; border-bottom: 1.5px solid #e0e0e0; background: transparent; font-size: 14px; color: #1d1d1f; outline: none; resize: none; font-family: inherit; transition: border-color .2s; box-sizing: border-box; min-height: 60px; }
 .modal-field-textarea:focus { border-bottom-color: #1d1d1f; }
 
 .modal-tag-select { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }

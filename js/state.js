@@ -1,4 +1,4 @@
-﻿// ========== 02-state.js ==========
+// ========== 02-state.js ==========
 // ========== 图标专用 IndexedDB（与 AI_DB 无关，独立库）==========
 var _iconDB = null;
 function _getIconDB() {
@@ -95,7 +95,10 @@ async function _deleteIconsFromIDB(accountId) {
 let accountStore = { accounts: [], currentAccountId: null };
 
 let state = {
-  apis: [], activeApiId: null, characters: [], chats: {}, worldbooks: [], stickers: [],
+  apis: [], activeApiId: null,
+  // ★ API 車道（Lane）：用途 → API id 映射；Main 直接沿用 activeApiId
+  apiLanes: { version: 1, memory: null, vision: null, custom: {} },
+  characters: [], chats: {}, worldbooks: [], stickers: [],
   unread: {}, currentCharId: null, editingApiId: null, editingCharId: null,
   editingWbId: null, editingMaskId: null, editingMemId: null,
   charEditFrom: 'screen-imessage', drawerFilter: 'all', drawerSort: 'recent',
@@ -104,6 +107,10 @@ let state = {
   phoneData: {}, bookmarks: [], groups: [], moments: [],messageChats: [], callHistory: [],
     meetings: [],mailData: [],socialData: [],walletData: [],calendarData: [],
   npcs: [],notesData: [],musicData: [],travelData: [],shoppingData: [],
+  diaryData: [], photosData: [], contactsData: [], remindersData: [], videosData: [],
+  browserData: [], booksData: [], gamesData: [], podcastData: [],
+  mapsData: [], clockData: [], healthData: [], fitnessData: [], meditationData: [],
+  recipesData: [], translatorData: [], filesData: [], recorderData: [], newsData: [], settingsPhoneData: [],
   wikiSchedule: [],
   home: { weather: { temperature: '--', condition: '--', humidity: '--', city: '', updatedAt: '' }, widget: { topLeftText: 'Mizu phone.com', topRightText: 'Mizu', avatar: { type: 'url', value: '' }, titleText: 'Mizu', description: ['🤍ineedu…^', '너에 대한 그리움은 사랑니처럼 은근히 아파 ⊹ '], images: [{ type: 'url', value: '' }, { type: 'url', value: '' }, { type: 'url', value: '' }] }, weatherWidget: { recordText: ['♡ㅠ ㅠ…？', 'i 🤍uuu so..'], image: { type: 'url', value: '' } } },
     allowQuote: true,
@@ -112,6 +119,18 @@ let state = {
   systemPromptMeeting: '',
   imPromptMode: 'default_no_punc',
   meetingPromptMode: 'default',
+  backgroundKeepAlive: false,
+  fanfics: [],
+  ao3ReaderPrefs: { dark: false, fontSize: '' },
+  autoUpdate: false,
+  mcp: { enabled: true, version: 3, servers: [], toolsEnabled: {}, charPerms: {}, reminders: [], toolLog: [] },
+  moodLog: [],
+  moodCare: { enabled: true, cooldownHours: 10, minGapHours: 3, minIntensity: 3, lastCare: {} },
+  forumData: null,
+  yume: null,
+  // ★ Game Hub：每帳號的遊戲偏好 / 存檔（與手機 Games App 的 gamesData 無關）
+  gameHub: { v: 1, lastGameId: null, presets: {}, games: {} },
+  isAiWatchingPhone: false,
   user: null
 };
 
@@ -120,6 +139,7 @@ let phoneState = { selectedCharId: null, currentAppId: null };
 
 let tmp = {
   wbEntries: [], wbGlobal: false, charAvatar: null, tempModels: null,
+  apiLaneDraft: null,
   popoverMsgId: null, resolvedBase: null, maskAvatar: null, imgType: 'real',
   realImageData: null, memPhoto: null, memMood: '', expandedGroups: new Set(),
   addCharGroupId: null, createGroupSelected: new Set(), momentImageType: 'text',
@@ -127,12 +147,18 @@ let tmp = {
 };
 
 var SAVE_KEYS = [
-  'apis', 'activeApiId', 'characters', 'chats', 'worldbooks', 'stickers',
+  'apis', 'activeApiId', 'apiLanes', 'characters', 'chats', 'worldbooks', 'stickers',
   'unread', 'drawerFilter', 'drawerSort', 'lang', 'userProfile', 'masks',
-  'memories', 'replyPrompt', 'charConfig', 'phoneData', 'bookmarks','mailData' , 'calendarData' ,          
-    'groups', 'moments', 'imsgTab','messageChats', 'callHistory' ,'socialData' , 'walletData' ,            
+  'memories', 'replyPrompt', 'charConfig', 'groupConfig', 'phoneData', 'bookmarks','mailData' , 'calendarData' ,
+    'groups', 'moments', 'imsgTab','messageChats', 'callHistory' ,'socialData' , 'walletData' ,
     'meetings', 'npcs', 'allowQuote', 'systemPromptIM', 'systemPromptMeeting', 'theme','imPromptMode', 'meetingPromptMode',
-  'wikiSchedule', 'together', 'home', 'settings','notesData' ,'musicData','travelData','shoppingData'
+  'wikiSchedule', 'together', 'home', 'settings', 'backgroundKeepAlive', 'autoUpdate',
+  'notesData' ,'musicData','fanfics','ao3ReaderPrefs','travelData','shoppingData',
+  'diaryData','photosData','contactsData','remindersData','videosData',
+  'browserData','booksData','gamesData','podcastData','mapsData','clockData',
+  'healthData','fitnessData','meditationData','recipesData','translatorData',
+  'filesData','recorderData','newsData','settingsPhoneData', 'mcp',
+  'moodLog', 'moodCare', 'forumData', 'yume', 'gameHub'
 ];
 
 var _stateLoaded = false;
@@ -146,7 +172,9 @@ function _generateAccountId() {
 
 function _getStateDefaults() {
   return {
-    apis: [], activeApiId: null, characters: [], chats: {}, worldbooks: [], stickers: [],
+    apis: [], activeApiId: null,
+    apiLanes: { version: 1, memory: null, vision: null, custom: {} },
+    characters: [], chats: {}, worldbooks: [], stickers: [],
     unread: {}, currentCharId: null, editingApiId: null, editingCharId: null,
     editingWbId: null, editingMaskId: null, editingMemId: null,
     charEditFrom: 'screen-imessage', drawerFilter: 'all', drawerSort: 'recent',
@@ -154,9 +182,13 @@ function _getStateDefaults() {
     masks: [], memories: [], imsgTab: 'messages',
     replyPrompt: (typeof DEFAULT_REPLY_PROMPT !== 'undefined') ? DEFAULT_REPLY_PROMPT : null,    imPromptMode: 'default_no_punc',
     meetingPromptMode: 'default',
-    charConfig: {}, phoneData: {}, bookmarks: [], groups: [], moments: [], meetings: [],
+    charConfig: {}, groupConfig: {}, phoneData: {}, bookmarks: [], groups: [], moments: [], meetings: [],
     npcs: [], messageChats: [], callHistory: [], mailData: [], socialData: [],
       wikiSchedule: [],walletData: [],calendarData: [], notesData: [],musicData: [],travelData: [],shoppingData: [],
+      diaryData: [], photosData: [], contactsData: [], remindersData: [], videosData: [],
+      browserData: [], booksData: [], gamesData: [], podcastData: [], mapsData: [],
+      clockData: [], healthData: [], fitnessData: [], meditationData: [], recipesData: [],
+      translatorData: [], filesData: [], recorderData: [], newsData: [], settingsPhoneData: [],
         together: { songs: [], videos: [], novels: [] },
     theme: { fontSize: 'medium', chatBubble: '', chatInterface: '', meetingStyle: '', heartPanel: '', meetingArchive: '', chatTopBar: '', chatInput: '', chatCards: '', callScreen: '', general: { fontSize: 'medium', desktopBackground: { type: 'url', value: '' }, desktopIcon: { type: 'url', value: '' }, iconNames: {}, iconSettings: {}, chatBackground: { type: 'url', value: '' } } },
     settings: {
@@ -164,22 +196,32 @@ function _getStateDefaults() {
         mode: 'auto',
         topK: 3,
         timeDecay: 0.99,
-        embedding: { enabled: false, baseUrl: '', apiKey: '', model: 'text-embedding-3-small', timeout: 15 }
+        embedding: { enabled: false, source: 'lane', baseUrl: '', apiKey: '', model: 'text-embedding-3-small', timeout: 15 }
       }
     },
+    backgroundKeepAlive: false,
+    autoUpdate: false,
+    fanfics: [],
+    ao3ReaderPrefs: { dark: false, fontSize: '' },
+    mcp: { enabled: true, version: 3, servers: [], toolsEnabled: {}, charPerms: {}, reminders: [], toolLog: [] },
+    moodLog: [],
+    moodCare: { enabled: true, cooldownHours: 10, minGapHours: 3, minIntensity: 3, lastCare: {} },
+    forumData: null,
+    yume: null,
+    gameHub: { v: 1, lastGameId: null, presets: {}, games: {} },
     user: null
   };
 }
 
 function _validateState() {
   if (!Array.isArray(state.characters)) state.characters = [];
+  if (typeof state.isAiWatchingPhone !== 'boolean') state.isAiWatchingPhone = false;
   if (!state.chats || typeof state.chats !== 'object' || Array.isArray(state.chats)) state.chats = {};
   if (!state.unread || typeof state.unread !== 'object') state.unread = {};
   if (!state.phoneData || typeof state.phoneData !== 'object') state.phoneData = {};
   if (!state.userProfile || typeof state.userProfile !== 'object') state.userProfile = { name: 'User', avatar: null };
   if (!Array.isArray(state.masks)) state.masks = [];
   if (!Array.isArray(state.memories)) state.memories = [];
-  // FTM expiresAt migration: ensure all ftm entries have expiresAt
   if (Array.isArray(state.memories)) {
     var _now = Date.now();
     var _3days = 3 * 24 * 60 * 60 * 1000;
@@ -193,10 +235,53 @@ function _validateState() {
   if (state.replyPrompt == null) state.replyPrompt = (typeof DEFAULT_REPLY_PROMPT !== 'undefined') ? DEFAULT_REPLY_PROMPT : null;
   if (!state.charConfig || typeof state.charConfig !== 'object') state.charConfig = {};
   if (!Array.isArray(state.groups)) state.groups = [];
+  if (!state.groupConfig || typeof state.groupConfig !== 'object') state.groupConfig = {};
   if (!Array.isArray(state.moments)) state.moments = [];
   if (!Array.isArray(state.worldbooks)) state.worldbooks = [];
+  // ★ 世界書新欄位正規化（舊資料相容：keyword 字串 → keywords 陣列；預設 inline）
+  state.worldbooks.forEach(function(wb) {
+    if (!wb || typeof wb !== 'object') return;
+    if (wb.trigger !== 'keyword') wb.trigger = 'always';
+    if (!Array.isArray(wb.keywords)) wb.keywords = wb.keyword ? [String(wb.keyword)] : [];
+    if (!wb.injectPosition) wb.injectPosition = 'inline';
+    if (typeof wb.depth !== 'number' || isNaN(wb.depth)) wb.depth = 0;
+    if (!wb.triggerScope) wb.triggerScope = 'context';
+    if (!Array.isArray(wb.entries)) wb.entries = [];
+    wb.entries.forEach(function(e) {
+      if (!e || typeof e !== 'object') return;
+      if (!Array.isArray(e.keywords) || !e.keywords.length) {
+        e.keywords = e.keyword ? [String(e.keyword)] : [];
+      }
+    });
+  });
   if (!Array.isArray(state.stickers)) state.stickers = [];
   if (!Array.isArray(state.apis)) state.apis = [];
+  // ★ API 車道（Lane）正規化 / 向後相容
+  //   apiLanes: { version, memory: apiId|null, vision: apiId|null, custom: { appKey: apiId } }
+  //   Main 車道 = state.activeApiId（不重複儲存）
+  if (!state.apiLanes || typeof state.apiLanes !== 'object' || Array.isArray(state.apiLanes)) {
+    state.apiLanes = { version: 1, memory: null, vision: null, custom: {} };
+  }
+  var _apiLanes = state.apiLanes;
+  if (_apiLanes.version == null) _apiLanes.version = 1;
+  if (!_apiLanes.custom || typeof _apiLanes.custom !== 'object' || Array.isArray(_apiLanes.custom)) {
+    _apiLanes.custom = {};
+  }
+  var _apiIdSet = {};
+  state.apis.forEach(function (a) { if (a && a.id) _apiIdSet[a.id] = true; });
+  function _laneValidId(v) {
+    return (typeof v === 'string' && v && _apiIdSet[v]) ? v : null;
+  }
+  _apiLanes.memory = _laneValidId(_apiLanes.memory);
+  _apiLanes.vision = _laneValidId(_apiLanes.vision);
+  Object.keys(_apiLanes.custom).forEach(function (appKey) {
+    var _v = _apiLanes.custom[appKey];
+    if (typeof _v !== 'string' || !_v || !_apiIdSet[_v]) delete _apiLanes.custom[appKey];
+  });
+  // 失效的 activeApiId（API 被刪除 / 壞備份）修復成第一個 API
+  if (state.activeApiId && !_apiIdSet[state.activeApiId]) {
+    state.activeApiId = state.apis.length && state.apis[0] ? (state.apis[0].id || null) : null;
+  }
   if (!Array.isArray(state.meetings)) state.meetings = [];
   if (!Array.isArray(state.messageChats)) state.messageChats = [];
   if (!Array.isArray(state.callHistory)) state.callHistory = [];
@@ -208,18 +293,137 @@ function _validateState() {
   if (!Array.isArray(state.musicData)) state.musicData = [];
   if (!Array.isArray(state.travelData)) state.travelData = [];
   if (!Array.isArray(state.shoppingData)) state.shoppingData = [];
+  if (!Array.isArray(state.diaryData)) state.diaryData = [];
+  if (!Array.isArray(state.photosData)) state.photosData = [];
+  if (!Array.isArray(state.contactsData)) state.contactsData = [];
+  if (!Array.isArray(state.remindersData)) state.remindersData = [];
+  if (!Array.isArray(state.videosData)) state.videosData = [];
+  if (!Array.isArray(state.browserData)) state.browserData = [];
+  if (!Array.isArray(state.booksData)) state.booksData = [];
+  if (!Array.isArray(state.gamesData)) state.gamesData = [];
+  // ★ Game Hub：每帳號的遊戲偏好 / 存檔（獨立於手機 Games App 的 gamesData）
+  if (!state.gameHub || typeof state.gameHub !== 'object' || Array.isArray(state.gameHub)) {
+    state.gameHub = { v: 1, lastGameId: null, presets: {}, games: {} };
+  }
+  var _gh = state.gameHub;
+  if (_gh.v == null) _gh.v = 1;
+  if (typeof _gh.lastGameId !== 'string') _gh.lastGameId = null;
+  if (!_gh.presets || typeof _gh.presets !== 'object' || Array.isArray(_gh.presets)) _gh.presets = {};
+  if (!_gh.games || typeof _gh.games !== 'object' || Array.isArray(_gh.games)) _gh.games = {};
+  Object.keys(_gh.presets).forEach(function (gid) {
+    var p = _gh.presets[gid];
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { delete _gh.presets[gid]; return; }
+    if (!Array.isArray(p.worldbookIds)) p.worldbookIds = [];
+    p.worldbookIds = p.worldbookIds.filter(function (x) { return typeof x === 'string' && x; });
+    if (typeof p.characterId !== 'string') p.characterId = null;
+    if (typeof p.maskId !== 'string') p.maskId = null;
+    if (typeof p.apiId !== 'string') p.apiId = null;
+    if (!p.options || typeof p.options !== 'object' || Array.isArray(p.options)) p.options = {};
+    if (typeof p.updatedAt !== 'number') p.updatedAt = 0;
+  });
+  Object.keys(_gh.games).forEach(function (gid) {
+    var g = _gh.games[gid];
+    if (!g || typeof g !== 'object' || Array.isArray(g)) { delete _gh.games[gid]; return; }
+    if (!g.kv || typeof g.kv !== 'object' || Array.isArray(g.kv)) g.kv = {};
+    if (!Array.isArray(g.history)) g.history = [];
+    g.history = g.history.filter(function (h) { return h && typeof h === 'object' && h.id; }).slice(0, 20);
+    g.history.forEach(function (h) {
+      if (typeof h.ts !== 'number') h.ts = 0;
+      if (typeof h.title !== 'string') h.title = '';
+      if (typeof h.summary !== 'string') h.summary = '';
+      if (h.summary.length > 2000) h.summary = h.summary.slice(0, 2000);
+      if (h.payload) {
+        try { if (JSON.stringify(h.payload).length > 4000) delete h.payload; } catch (e) { delete h.payload; }
+      }
+    });
+    // kv 體積上限（32KB）：超限直接清空，避免拖垮每次 saveState
+    try {
+      var _kvSize = JSON.stringify(g.kv).length;
+      if (_kvSize > 32768) {
+        console.warn('[gameHub] kv 超過 32KB，已清空:', gid, _kvSize);
+        g.kv = {};
+      }
+    } catch (e) { g.kv = {}; }
+    if (typeof g.lastPlayedAt !== 'number') g.lastPlayedAt = 0;
+    if (typeof g.playCount !== 'number') g.playCount = 0;
+    if (typeof g.legacyMigrated !== 'boolean') g.legacyMigrated = false;
+  });
+  if (!Array.isArray(state.podcastData)) state.podcastData = [];
+  if (!Array.isArray(state.mapsData)) state.mapsData = [];
+  if (!Array.isArray(state.clockData)) state.clockData = [];
+  if (!Array.isArray(state.healthData)) state.healthData = [];
+  if (!Array.isArray(state.fitnessData)) state.fitnessData = [];
+  if (!Array.isArray(state.meditationData)) state.meditationData = [];
+  if (!Array.isArray(state.recipesData)) state.recipesData = [];
+  if (!Array.isArray(state.translatorData)) state.translatorData = [];
+  if (!Array.isArray(state.filesData)) state.filesData = [];
+  if (!Array.isArray(state.recorderData)) state.recorderData = [];
+  if (!Array.isArray(state.newsData)) state.newsData = [];
+  if (!Array.isArray(state.settingsPhoneData)) state.settingsPhoneData = [];
   if (!Array.isArray(state.npcs)) state.npcs = [];
+    if (!Array.isArray(state.fanfics)) state.fanfics = [];
+  // ★ AO3 fanfics 正規化（向後相容舊資料）
+  state.fanfics.forEach(function(f) {
+    if (!f || typeof f !== 'object') return;
+    if (!Array.isArray(f.tags)) f.tags = [];
+    if (!Array.isArray(f.chapters)) f.chapters = [];
+    if (!Array.isArray(f.commentsData)) f.commentsData = [];
+    if (!f.paraCommentsData || typeof f.paraCommentsData !== 'object' || Array.isArray(f.paraCommentsData)) f.paraCommentsData = {};
+    if (typeof f.likes !== 'number') f.likes = parseInt(f.likes, 10) || 0;
+    if (typeof f.comments !== 'number') f.comments = parseInt(f.comments, 10) || (f.commentsData ? f.commentsData.length : 0);
+    if (typeof f.shares !== 'number') f.shares = parseInt(f.shares, 10) || 0;
+    if (typeof f.liked !== 'boolean') f.liked = !!f.liked;
+    if (typeof f.isMine !== 'boolean') f.isMine = (f.isMine === true);
+    if (typeof f.status !== 'string' || !f.status) f.status = 'ongoing';
+    if (!f.charId) {
+      var _cp = String(f.cpName || '').split('×');
+      var _cname = _cp.length > 1 ? _cp[1].trim() : '';
+      var _ch = (state.characters || []).find(function(c) { return c.name === _cname; });
+      f.charId = _ch ? _ch.id : '';
+    }
+    if (typeof f.createdAt !== 'number') {
+      var _m = String(f.id || '').match(/_(\d{10,})/);
+      f.createdAt = _m ? parseInt(_m[1], 10) : Date.now();
+    }
+    if (typeof f.updatedAt !== 'number') f.updatedAt = f.createdAt;
+  });
+  if (!state.ao3ReaderPrefs || typeof state.ao3ReaderPrefs !== 'object') state.ao3ReaderPrefs = { dark: false, fontSize: '' };
+  if (typeof state.ao3ReaderPrefs.dark !== 'boolean') state.ao3ReaderPrefs.dark = false;
+  if (typeof state.ao3ReaderPrefs.fontSize !== 'string') state.ao3ReaderPrefs.fontSize = '';
   if (!Array.isArray(state.wikiSchedule)) state.wikiSchedule = [];
     if (!state.imPromptMode) state.imPromptMode = 'default_no_punc';
   if (!state.meetingPromptMode) state.meetingPromptMode = 'default';
 
-
+  if (typeof state.backgroundKeepAlive !== 'boolean') state.backgroundKeepAlive = false;
+  if (typeof state.autoUpdate !== 'boolean') state.autoUpdate = false;
 
     if (!state.together || typeof state.together !== 'object') state.together = { songs: [], videos: [], novels: [], currentIndex: 0 };
   if (!Array.isArray(state.together.songs))  state.together.songs  = [];
   if (!Array.isArray(state.together.videos)) state.together.videos = [];
   if (!Array.isArray(state.together.novels)) state.together.novels = [];
   if (state.together.currentIndex == null)   state.together.currentIndex = 0;
+  // ★ 每種媒材各自記住自己的索引（歌曲 / 影片 / 小說）
+  if (state.together.songIndex  == null) state.together.songIndex  = state.together.currentIndex || 0;
+  if (state.together.videoIndex == null) state.together.videoIndex = 0;
+  if (state.together.novelIndex == null) state.together.novelIndex = 0;
+  state.together.songIndex  = state.together.songs.length  ? Math.min(Math.max(0, state.together.songIndex  | 0), state.together.songs.length  - 1) : 0;
+  state.together.videoIndex = state.together.videos.length ? Math.min(Math.max(0, state.together.videoIndex | 0), state.together.videos.length - 1) : 0;
+  state.together.novelIndex = state.together.novels.length ? Math.min(Math.max(0, state.together.novelIndex | 0), state.together.novels.length - 1) : 0;
+  state.together.currentIndex = state.together.songIndex;
+
+  // ★ Phase 2：Together 房間（由聊天室邀請卡片建立）
+  if (!state.together.room || typeof state.together.room !== 'object') {
+    state.together.room = {
+      active: false, type: '', mediaId: '', title: '', cover: '',
+      subtitle: '', url: '', platform: '', startedAt: 0, ownerCharId: '', chatId: ''
+    };
+  } else {
+    if (typeof state.together.room.active !== 'boolean') {
+      state.together.room.active = !!state.together.room.mediaId;
+    }
+    if (typeof state.together.room.chatId !== 'string') state.together.room.chatId = '';
+  }
+
   if (!state.theme || typeof state.theme !== 'object') state.theme = { fontSize: 'medium', chatBubble: '', chatInterface: '', meetingStyle: '', heartPanel: '', meetingArchive: '' };
   if (!state.theme.fontSize) state.theme.fontSize = 'medium';
   if (state.theme.chatBubble == null) state.theme.chatBubble = '';
@@ -253,19 +457,62 @@ function _validateState() {
     state.user = window.__user;
   }
 
-  // settings.retrieval 初始化
   if (!state.settings || typeof state.settings !== 'object') state.settings = {};
   if (!state.settings.retrieval || typeof state.settings.retrieval !== 'object') {
-    state.settings.retrieval = { mode: 'auto', topK: 3, timeDecay: 0.99, embedding: { enabled: false, baseUrl: '', apiKey: '', model: 'text-embedding-3-small', timeout: 15 } };
+    state.settings.retrieval = { mode: 'auto', topK: 3, timeDecay: 0.99, embedding: { enabled: false, source: 'lane', baseUrl: '', apiKey: '', model: 'text-embedding-3-small', timeout: 15 } };
   }
   var _r = state.settings.retrieval;
   if (!_r.mode) _r.mode = 'auto';
   if (!(_r.topK > 0)) _r.topK = 3;
   if (!(_r.timeDecay > 0)) _r.timeDecay = 0.99;
-  if (!_r.embedding || typeof _r.embedding !== 'object') _r.embedding = { enabled: false, baseUrl: '', apiKey: '', model: 'text-embedding-3-small', timeout: 15 };
+  if (!_r.embedding || typeof _r.embedding !== 'object') _r.embedding = { enabled: false, source: 'lane', baseUrl: '', apiKey: '', model: 'text-embedding-3-small', timeout: 15 };
   if (_r.embedding.timeout == null) _r.embedding.timeout = 15;
-  // Embedding rebuild flag (transient, not persisted)
+  // ★ Embedding 連線來源：'custom'（自訂 URL/Key）| 'lane'（Memory 車道，未綁定時用 Main）
+  //   舊資料遷移：已填過 URL 或 Key 者維持自訂，完全沒填者預設跟隨車道
+  if (_r.embedding.source !== 'custom' && _r.embedding.source !== 'lane') {
+    _r.embedding.source = (_r.embedding.baseUrl || _r.embedding.apiKey) ? 'custom' : 'lane';
+  }
   if (state.embeddingRebuildInProgress == null) state.embeddingRebuildInProgress = false;
+
+  // ★ MCP 陪伴工具狀態
+  if (!state.mcp || typeof state.mcp !== 'object') {
+    state.mcp = { enabled: true, version: 3, servers: [], toolsEnabled: {}, charPerms: {}, reminders: [], toolLog: [] };
+  }
+  if (typeof state.mcp.enabled !== 'boolean') state.mcp.enabled = true;
+  if (!Array.isArray(state.mcp.servers)) state.mcp.servers = [];
+  if (!state.mcp.toolsEnabled || typeof state.mcp.toolsEnabled !== 'object') state.mcp.toolsEnabled = {};
+  if (!state.mcp.charPerms || typeof state.mcp.charPerms !== 'object') state.mcp.charPerms = {};
+  if (!Array.isArray(state.mcp.reminders)) state.mcp.reminders = [];
+  if (!Array.isArray(state.mcp.toolLog)) state.mcp.toolLog = [];
+  if (state.mcp.version == null) state.mcp.version = 3;
+
+  // ★ Phase 2：memory.log（情緒感知記錄）
+  if (!Array.isArray(state.moodLog)) state.moodLog = [];
+  state.moodLog = state.moodLog.filter(function (e) {
+    return e && typeof e === 'object' && typeof e.ts === 'number' && typeof e.mood === 'string';
+  });
+  // 舊資料 / 匯入資料補齊欄位（mood.js 的 MOOD_KINDS 是唯一來源，載入後可回推 valence）
+  state.moodLog.forEach(function (e) {
+    var inten = parseInt(e.intensity, 10);
+    if (isNaN(inten) || inten < 1) inten = 3;
+    e.intensity = Math.max(1, Math.min(5, inten));
+    if (typeof e.valence !== 'number' || isNaN(e.valence)) {
+      e.valence = (typeof moodKind === 'function') ? moodKind(e.mood).valence : 0;
+    }
+    if (!Array.isArray(e.tags)) e.tags = [];
+    if (typeof e.note !== 'string') e.note = '';
+    if (!e.charId) e.charId = null;
+    if (!e.id) e.id = 'mood_' + e.ts + '_' + Math.random().toString(36).slice(2, 7);
+  });
+  if (state.moodLog.length > 200) state.moodLog.length = 200;
+  if (!state.moodCare || typeof state.moodCare !== 'object') {
+    state.moodCare = { enabled: true, cooldownHours: 10, minGapHours: 3, minIntensity: 3, lastCare: {} };
+  }
+  if (typeof state.moodCare.enabled !== 'boolean') state.moodCare.enabled = true;
+  if (!(state.moodCare.cooldownHours > 0)) state.moodCare.cooldownHours = 10;
+  if (!(state.moodCare.minGapHours >= 0)) state.moodCare.minGapHours = 3;
+  if (!(state.moodCare.minIntensity > 0)) state.moodCare.minIntensity = 3;
+  if (!state.moodCare.lastCare || typeof state.moodCare.lastCare !== 'object') state.moodCare.lastCare = {};
 
   if (Array.isArray(state.meetings)) {
     state.meetings.forEach(function(session) {
@@ -275,6 +522,16 @@ function _validateState() {
       if (session.lastSummarizedEntryIdx === undefined) session.lastSummarizedEntryIdx = 0;
       if (session.consolidateThreshold === undefined)   session.consolidateThreshold = 5;
     });
+  }
+
+  // ★ 論壇：由 forum.js 提供正規化 / 共享世界同步（存在時才呼叫）
+  if (typeof window._forumValidate === 'function') {
+    try { window._forumValidate(); } catch (e) { console.warn('[forum] validate failed:', e); }
+  }
+
+  // ★ Yume：建構 / 正規化夢男小世界（yume.js 提供）
+  if (typeof window.__yumeEnsureState === 'function') {
+    try { window.__yumeEnsureState(); } catch (e) { console.warn('[yume] ensure failed:', e); }
   }
 }
 
@@ -287,6 +544,7 @@ function _resetTransientState() {
   phoneState.selectedCharId = null; phoneState.currentAppId = null;
   tmp.wbEntries = []; tmp.wbGlobal = false; tmp.charAvatar = null;
   tmp.tempModels = null; tmp.popoverMsgId = null; tmp.resolvedBase = null;
+  tmp.apiLaneDraft = null;
   tmp.maskAvatar = null; tmp.imgType = 'real'; tmp.realImageData = null;
   tmp.memPhoto = null; tmp.memMood = ''; tmp.expandedGroups = new Set();
   tmp.addCharGroupId = null; tmp.createGroupSelected = new Set();
@@ -568,7 +826,7 @@ async function _loadAccountData(accountId) {
       }
     }
         // ★ 从 IDB 单独加载图标，合并回 theme.general.homeIcons
-    try {
+        try {
       var _iconsFromIDB = await _loadIconsFromIDB(accountId);
       var _iconCount = Object.keys(_iconsFromIDB).length;
       if (_iconCount > 0) {
@@ -576,13 +834,24 @@ async function _loadAccountData(accountId) {
         idbData.theme.general = idbData.theme.general || {};
         idbData.theme.general.homeIcons = idbData.theme.general.homeIcons || {};
         Object.keys(_iconsFromIDB).forEach(function(k) {
-          if (idbData.theme.general.homeIcons[k]) {
-            idbData.theme.general.homeIcons[k].icon = _iconsFromIDB[k];
+          // ★ 修复：IDB 里存的是字符串 dataUrl，转回 { type, value } 对象
+          var rawVal = _iconsFromIDB[k];
+          var iconObj;
+          if (typeof rawVal === 'string') {
+            iconObj = { type: 'local', value: rawVal };
+          } else if (rawVal && typeof rawVal === 'object' && rawVal.value) {
+            iconObj = { type: rawVal.type || 'local', value: rawVal.value };
           } else {
-            idbData.theme.general.homeIcons[k] = { icon: _iconsFromIDB[k] };
+            return;
+          }
+
+          if (idbData.theme.general.homeIcons[k]) {
+            idbData.theme.general.homeIcons[k].icon = iconObj;
+          } else {
+            idbData.theme.general.homeIcons[k] = { icon: iconObj };
           }
         });
-        console.log('[load] ✅ 从 IDB 加载图标:', _iconCount, '个');
+        console.log('[load] ✅ 从 IDB 加载图标:', _iconCount, '个（已转对象）');
       }
     } catch (e) {
       console.warn('[load] 图标加载失败:', e);
@@ -765,7 +1034,7 @@ function _migrateFromLegacy() {
   }
 
   var id = _generateAccountId();
-  var acctName = (oldData && oldData.userProfile && oldData.userProfile.name) ? oldData.userProfile.name : '主号';
+  var acctName = (oldData && oldData.userProfile && oldData.userProfile.name) ? oldData.userProfile.name : T('stateMainAccount');
   var acctAvatar = (oldData && oldData.userProfile && oldData.userProfile.avatar) ? oldData.userProfile.avatar : null;
   accountStore.accounts = [{ id: id, name: acctName, avatar: acctAvatar }];
   accountStore.currentAccountId = id;
@@ -799,6 +1068,8 @@ async function deleteAccount(id) {
   var wasCurrent = (accountStore.currentAccountId === id);
   accountStore.accounts = accountStore.accounts.filter(function(a) { return a.id !== id; });
   await window.AI_DB.deleteAccount(id);
+  // ★ 一併清掉該帳號存進 IDB 的 Together 大檔（音訊/影片/封面）
+  try { await window.AI_DB.deleteMediaByAccount(id); } catch (e) {}
   _deleteAccountData(id);
   if (wasCurrent) {
     var first = accountStore.accounts[0];
@@ -807,6 +1078,7 @@ async function deleteAccount(id) {
     var data = await _loadAccountData(first.id);
     if (data) _applyDataToState(data);
     _resetTransientState(); _validateState();
+    try { if (typeof window.initAutoRetriever === 'function') window.initAutoRetriever(); } catch (e) {}
   }
   _saveAccountMeta();
   return true;
@@ -833,6 +1105,8 @@ async function switchAccount(id) {
   _resetTransientState();
   _validateState();
   _saveAccountMeta();
+  // ★ 帳號切換後依新帳號的 Embedding / Memory 車道設定重建檢索器
+  try { if (typeof window.initAutoRetriever === 'function') window.initAutoRetriever(); } catch (e) {}
   return true;
 }
 
@@ -961,6 +1235,10 @@ function resetState() {
   _resetStateToDefaults();
   if (typeof DEFAULT_REPLY_PROMPT !== 'undefined') state.replyPrompt = DEFAULT_REPLY_PROMPT;
   _resetTransientState();
+  // ★ 一併清掉論壇共享世界（存在 forum.js 的 localStorage 快照）
+  if (typeof window._forumResetWorld === 'function') {
+    try { window._forumResetWorld(); } catch (e) {}
+  }
   _forceNextSave = true;
   saveState(true);
 }

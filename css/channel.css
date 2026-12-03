@@ -1,0 +1,779 @@
+/* ===== Channel ===== */
+#screen-channel,
+#screen-channel-create,
+#screen-channel-room { background: #f2f2f7; }
+
+/* 輸入框字級統一 14px（iOS 縮放由 viewport 控制） */
+#channelJoinInput, #channelJoinCode, #channelCreateName { font-size: 14px; }
+
+/* ============ State A — 空状态引导 ============ */
+.channel-hero {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.channel-hero-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid rgba(0,0,0,.05);
+  box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.channel-hero-icon svg { width: 38px; height: 38px; }
+.channel-hero-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: #1d1d1f;
+  margin-bottom: 8px;
+}
+.channel-hero-sub {
+  font-size: 13.5px;
+  color: #8e8e93;
+  line-height: 1.5;
+  margin-bottom: 26px;
+  max-width: 280px;
+}
+.channel-join-box {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+.channel-join-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e5e5ea;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  outline: none;
+  background: #fff;
+  font-family: inherit;
+  color: #1d1d1f;
+  transition: border-color .15s;
+}
+.channel-join-input::placeholder { color: #c7c7cc; }
+.channel-join-input:focus { border-color: #1d1d1f; }
+.channel-join-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  background: #1d1d1f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.channel-join-btn:active { background: #3a3a3c; }
+
+/* ============ State B — 房间卡片列表 ============ */
+.channel-list { padding: 12px 16px 24px; }
+
+.channel-room-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(0,0,0,.05);
+  box-shadow: 0 1px 4px rgba(0,0,0,.03);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: background .12s;
+}
+.channel-room-card:active { background: #f9f9fb; }
+
+.channel-room-avatar {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: #f2f2f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.channel-room-avatar > svg { width: 24px; height: 24px; stroke: #8e8e93; fill: none; stroke-width: 1.5; }
+
+.channel-room-charbadge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #fff;
+  background: #e5e5ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.channel-room-charbadge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.channel-room-charbadge svg { width: 14px; height: 14px; stroke: #8e8e93; fill: none; stroke-width: 1.5; }
+
+.channel-room-info { flex: 1; min-width: 0; }
+.channel-room-name {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #1d1d1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-room-meta {
+  font-size: 12.5px;
+  color: #8e8e93;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-room-right { display: flex; align-items: center; flex-shrink: 0; }
+
+.channel-status-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.channel-status-badge.ongoing { background: #1d1d1f; color: #fff; }
+.channel-status-badge.ended { background: #ececf0; color: #8e8e93; }
+.channel-status-badge.left { background: #ececf0; color: #8e8e93; }   /* Phase 6：我已離開 */
+
+.channel-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+/* ============ 底部 Tab 栏 ============ */
+.channel-tabbar {
+  display: flex;
+  margin: 0 var(--dock-inset-x, 12px) var(--dock-gap, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  background: var(--dock-bg, rgba(255, 255, 255, 0.8));
+  border: var(--dock-border, 0.5px solid rgba(255, 255, 255, 0.5));
+  border-radius: var(--dock-radius, 999px);
+  box-shadow: var(--dock-shadow, 0 8px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  flex-shrink: 0;
+  padding: 4px 6px;
+}
+.channel-tab {
+  flex: 1;
+  text-align: center;
+  padding: 13px 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8e8e93;
+  cursor: pointer;
+  position: relative;
+  transition: color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.channel-tab:active { color: #636366; }
+.channel-tab.active { color: #1d1d1f; font-weight: 700; }
+.channel-tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+  background: #1d1d1f;
+}
+
+/* ============ 创建房间 & 角色选择 ============ */
+.channel-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8e8e93;
+  letter-spacing: .4px;
+  padding: 18px 20px 8px;
+  text-transform: uppercase;
+}
+.channel-field {
+  margin: 0 16px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid rgba(0,0,0,.05);
+  overflow: hidden;
+}
+.channel-field input {
+  width: 100%;
+  border: none;
+  outline: none;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: transparent;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+.channel-field input::placeholder { color: #c7c7cc; }
+
+/* ---- Phase 5：頭像（URL 欄位 + 本地上傳 + 小預覽） ---- */
+.channel-avatar-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+.channel-avatar-field input[type="text"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 14px 10px 14px 12px;
+}
+.channel-avatar-field input[type="text"].has-upload { color: #007aff; }
+
+.channel-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.modal-body .channel-avatar-row input[type="text"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.channel-avatar-preview {
+  display: none;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f2f2f7;
+  cursor: pointer;
+}
+
+.channel-upload-btn {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f2f2f7;
+  color: #007aff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, opacity .12s ease;
+}
+.channel-upload-btn svg { width: 18px; height: 18px; }
+.channel-upload-btn:active { transform: scale(.94); }
+.channel-upload-btn.busy { opacity: .45; pointer-events: none; }
+
+.channel-char-list { padding: 0 16px; }
+.channel-char-empty {
+  margin: 0 16px;
+  padding: 28px 16px;
+  text-align: center;
+  color: #8e8e93;
+  font-size: 13.5px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid rgba(0,0,0,.05);
+  line-height: 1.6;
+}
+.channel-char-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(0,0,0,.05);
+  cursor: pointer;
+  transition: background .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.channel-char-item:active { background: #f9f9fb; }
+.channel-char-item.selected {
+  border-color: #1d1d1f;
+  box-shadow: 0 0 0 1px #1d1d1f;
+}
+.channel-char-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e5e5ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.channel-char-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.channel-char-avatar svg { width: 22px; height: 22px; stroke: #8e8e93; fill: none; stroke-width: 1.5; }
+.channel-char-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1d1d1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-char-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #d1d1d6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.channel-char-item.selected .channel-char-radio {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+}
+.channel-char-radio svg { width: 12px; height: 12px; }
+
+/* 弹窗内角色选择：限高滚动 */
+.channel-join-charlist {
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 4px 0;
+}
+.channel-join-charlist .channel-char-item { margin-bottom: 6px; }
+
+/* ============ State B 顶部紧凑加入条 ============ */
+.channel-joinbar {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 4px;
+}
+.channel-joinbar-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e5e5ea;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 14px;
+  outline: none;
+  background: #fff;
+  font-family: inherit;
+  color: #1d1d1f;
+  transition: border-color .15s;
+}
+.channel-joinbar-input::placeholder { color: #c7c7cc; }
+.channel-joinbar-input:focus { border-color: #1d1d1f; }
+.channel-joinbar-btn {
+  flex-shrink: 0;
+  padding: 0 18px;
+  background: #1d1d1f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.channel-joinbar-btn:active { background: #3a3a3c; }
+
+/* 有了 join 条后，列表顶部间距收一点 */
+.channel-joinbar + .channel-list { padding-top: 8px; }
+
+/* ============ 載入錯誤提示 ============ */
+.channel-hint {
+  margin: 0 24px;
+  padding: 10px 14px;
+  background: #fff5e6;
+  border: 1px solid #ffe0b2;
+  border-radius: 12px;
+  color: #a05a00;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ============ 房間詳情（Phase 1：邀請碼 + 成員） ============ */
+.channel-room-detail { padding: 16px 0 0; }
+
+.channel-invite-card {
+  margin: 0 16px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid rgba(0,0,0,.05);
+  box-shadow: 0 1px 6px rgba(0,0,0,.04);
+  text-align: center;
+}
+.channel-invite-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: #8e8e93;
+}
+.channel-invite-code {
+  margin: 6px 0 4px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: #1d1d1f;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.channel-invite-code:active { opacity: .6; }
+.channel-invite-sub {
+  font-size: 12px;
+  color: #8e8e93;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  padding: 0 8px;
+}
+.channel-invite-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.channel-pill-btn {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 20px;
+  border: 1px solid #e5e5ea;
+  background: #f7f7fa;
+  color: #1d1d1f;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .12s;
+}
+.channel-pill-btn:active { background: #ececf0; }
+.channel-pill-btn.danger { color: #ff3b30; border-color: #ffd7d5; background: #fff5f5; }
+.channel-pill-btn.danger:active { background: #ffeceb; }
+
+.channel-member-list { padding: 0 16px; }
+.channel-member-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(0,0,0,.05);
+}
+.channel-member-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e5e5ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.channel-member-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.channel-member-avatar svg { width: 22px; height: 22px; stroke: #8e8e93; fill: none; stroke-width: 1.5; }
+.channel-member-info { flex: 1; min-width: 0; }
+.channel-member-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d1d1f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.channel-member-sub {
+  font-size: 12px;
+  color: #8e8e93;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-member-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.channel-member-tag.you { background: #eaf3ff; color: #007aff; }
+.channel-member-tag.host { background: #1d1d1f; color: #fff; }
+
+.channel-room-note {
+  margin: 16px 16px 12px;
+  padding: 12px 14px;
+  background: #f7f7fa;
+  border-radius: 12px;
+  color: #8e8e93;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* .form-btn 本身已置中（width: calc(100% - 32px) + margin 0 16px），無需覆寫 */
+
+/* ============================================================
+   房間聊天室（Phase 2）— 複用 iMessage 的 .chat-messages /
+   .msg-row / .msg-bubble / .msg-avatar / .chat-input-bar 樣式
+   ============================================================ */
+#screen-channel-room { background: #ffffff !important; }
+#screen-channel-room .nav-bar { background: #ffffff; }
+
+.channel-chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+#screen-channel-room .chat-messages {
+  padding: 8px 16px 0;
+}
+
+/* 自己的訊息不顯示頭像（與 iMessage 一致） */
+#screen-channel-room .msg-row.sent .msg-avatar { display: none; }
+#screen-channel-room .msg-row.sent { max-width: 80%; }
+
+/* 名稱標籤 + 氣泡（received 靠左、sent 靠右） */
+.channel-msg-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+.msg-row.sent .channel-msg-main { align-items: flex-end; }
+
+.channel-msg-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8e93;
+  margin: 0 4px 3px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* iMessage 的輸入框用偽元素假 placeholder（「iMessage信息」）→ 房間關掉 */
+#screen-channel-room .chat-input-wrap::after {
+  content: none !important;
+  display: none !important;
+}
+#screen-channel-room .chat-input-wrap textarea::placeholder {
+  color: #8A8A8E !important;
+  opacity: 1 !important;
+}
+#screen-channel-room .chat-input-wrap textarea:disabled { color: #c7c7cc; }
+#screen-channel-room .chat-send-btn:disabled { background: #dcdce0; }
+
+/* .msg-time::before 會印出「iMessage信息」→ 房間只顯示時間 */
+#screen-channel-room .msg-time::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* 系統提示（加入 / 離開 / 房間結束） */
+#screen-channel-room .msg-system-center.channel-sys-notice { color: #9a9aa0; }
+
+/* Phase 6：History 唯讀提示條（已結束 / 已離開的房間） */
+.channel-readonly-banner {
+  flex: 0 0 auto;
+  margin: 8px 16px 0;
+  padding: 9px 12px;
+  background: #f2f2f7;
+  border-radius: 10px;
+  color: #8e8e93;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+/* 唯讀時整個輸入列（輸入框 / 生成回覆 / 送出）都收起來，只留提示條 */
+#screen-channel-room.channel-readonly .chat-input-bar { display: none; }
+#screen-channel-room.channel-readonly .chat-messages { padding-bottom: 16px; }
+
+/* 房間資訊彈窗：清掉為整頁版面設計的左右留白 */
+#channelRoomInfoModal .modal {
+  max-height: 82%;
+  display: flex;
+  flex-direction: column;
+}
+#channelRoomInfoModal .modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  min-height: 0;
+}
+#channelRoomInfoBody .channel-room-detail { padding-top: 0; }
+#channelRoomInfoBody .channel-invite-card { margin: 0 0 14px; padding: 14px 12px; }
+#channelRoomInfoBody .channel-invite-code { font-size: 24px; letter-spacing: 4px; }
+#channelRoomInfoBody .channel-invite-sub { margin-bottom: 0; }
+#channelRoomInfoBody .channel-member-list { padding: 0; }
+#channelRoomInfoBody .channel-member-item { padding: 8px 10px; }
+#channelRoomInfoBody .channel-section-label { padding: 0 2px 8px; }
+#channelRoomInfoBody .form-btn { margin-top: 8px; }
+
+/* ============================================================
+   Phase 3：@ 提及選單 / 「正在輸入」列 / 氣泡內 @ 高亮
+   ============================================================ */
+.channel-mention-menu {
+  flex: 0 0 auto;
+  max-height: 40vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(255, 255, 255, 0.98);
+  border-top: 1px solid #ececf0;
+  padding: 6px 8px;
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.05);
+}
+
+.channel-mention-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.channel-mention-item.active,
+.channel-mention-item:hover { background: #f2f2f7; }
+
+.channel-mention-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f2f2f7;
+  flex-shrink: 0;
+}
+.channel-mention-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.channel-mention-avatar svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  margin: 5px auto;
+  stroke: #8e8e93;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.channel-mention-info { flex: 1; min-width: 0; }
+
+.channel-mention-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d1d1f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.channel-mention-name:has(.channel-mention-you) { white-space: normal; }
+
+.channel-mention-you {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 7px;
+  background: #eaf3ff;
+  color: #007aff;
+  flex-shrink: 0;
+}
+
+.channel-mention-sub {
+  font-size: 11.5px;
+  color: #8e8e93;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.channel-typing-bar {
+  flex: 0 0 auto;
+  padding: 4px 18px 2px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #8e8e93;
+}
+
+/* 氣泡裡的 @角色名 */
+.channel-mention { color: #007aff; font-weight: 600; }
+
+/* ============================================================
+   Phase 4：手動「生成回覆」按鈕（.chat-btn 的圓形樣式沿用 chat.css）
+   ============================================================ */
+.channel-ai-btn { color: #007aff; position: relative; }
+.channel-ai-btn svg { stroke: #007aff; }
+
+/* 有「@ 我的角色」待回覆時：填色 + 小紅點 */
+.channel-ai-btn.pending {
+  background: #007aff;
+  border-color: #007aff;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.35);
+}
+.channel-ai-btn.pending svg { stroke: #ffffff; }
+.channel-ai-btn.pending::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3b30;
+  border: 1.5px solid #ffffff;
+}
+
+.channel-ai-btn:disabled { opacity: 0.45; }
+
+/* Loading：藏起圖示，換成轉圈 */
+.channel-ai-btn.loading svg { display: none; }
+.channel-ai-btn.loading::after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: #007aff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* 連續發言（group-middle）：不顯示名字與頭像，只留氣泡 */
+#screen-channel-room .msg-row.group-middle .channel-msg-name { display: none; }
+#screen-channel-room .msg-row.group-middle .msg-avatar { visibility: hidden; }
+
+

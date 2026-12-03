@@ -13,7 +13,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: max(14px, env(safe-area-inset-top, 0px)) 16px 10px;
+  padding: 14px 16px 10px;
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -565,36 +565,24 @@
 .chat-input-bar {
   display: flex;
   align-items: flex-end;
-  padding: 2px 10px 22px;
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-  background: transparent;
+  margin: 0 var(--dock-inset-x, 12px) var(--dock-gap, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  padding: var(--dock-pad-y, 4px) var(--dock-pad-x, 6px);
+  background: var(--dock-bg, rgba(255, 255, 255, 0.8));
+  border-radius: var(--dock-radius, 999px);
+  border: var(--dock-border, 0.5px solid rgba(255, 255, 255, 0.5));
+  box-shadow: var(--dock-shadow, 0 8px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6));
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-top: none;
   gap: 6px;
   flex-shrink: 0;
   position: relative;
   z-index: 30;
-  margin-top: 0; /* ★ FIX: 从 -2px 改为 0,不再吞掉间距 */
 }
 
+/* 已改为悬浮胶囊底栏，移除旧的渐变+毛玻璃背景层 */
 .chat-input-bar::before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 50px;
-  background: linear-gradient(
-    to top,
-    rgba(255, 255, 255, 0.35) 0%,
-    rgba(255, 255, 255, 0.15) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  pointer-events: none;
-  z-index: -1;
+  content: none;
+  display: none;
 }
 
 .chat-btn {
@@ -602,11 +590,11 @@
   height: 30px;
   min-width: 30px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  box-shadow: none;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -631,11 +619,11 @@
 }
 
 .chat-btn.respond-btn {
-  background: rgba(255, 255, 255, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  box-shadow: none;
 }
 
 .chat-btn.respond-btn:active {
@@ -662,20 +650,20 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  background: rgba(255, 255, 255, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 18px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 16px;
+  box-shadow: none;
 }
 
 .chat-input-wrap textarea {
   flex: 1;
   border: none;
   outline: none;
-  padding: 5px 14px;
-  font-size: 13.5px;
+  padding: 3px 12px;
+  font-size: 14px;
   resize: none;
   max-height: 100px;
   line-height: 1.4;
@@ -698,7 +686,7 @@
   top: 50%;
   transform: translateY(-50%);
   color: #8A8A8E;
-  font-size: 13.5px;
+  font-size: 14px;
   pointer-events: none;
   z-index: 3;
   white-space: nowrap;
@@ -1178,8 +1166,34 @@ div.chat-menu > .chat-menu-item > span,
   display: none;
 }
 
+/* 思考內容被截斷時的提示 */
+.msg-cot-clip {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #aeaeb2;
+  text-align: center;
+}
+
+/* 「只有思考、沒有正文」的說明氣泡 */
+.msg-bubble-cotonly {
+  color: #8e8e93 !important;
+  font-style: italic;
+  font-size: 12px !important;
+  background: rgba(0, 0, 0, 0.035) !important;
+  border: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
 .msg-cot-card + .msg-row,
 .msg-cot-card + .msg-row.group-first,
 .msg-cot-card + .msg-row.group-solo {
-  margin-top: 2px !important;
+ margin-top: 2px !important;
+}
+
+/* ★ 聊天／Meeting 主輸入框統一 14px（不再硬鎖 16px）；iOS 縮放由 viewport 控制 */
+.chat-input-wrap textarea,
+.mtg-chat-input,
+#chatInput,
+#meetingWriteInput {
+  font-size: 14px;
+  -webkit-text-size-adjust: 100%;
 }

@@ -1,0 +1,85 @@
+<!-- ====== YUME — CHAT ====== -->
+<div class="screen yu" id="screen-yume-chat">
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="nav('screen-yume')" title="Back">
+      <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="yu-chat-head" onclick="yumeOpenChatSettings()">
+      <div class="yu-chat-avatar" id="ycHeadAvatar"></div>
+      <div>
+        <div class="yu-chat-name" id="ycHeadName">—</div>
+        <div class="yu-chat-sub" data-i18n="yumeChatDelusion">DELUSION</div>
+      </div>
+    </div>
+    <button class="nav-btn nav-right" onclick="yumeOpenChatSettings()" title="Chat Settings">
+      <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" fill="none" stroke-width="1.6"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <div class="yu-chat-msgs" id="yumeChatMessages"></div>
+
+  <div class="yu-chat-input-row">
+    <button class="yu-chat-btn" onclick="yumeTogglePlusMenu()" title="Attach">
+      <svg viewBox="0 0 22 22"><path d="M11 4v14M4 11h14" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <button class="yu-chat-btn yu-respond-btn" id="yumeRespondBtn" onclick="yumeGenerateChatReply()" title="Generate Reply">
+      <svg viewBox="0 0 22 22"><path d="M11 3v3M11 16v3M3 11h3M16 11h3M5.5 5.5l2.1 2.1M14.4 14.4l2.1 2.1M16.5 5.5l-2.1 2.1M7.6 14.4l-2.1 2.1" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <input class="yu-chat-input" id="yumeChatInput" type="text" data-i18n="yumeUserPlaceholder" placeholder="Say something to him..." autocomplete="off"
+           onkeydown="if(event.key==='Enter')yumeSendChat()">
+    <button class="yu-chat-send" onclick="yumeSendChat()">
+      <svg viewBox="0 0 20 20"><path d="M3 10L17 3l-4 14-3-5.5z" fill="none" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 3l-7 8" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <!-- attach menu -->
+  <div class="yu-plus-overlay" id="yumePlusOverlay" onclick="yumeClosePlusMenu()"></div>
+  <div class="yu-plus-menu" id="yumePlusMenu">
+    <button class="yu-plus-item" onclick="yumeOpenVoiceModal()">
+      <svg viewBox="0 0 20 20"><rect x="7" y="2" width="6" height="10" rx="3" fill="none" stroke-width="1.5"/><path d="M4 9a6 6 0 0012 0" fill="none" stroke-width="1.5" stroke-linecap="round"/><path d="M10 15v3" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span data-i18n="yumeVoice">Voice</span>
+    </button>
+    <button class="yu-plus-item" onclick="yumeOpenImageModal()">
+      <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2" fill="none" stroke-width="1.5"/><circle cx="7.5" cy="7.5" r="1.5" fill="none" stroke-width="1.5"/><path d="M3 14l4-4 3 3 3-4 4 5" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span data-i18n="yumeImage">Image</span>
+    </button>
+  </div>
+
+  <!-- voice modal -->
+  <div class="yu-modal-overlay" id="yumeVoiceModal" onclick="if(event.target===this)yumeCloseVoiceModal()">
+    <div class="yu-modal">
+      <div class="yu-modal-title" data-i18n="yumeVoiceTitle">Send Voice</div>
+      <textarea class="yu-textarea" id="yumeVoiceText" data-i18n="yumeVoicePH" placeholder="Type what the voice says..." rows="4"></textarea>
+      <div class="yu-modal-actions">
+        <button class="yu-btn ghost" onclick="yumeCloseVoiceModal()" data-i18n="yumeCancel">Cancel</button>
+        <button class="yu-btn" onclick="yumeSendVoice()" data-i18n="yumeSend">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- image modal -->
+  <div class="yu-modal-overlay" id="yumeImageModal" onclick="if(event.target===this)yumeCloseImageModal()">
+    <div class="yu-modal">
+      <div class="yu-modal-title" data-i18n="yumeImageTitle">Send Image</div>
+      <div class="yu-seg" id="yumeImageTypeSeg">
+        <button data-type="real" class="active" onclick="yumeSetImageType('real')" data-i18n="yumeImageReal">Real</button>
+        <button data-type="sim" onclick="yumeSetImageType('sim')" data-i18n="yumeImageSim">Simulated</button>
+      </div>
+      <div id="yumeImageRealArea">
+        <label class="yu-file-label">
+          <input type="file" id="yumeImageFile" accept="image/*" onchange="yumePreviewImage(this)">
+          <span data-i18n="yumeChooseImage">Choose image</span>
+        </label>
+        <img id="yumeImagePreview" class="yu-image-preview" style="display:none" alt="">
+        <input class="yu-input" type="text" id="yumeImageHint" data-i18n="yumeImageHint" placeholder="Optional hint for recognition">
+      </div>
+      <div id="yumeImageSimArea" style="display:none">
+        <textarea class="yu-textarea" id="yumeImageSimText" data-i18n="yumeImageSimPH" placeholder="Describe the image..." rows="4"></textarea>
+      </div>
+      <div class="yu-modal-actions">
+        <button class="yu-btn ghost" onclick="yumeCloseImageModal()" data-i18n="yumeCancel">Cancel</button>
+        <button class="yu-btn" onclick="yumeSendImage()" data-i18n="yumeSend">Send</button>
+      </div>
+    </div>
+  </div>
+</div>

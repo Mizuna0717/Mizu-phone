@@ -9,6 +9,9 @@
 			<button class="nav-btn" onclick="openForumSearch()" aria-label="Search">
 				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5l3.5 3.5"/></svg>
 			</button>
+			<button class="nav-btn" onclick="openForumGenPanel()" aria-label="AI Generate">
+				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z"/></svg>
+			</button>
 			<button class="nav-btn" onclick="nav('screen-forum-new')" aria-label="New Post">
 				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>
 			</button>
@@ -20,15 +23,15 @@
 	<div class="forum-tab-bar">
 		<div class="forum-tab active" data-tab="home" onclick="navForumTab('home')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
-			<span>首页</span>
+			<span data-i18n="forumTextea420d">首页</span>
 		</div>
 		<div class="forum-tab" data-tab="forum" onclick="navForumTab('forum')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 11-3.5-6.5"/><path d="M3 21l3-3"/><path d="M8 11h8M8 15h5"/></svg>
-			<span>论坛</span>
+			<span data-i18n="forumText03e46b">论坛</span>
 		</div>
 		<div class="forum-tab" data-tab="me" onclick="navForumTab('me')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-			<span>我的</span>
+			<span data-i18n="forumText0c2e61">我的</span>
 		</div>
 	</div>
 </div>
@@ -44,33 +47,30 @@
 			<button class="nav-btn" onclick="openForumSearch()" aria-label="Search">
 				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5l3.5 3.5"/></svg>
 			</button>
+			<button class="nav-btn" onclick="openForumGenPanel()" aria-label="AI Generate">
+				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z"/></svg>
+			</button>
 			<button class="nav-btn" onclick="nav('screen-forum-new')" aria-label="New Post">
 				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>
 			</button>
 		</div>
 	</div>
 	<div class="screen-body">
-		<div class="forum-cat-bar" id="forumCatBar">
-			<div class="forum-cat active" data-cat="all" onclick="setForumCat('all')">全部</div>
-			<div class="forum-cat" data-cat="Character Share" onclick="setForumCat('Character Share')">角色分享</div>
-			<div class="forum-cat" data-cat="Tips" onclick="setForumCat('Tips')">技巧</div>
-			<div class="forum-cat" data-cat="Help" onclick="setForumCat('Help')">求助</div>
-			<div class="forum-cat" data-cat="Off-Topic" onclick="setForumCat('Off-Topic')">闲聊</div>
-		</div>
+		<div class="forum-cat-bar" id="forumCatBar"></div>
 		<div id="forumAllList" class="forum-list"></div>
 	</div>
 	<div class="forum-tab-bar">
 		<div class="forum-tab" data-tab="home" onclick="navForumTab('home')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
-			<span>首页</span>
+			<span data-i18n="forumTextea420d">首页</span>
 		</div>
 		<div class="forum-tab active" data-tab="forum" onclick="navForumTab('forum')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 11-3.5-6.5"/><path d="M3 21l3-3"/><path d="M8 11h8M8 15h5"/></svg>
-			<span>论坛</span>
+			<span data-i18n="forumText03e46b">论坛</span>
 		</div>
 		<div class="forum-tab" data-tab="me" onclick="navForumTab('me')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-			<span>我的</span>
+			<span data-i18n="forumText0c2e61">我的</span>
 		</div>
 	</div>
 </div>
@@ -92,37 +92,38 @@
 				<svg viewBox="0 0 32 32" fill="none" stroke="#c7c7cc" stroke-width="1.5"><circle cx="16" cy="12" r="5"/><path d="M6 28c0-5.5 4.5-10 10-10s10 4.5 10 10"/></svg>
 			</div>
 			<div class="forum-profile-name" id="forumMeName">You</div>
-			<div class="forum-profile-bio" id="forumMeBio">Tap to edit your bio</div>
+			<div class="forum-profile-bio" id="forumMeBio" data-i18n="forumText8a5fab">點擊「編輯個人資料」寫一句簡介</div>
 			<div class="forum-profile-stats">
 				<div class="forum-stat">
-					<div class="forum-stat-num" id="forumStatPosts">3</div>
-					<div class="forum-stat-label">帖子</div>
+					<div class="forum-stat-num" id="forumStatPosts">0</div>
+					<div class="forum-stat-label" data-i18n="forumTextd3ee6b">帖子</div>
 				</div>
 				<div class="forum-stat">
 					<div class="forum-stat-num" id="forumStatFollowers">0</div>
-					<div class="forum-stat-label">粉丝</div>
+					<div class="forum-stat-label" data-i18n="forumText2f25f0">粉絲</div>
 				</div>
 				<div class="forum-stat">
-					<div class="forum-stat-num" id="forumStatFollowing">0</div>
-					<div class="forum-stat-label">关注</div>
+					<div class="forum-stat-num" id="forumStatLikes">0</div>
+					<div class="forum-stat-label" data-i18n="forumText7d1278">獲讚</div>
 				</div>
 			</div>
+			<button class="forum-me-edit-btn" onclick="openForumMeSettings()" data-i18n="forumTextfdd161">編輯個人資料</button>
 		</div>
-		<div class="section-header">我的帖子</div>
+		<div class="section-header" data-i18n="forumText5560e4">我的帖子</div>
 		<div id="forumMeList" class="forum-list"></div>
 	</div>
 	<div class="forum-tab-bar">
 		<div class="forum-tab" data-tab="home" onclick="navForumTab('home')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
-			<span>首页</span>
+			<span data-i18n="forumTextea420d">首页</span>
 		</div>
 		<div class="forum-tab" data-tab="forum" onclick="navForumTab('forum')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 11-3.5-6.5"/><path d="M3 21l3-3"/><path d="M8 11h8M8 15h5"/></svg>
-			<span>论坛</span>
+			<span data-i18n="forumText03e46b">论坛</span>
 		</div>
 		<div class="forum-tab active" data-tab="me" onclick="navForumTab('me')">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-			<span>我的</span>
+			<span data-i18n="forumText0c2e61">我的</span>
 		</div>
 	</div>
 </div>
@@ -134,11 +135,19 @@
 			<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"><path d="M12 4l-6 6 6 6"/></svg>
 		</button>
 		<span class="nav-title">Post</span>
-		<div style="width:36px"></div>
+		<div class="nav-group-right">
+			<button class="nav-btn" onclick="forumShareCurrentPost()" aria-label="Share">
+				<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l6 6-6 6"/><path d="M18 10H8"/><path d="M8 4H4v12h4"/></svg>
+			</button>
+		</div>
 	</div>
 	<div class="screen-body" id="forumPostBody"></div>
+	<div class="forum-reply-chip" id="forumReplyChip" style="display:none">
+		<span>回覆 <b id="forumReplyChipName"></b></span>
+		<button onclick="forumCancelReply()" aria-label="Cancel">✕</button>
+	</div>
 	<div class="forum-comment-bar">
-		<input type="text" id="forumCommentInput" class="forum-comment-input" placeholder="说点什么…" onkeydown="if(event.key==='Enter')submitForumComment()">
+		<input type="text" id="forumCommentInput" class="forum-comment-input" data-i18n-placeholder="forumAttrPlaceholderf61792" placeholder="說點什麼…" onkeydown="if(event.key==='Enter')submitForumComment()">
 		<button class="forum-comment-send" onclick="submitForumComment()" aria-label="Send">
 			<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l14-7-5 14-2.5-6z"/></svg>
 		</button>
@@ -152,27 +161,83 @@
 			<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"><path d="M12 4l-6 6 6 6"/></svg>
 		</button>
 		<span class="nav-title">New Post</span>
-		<button class="nav-btn nav-right" onclick="submitForumPost()" id="forumPostSubmitBtn" disabled>
-			<span style="font-size:15px;font-weight:600;color:#8e8e93">发布</span>
-		</button>
+		<div style="width:36px"></div>
 	</div>
 	<div class="screen-body">
 		<div class="forum-new-section">
-			<div class="forum-new-label">分类</div>
-			<div class="forum-cat-bar" id="forumNewCatBar">
-				<div class="forum-cat active" data-cat="Character Share" onclick="setNewPostCat('Character Share')">角色分享</div>
-				<div class="forum-cat" data-cat="Tips" onclick="setNewPostCat('Tips')">技巧</div>
-				<div class="forum-cat" data-cat="Help" onclick="setNewPostCat('Help')">求助</div>
-				<div class="forum-cat" data-cat="Off-Topic" onclick="setNewPostCat('Off-Topic')">闲聊</div>
+			<div class="forum-new-label" data-i18n="forumTextd0f4f1">分类</div>
+			<div class="forum-cat-bar" id="forumNewCatBar"></div>
+		</div>
+		<div class="forum-new-section">
+			<div class="forum-new-label" data-i18n="forumText8e210a">标题</div>
+			<input type="text" class="forum-new-input" id="forumNewTitle" data-i18n-placeholder="forumAttrPlaceholder30a8ca" placeholder="给帖子起个标题…" oninput="onForumNewInput()">
+		</div>
+		<div class="forum-new-section">
+			<div class="forum-new-label" data-i18n="forumTextdd132a">内容</div>
+			<textarea class="forum-new-textarea" id="forumNewContent" data-i18n-placeholder="forumAttrPlaceholder11c29a" placeholder="分享你的想法…" rows="8" oninput="onForumNewInput()"></textarea>
+		</div>
+		<div class="forum-new-section">
+			<div class="forum-new-label" data-i18n="forumTexta594b0">發布後自動生成幾條留言？</div>
+			<select id="forumNewCommentCount" class="forum-gen-select">
+				<option value="0" data-i18n="forumTextf17ceb">0 條（不生成）</option>
+				<option value="5" data-i18n="forumText81225b">5 條</option>
+				<option value="10" selected data-i18n="forumText538bf6">10 條</option>
+				<option value="20" data-i18n="forumText18de2c">20 條</option>
+				<option value="30" data-i18n="forumText0c75ee">30 條</option>
+			</select>
+		</div>
+		<div style="height:32px"></div>
+	</div>
+	<div class="forum-publish-bar">
+		<button class="forum-publish-btn" id="forumPostSubmitBtn" onclick="submitForumPost()" disabled>
+			<span data-i18n="forumText5d0b47">發布</span>
+		</button>
+	</div>
+</div>
+
+<!-- ============ FORUM AI GENERATE (CONTROL PANEL) ============ -->
+<div class="screen" id="screen-forum-gen">
+	<div class="nav-bar">
+		<button class="nav-btn" onclick="nav('screen-forum')">
+			<svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"><path d="M12 4l-6 6 6 6"/></svg>
+		</button>
+		<span class="nav-title" data-i18n="forumText6e90c3">AI 生成</span>
+		<div style="width:36px"></div>
+	</div>
+	<div class="screen-body">
+		<div class="forum-new-section">
+			<div class="forum-new-label" data-i18n="forumTexte73b51">发布到哪个分区</div>
+			<select id="forumGenCat" class="forum-gen-select"></select>
+		</div>
+		<div class="forum-new-section">
+			<div class="forum-new-label" data-i18n="forumText6bf9e4">生成篇数</div>
+			<input type="number" id="forumGenCount" class="forum-gen-input" value="2" min="1" max="10">
+		</div>
+		<div class="forum-new-section">
+			<label class="forum-gen-toggle">
+				<input type="checkbox" id="forumGenComments" checked>
+				<span data-i18n="forumText1f8cef">同时生成评论区留言</span>
+			</label>
+			<label class="forum-gen-toggle">
+				<input type="checkbox" id="forumGenCameo" checked>
+				<span data-i18n="forumTexte9bdf9">允许 AI 角色偶尔串场发帖（约 1/8）</span>
+			</label>
+		</div>
+		<div class="forum-new-section">
+			<div class="forum-new-label" data-i18n="forumText01081f">关联对象</div>
+			<div class="forum-gen-radio-group">
+				<label><input type="radio" name="forumGenTarget" value="random" checked onchange="forumGenTargetChanged()"> 随机</label>
+				<label><input type="radio" name="forumGenTarget" value="self" onchange="forumGenTargetChanged()"> 只跟我本人有关</label>
+				<label><input type="radio" name="forumGenTarget" value="char" onchange="forumGenTargetChanged()"> 指定角色</label>
 			</div>
+			<div id="forumGenCharPicker" class="forum-gen-char-picker" style="display:none"></div>
 		</div>
 		<div class="forum-new-section">
-			<div class="forum-new-label">标题</div>
-			<input type="text" class="forum-new-input" id="forumNewTitle" placeholder="给帖子起个标题…" oninput="onForumNewInput()">
+			<div class="forum-new-label" data-i18n="forumTexta71c24">帖子方向与内容（可留空）</div>
+			<textarea id="forumGenDirection" class="forum-new-textarea" rows="4" data-i18n-placeholder="forumAttrPlaceholderd5ebf9" placeholder="例如：吐槽某某角色新皮肤太贵 / 求推荐好吃的宵夜 / 带节奏黑某个反派…"></textarea>
 		</div>
 		<div class="forum-new-section">
-			<div class="forum-new-label">内容</div>
-			<textarea class="forum-new-textarea" id="forumNewContent" placeholder="分享你的想法…" rows="8" oninput="onForumNewInput()"></textarea>
+			<button id="forumGenStartBtn" class="forum-gen-start" onclick="forumGenerate()" data-i18n="forumTextc64d10">开始生成</button>
 		</div>
 		<div style="height:32px"></div>
 	</div>

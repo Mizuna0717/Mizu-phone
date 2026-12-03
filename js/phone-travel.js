@@ -426,7 +426,8 @@
   };
 
   // ---------- Prompt ----------
-  function _buildPrompt() {
+  function _buildPrompt(ctx) {
+    ctx = ctx || null;
     var ownerChar = (typeof _pmsgResolveOwnerCharacter === 'function')
       ? _pmsgResolveOwnerCharacter() : null;
     if (!ownerChar) { console.warn('[travel] 无手机主人'); return null; }
@@ -438,8 +439,8 @@
       ownerInfo = { name: ownerChar.name || 'Unknown', block: String(ownerInfo || '') };
     }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function')
-      ? (_pmsgBuildWorldbookBlock() || '') : '';
+    var worldbookBlk = ctx ? (ctx.worldBlock || '')
+      : ((typeof _pmsgBuildWorldbookBlock === 'function') ? (_pmsgBuildWorldbookBlock() || '') : '');
 
     // user profile（新增：让 AI 知道 user 是谁 / 在哪）
     var userName = 'User';
@@ -465,20 +466,23 @@
     userProfileBlock += '\n';
 
     var ownerCharId = _ownerCharId();
-    var historyBlock = '';
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function')
-      ? (_pmsgPullOwnerChatHistory(ownerCharId, 60) || []) : [];
-    if (Array.isArray(recent) && recent.length > 0) {
-      historyBlock = '=== CHAT HISTORY (most recent ' + recent.length + ' messages) ===\n';
-      recent.forEach(function (m) {
-        if (!m) return;
-        var sender = m.sender || m.role || '?';
-        var content = m.content || m.text || '';
-        historyBlock += '  [' + sender + '] ' + content + '\n';
-      });
-      historyBlock += '\n';
-    } else {
-      historyBlock = '=== CHAT HISTORY ===\n(no chat history available)\n\n';
+    var memoryBlock = ctx ? (ctx.memoryBlock || '') : '';
+    var historyBlock = ctx ? (ctx.chatHistoryBlock || '') : '';
+    if (!ctx) {
+      var recent = (typeof _pmsgPullOwnerChatHistory === 'function')
+        ? (_pmsgPullOwnerChatHistory(ownerCharId, 60) || []) : [];
+      if (Array.isArray(recent) && recent.length > 0) {
+        historyBlock = '=== CHAT HISTORY (most recent ' + recent.length + ' messages) ===\n';
+        recent.forEach(function (m) {
+          if (!m) return;
+          var sender = m.sender || m.role || '?';
+          var content = m.content || m.text || '';
+          historyBlock += '  [' + sender + '] ' + content + '\n';
+        });
+        historyBlock += '\n';
+      } else {
+        historyBlock = '=== CHAT HISTORY ===\n(no chat history available)\n\n';
+      }
     }
 
     var now = Date.now();
@@ -492,10 +496,13 @@
 
       + (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '')
 
+      + (memoryBlock ? '=== MEMORY (long-term & recent) ===\n' + memoryBlock + '\n\n' : '')
+
       + userProfileBlock
 
       + historyBlock
 
+      // i18n-ignore-start
       + '=== STEP 0 — LOCATION GROUNDING (DO THIS FIRST, MANDATORY) ===\n'
       + 'Before generating ANY trip, you MUST determine the following by carefully\n'
       + 'reading PHONE OWNER, WORLD SETTING, and CHAT HISTORY above:\n'
@@ -667,6 +674,7 @@
       + '    }\n'
       + '  ]\n'
       + '}\n';
+      // i18n-ignore-end
   }
 
     // ---------- 解析 AI 返回 ----------
@@ -744,21 +752,27 @@
     console.log('[rollTravelData] 清空旧数据:', before, '→', state.travelData.length);
 
     try {
-      var prompt = _buildPrompt();
-      if (!prompt) throw new Error('无法构建 prompt（无手机主人）');
+      var _pctx = await phonePrefetchContext(
+        (typeof _pmsgResolveOwnerCharacter === 'function') ? _pmsgResolveOwnerCharacter() : null,
+        { chatLimit: 60 }
+      );
+      var prompt = _buildPrompt(_pctx);
+      if (!prompt) throw new Error(T('travelNoOwnerPrompt'));
       console.log('[rollTravelData] prompt 长度:', prompt.length);
       var reply = await sendChat(api, [{ role: 'user', content: prompt }]);
       console.log('[rollTravelData] raw reply 长度:', reply.length);
       var trips = _parseTrips(reply);
-      if (!trips) throw new Error('AI 返回内容无法解析为 JSON');
+      if (!trips) throw new Error(T('travelParseFailed'));
       state.travelData = state.travelData.concat(trips);
       if (typeof saveState === 'function') saveState();
       console.log('[rollTravelData] generated', trips.length, 'trips for', ownerCharId);
       if (typeof showToast === 'function') showToast('Generated ' + trips.length + ' trips');
     } catch (e) {
       console.error('[rollTravelData] generate failed:', e);
-      if (typeof showErrorModal === 'function') showErrorModal('生成失败：' + (e && e.message ? e.message : String(e)));
-      else if (typeof showToast === 'function') showToast('Generation failed');
+      if (!apiErrorWasShown(e)) {
+        if (typeof showErrorModal === 'function') showErrorModal(Tf('travelGenerateFailed', { error: (e && e.message ? e.message : String(e)) }));
+        else if (typeof showToast === 'function') showToast('Generation failed');
+      }
     } finally {
       _generating = false;
       _tab = 'upcoming';

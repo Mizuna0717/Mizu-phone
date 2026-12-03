@@ -36,16 +36,16 @@ function renderAcctInfoCard() {
       '<div class="acct-info-left">' +
         '<svg viewBox="0 0 20 20" class="acct-info-icon"><circle cx="10" cy="8" r="4"/><path d="M3 19c0-4 3-7 7-7s7 3 7 7"/></svg>' +
         '<div>' +
-          '<div class="acct-info-label">当前账号</div>' +
+          '<div class="acct-info-label">' + T('profileHtml366758') + '</div>' +
           '<div class="acct-info-name">' + esc(acct.name) + '</div>' +
         '</div>' +
       '</div>' +
-      '<div class="acct-info-badge">' + total + ' 个账号</div>' +
+      '<div class="acct-info-badge">' + Tf('profileAccountCount', { n: total }) + '</div>' +
     '</div>' +
     '<div class="acct-stats-row">' +
-      '<div class="acct-stat"><span class="acct-stat-num">' + charCount + '</span><span class="acct-stat-label">角色</span></div>' +
-      '<div class="acct-stat"><span class="acct-stat-num">' + chatCount + '</span><span class="acct-stat-label">对话</span></div>' +
-      '<div class="acct-stat"><span class="acct-stat-num">' + momentCount + '</span><span class="acct-stat-label">动态</span></div>' +
+      '<div class="acct-stat"><span class="acct-stat-num">' + charCount + '</span><span class="acct-stat-label">' + T('profileHtml3316b0') + '</span></div>' +
+      '<div class="acct-stat"><span class="acct-stat-num">' + chatCount + '</span><span class="acct-stat-label">' + T('profileHtml3a07d9') + '</span></div>' +
+      '<div class="acct-stat"><span class="acct-stat-num">' + momentCount + '</span><span class="acct-stat-label">' + T('profileHtml2c0e21') + '</span></div>' +
     '</div>';
 }
 
@@ -171,7 +171,7 @@ function openUrlImportModal() {
 async function startUrlImport() {
   var text = document.getElementById('urlImportText').value.trim();
   if (!text) {
-    alert('请输入 URL');
+    alert(T('profileAlert49df9a'));
     return;
   }
 
@@ -385,7 +385,7 @@ function previewAccountAvatar(fileInput) {
 function confirmCreateAccount() {
   var nameInput = document.getElementById('acctNameInput');
   var name = nameInput ? nameInput.value.trim() : '';
-  if (!name) { showToast('请输入账号名称'); return; }
+  if (!name) { showToast(T('profileToast39a7e2')); return; }
 
   var avatar = tmp.acctAvatar || null;
 
@@ -398,7 +398,7 @@ function confirmCreateAccount() {
   switchAccount(acct.id);
   reloadUI(false);
   switchImsgTab('profile');
-  showToast('已创建并切换: ' + name);
+  showToast(Tf('profileCreatedSwitched', { name: name }));
 }
 
 // =============================================
@@ -446,7 +446,7 @@ function renderAccountDrawerList() {
         '</div>';
     } else if (accounts.length > 1) {
       rightHtml =
-        '<button class="acct-item-del" data-acctid="' + a.id + '" onclick="event.stopPropagation();handleDeleteAccount(\'' + a.id + '\')" title="删除账号">' +
+        '<button class="acct-item-del" data-acctid="' + a.id + '" onclick="event.stopPropagation();handleDeleteAccount(\'' + a.id + '\')" title="' + T('profileDeleteAccount') + '">' +
           '<svg viewBox="0 0 16 16">' +
             '<path d="M4.5 4.5h7l-.6 7.5a1 1 0 01-1 .9H6.1a1 1 0 01-1-.9L4.5 4.5z"/>' +
             '<path d="M6.5 2.5h3"/>' +
@@ -460,7 +460,7 @@ function renderAccountDrawerList() {
         '<div class="acct-item-avatar">' + avatarInner + '</div>' +
         '<div class="acct-item-info">' +
           '<div class="acct-item-name">' + esc(a.name) + '</div>' +
-          (isCurrent ? '<div class="acct-item-label">当前使用中</div>' : '') +
+          (isCurrent ? '<div class="acct-item-label">' + T('profileHtml12d9e2') + '</div>' : '') +
         '</div>' +
         rightHtml +
       '</div>';
@@ -473,14 +473,14 @@ function performAccountSwitch(id) {
     return;
   }
 
-  console.log('[UI] 切换前 | 账号:', accountStore.currentAccountId, '| 角色:', state.characters.length, '| 面具:', state.masks.length);
+  console.log('[UI] 切换前 | 账号:', accountStore.currentAccountId, '| 角色:', state.characters.length, '| 面具:', state.masks.length); // i18n-ignore
 
   saveState();
 
   var ok = switchAccount(id);
-  if (!ok) { showToast('切换失败'); return; }
+  if (!ok) { showToast(T('profileToast4f09cb')); return; }
 
-  console.log('[UI] 切换后 | 账号:', accountStore.currentAccountId, '| 角色:', state.characters.length, '| 面具:', state.masks.length);
+  console.log('[UI] 切换后 | 账号:', accountStore.currentAccountId, '| 角色:', state.characters.length, '| 面具:', state.masks.length); // i18n-ignore
 
   closeAccountDrawer();
 
@@ -489,7 +489,7 @@ function performAccountSwitch(id) {
   switchImsgTab('profile', true);
 
   var acct = getCurrentAccount();
-  showToast('已切换: ' + (acct ? acct.name : ''));
+  showToast(Tf('profileSwitched', { name: acct ? acct.name : '' }));
 }
 
 function handleDeleteAccount(id) {
@@ -499,7 +499,7 @@ function handleDeleteAccount(id) {
     if (all[i].id === id) { target = all[i]; break; }
   }
   if (!target) return;
-  if (!confirm('确认删除账号 "' + target.name + '"？\n此操作不可撤销，该账号的所有数据将被清除。')) return;
+  if (!confirm(Tf('profileDeleteAccountConfirm', { name: target.name }))) return;
 
   var wasName = target.name;
   deleteAccount(id);
@@ -507,7 +507,7 @@ function handleDeleteAccount(id) {
   renderAccountDrawerList();
   reloadUI(false);
   switchImsgTab('profile');
-  showToast('已删除: ' + wasName);
+  showToast(Tf('profileDeleted', { name: wasName }));
 }
 
 // =============================================
@@ -535,22 +535,22 @@ function renderProfileHero() {
   // 身份文字
   var sub = document.getElementById('profileSubText');
   if (sub) {
-    sub.textContent = state.userProfile.subText || '你在对话中的身份';
+    sub.textContent = state.userProfile.subText || T('profileSubTextDefault');
   }
 }
 
 function startEditProfileSub() {
-  var cur = state.userProfile.subText || '你在对话中的身份';
+  var cur = state.userProfile.subText || T('profileSubTextDefault');
   _showTextInputModal(
-    '编辑身份文字',
-    '例如：你在对话中的身份',
+    T('profileEditSubTitle'),
+    T('profileSubPlaceholder'),
     cur,
     function (v) {
       if (v === null || v === undefined) return;
       state.userProfile.subText = v;
       saveState();
       renderProfileHero();
-      showToast('已保存');
+      showToast(T('commonSaved'));
     }
   );
 }
@@ -572,7 +572,7 @@ function editProfileHeroBg(event) {
           state.userProfile.heroBg = e.target.result;
           saveState();
           renderProfileHero();
-          showToast('背景已更新');
+          showToast(T('profileToast07575c'));
         };
         r.readAsDataURL(inp.files[0]);
       };
@@ -583,7 +583,7 @@ function editProfileHeroBg(event) {
       state.userProfile.heroBg = url;
       saveState();
       renderProfileHero();
-      showToast('背景已更新');
+      showToast(T('profileToast07575c'));
     }
   );
 }

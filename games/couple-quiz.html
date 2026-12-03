@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>情侣相性问答</title>
+<style>
+/* ===== 情侶問答：版面（皮膚 tokens 由 game-theme.css 注入） ===== */
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--mz-bg, #f2f2f7);
+  color: var(--mz-text, #1d1d1f);
+  font-family: var(--mz-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.q-page {
+  min-height: 100%;
+  padding: calc(env(safe-area-inset-top, 0px) + 62px) 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  display: flex;
+  flex-direction: column;
+}
+
+.q-card {
+  background: var(--mz-surface, #fff);
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 20px;
+  padding: 18px 16px 16px;
+}
+
+.q-title {
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  margin: 2px 0 4px;
+}
+
+.q-subtitle {
+  text-align: center;
+  font-size: 12px;
+  color: var(--mz-text-3, #8e8e93);
+  letter-spacing: .05em;
+  margin-bottom: 14px;
+}
+
+.q-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.q-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--mz-chip, #f2f2f7);
+  color: var(--mz-text-2, #636366);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.q-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--mz-line, #ececec);
+}
+
+.q-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.q-row > .mz-input { flex: 1; min-width: 0; }
+.q-row > .mz-btn { flex: 0 0 auto; }
+
+.q-count {
+  width: 72px;
+  text-align: center;
+  border: 1px solid var(--mz-line-2, #e5e5ea);
+  background: var(--mz-surface, #fff);
+  border-radius: 999px;
+  padding: 7px 10px;
+  font-size: 14px;
+  color: inherit;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.q-bank-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.q-bank-tab {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--mz-line, #ececec);
+  background: transparent;
+  color: var(--mz-text-3, #8e8e93);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.q-bank-tab.active {
+  background: var(--mz-text, #1d1d1f);
+  border-color: var(--mz-text, #1d1d1f);
+  color: #fff;
+}
+
+.q-bank-panel { display: none; }
+.q-bank-panel.active { display: block; }
+
+.q-hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--mz-text-3, #8e8e93);
+  margin: 2px 0 8px;
+}
+
+.q-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.q-status {
+  font-size: 11px;
+  color: var(--mz-text-4, #c7c7cc);
+  margin-left: auto;
+}
+
+.q-gen-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.q-gen-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-gen-num {
+  width: 20px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--mz-text-4, #c7c7cc);
+  text-align: right;
+}
+
+.q-gen-item input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--mz-line, #ececec);
+  background: var(--mz-surface, #fff);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: inherit;
+  outline: none;
+}
+
+.q-start-tools { margin: 16px 0 10px; }
+.q-start-tools .q-status { margin-left: 0; }
+
+/* ===== 答題 ===== */
+.q-progress { margin-bottom: 14px; }
+
+.q-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--mz-text-3, #8e8e93);
+}
+
+.q-progress-label span:last-child { color: var(--mz-text-4, #c7c7cc); text-align: right; }
+
+.q-question {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .01em;
+  margin: 4px 0 14px;
+  word-break: break-word;
+}
+
+.q-answer { min-height: 88px; margin-bottom: 10px; }
+
+.q-block {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--mz-chip, #f2f2f7);
+  border-radius: 16px;
+}
+
+.q-block-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  color: var(--mz-text-3, #8e8e93);
+  margin-bottom: 4px;
+}
+
+.q-block-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--mz-text, #1d1d1f);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.q-block-text.loading { color: var(--mz-text-4, #c7c7cc); }
+
+.q-statusbar {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--mz-chip, #f2f2f7);
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--mz-text-3, #8e8e93);
+}
+
+.q-statusbar .s-item { display: inline-block; margin-right: 12px; }
+.q-statusbar .s-key { color: var(--mz-text-4, #c7c7cc); }
+.q-statusbar .s-val { color: var(--mz-text, #1d1d1f); margin-left: 2px; }
+.q-statusbar .s-div { color: var(--mz-text-4, #c7c7cc); margin-right: 10px; }
+
+.q-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.q-nav .mz-btn { flex: 1; }
+
+/* ===== 完成頁 ===== */
+.q-summary {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--mz-chip, #f2f2f7);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.q-qa { padding: 10px 0; border-bottom: 1px solid rgba(0, 0, 0, .05); }
+.q-qa:last-child { border-bottom: none; }
+.q-qa-q { font-size: 13px; font-weight: 600; }
+.q-qa-line { margin-top: 4px; font-size: 12px; line-height: 1.55; color: var(--mz-text-2, #636366); }
+.q-qa-who { font-weight: 600; color: var(--mz-text-3, #8e8e93); margin-right: 4px; }
+
+.q-scores {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.q-score {
+  flex: 1;
+  min-width: 84px;
+  background: var(--mz-surface, #fff);
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 16px;
+  padding: 12px;
+  text-align: center;
+}
+
+.q-score-value { font-size: 24px; font-weight: 300; letter-spacing: .04em; }
+.q-score-label { font-size: 10px; color: var(--mz-text-3, #8e8e93); letter-spacing: .3px; margin-top: 2px; }
+.q-score-bar { height: 3px; border-radius: 999px; background: var(--mz-line-2, #e5e5ea); margin-top: 8px; overflow: hidden; }
+.q-score-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--mz-text, #1d1d1f); transition: width .8s ease; }
+
+/* ===== Modal / sheet ===== */
+.q-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, .28);
+}
+
+.q-sheet-panel {
+  width: 100%;
+  max-height: 82%;
+  background: var(--mz-surface, #fff);
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  overflow: hidden;
+}
+
+.q-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--mz-line, #ececec);
+}
+
+.q-sheet-title { font-size: 16px; font-weight: 700; }
+
+.q-sheet-close {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: var(--mz-chip, #f2f2f7);
+  color: var(--mz-text-3, #8e8e93);
+  font-size: 13px;
+}
+
+.q-sheet-body {
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.q-history-item {
+  border: 1px solid var(--mz-line, #ececec);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.q-history-meta {
+  font-size: 11px;
+  color: var(--mz-text-3, #8e8e93);
+  margin-bottom: 4px;
+}
+
+.q-history-meta b { color: var(--mz-text, #1d1d1f); font-weight: 600; }
+
+.q-history-preview {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--mz-text-2, #636366);
+  max-height: 54px;
+  overflow: hidden;
+}
+
+.q-history-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+.q-history-detail {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mz-line, #ececec);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--mz-text-2, #636366);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.q-step { margin-bottom: 14px; padding-left: 10px; border-left: 2px solid var(--mz-line-2, #e5e5ea); }
+.q-step-num { display: block; font-size: 10px; color: var(--mz-text-4, #c7c7cc); letter-spacing: .4px; margin-bottom: 2px; }
+.q-step-text { font-size: 13px; line-height: 1.6; color: var(--mz-text-2, #636366); }
+
+@media (max-width: 360px) {
+  .q-title { font-size: 17px; }
+  .q-question { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+
+<div class="q-page">
+  <div class="q-card">
+    <!-- ===== 開始 ===== -->
+    <div id="startScreen">
+      <h1 class="q-title" data-i18n="gameQuizTitle">情侣相性问答</h1>
+      <div class="q-subtitle" data-i18n="gameQuizSubtitle">填写信息，然后开始</div>
+
+      <div class="q-source" id="sourceChips"></div>
+      <div class="q-hint" id="noContextHint" hidden data-i18n="gameQuizNoContext">未选择角色，将使用你的个人资料。</div>
+
+      <div class="q-section">
+        <div class="mz-label" data-i18n="gameQuizStyle">互动风格</div>
+        <div class="q-row">
+          <input class="mz-input" id="styleInput" data-i18n-placeholder="gameQuizStylePh" placeholder="自定义风格描述…">
+          <button class="mz-btn mz-btn-sm" id="styleBtn" data-i18n="gameQuizStyleGenerate">生成风格</button>
+        </div>
+      </div>
+
+      <div class="q-section">
+        <div class="q-row" style="justify-content:space-between">
+          <span class="mz-label" style="margin:0" data-i18n="gameQuizCount">答题数量</span>
+          <input class="q-count" id="countInput" type="number" inputmode="numeric" min="1" max="50" value="10">
+        </div>
+      </div>
+
+      <div class="q-section">
+        <div class="mz-label" data-i18n="gameQuizBank">题库选择</div>
+        <div class="q-bank-tabs" id="bankTabs">
+          <button type="button" class="q-bank-tab active" data-bank="preset1" data-i18n="gameQuizBankPreset">原始题库</button>
+          <button type="button" class="q-bank-tab" data-bank="preset2" data-i18n="gameQuizBankCustom">自定义题库</button>
+          <button type="button" class="q-bank-tab" data-bank="preset3" data-i18n="gameQuizBankAI">人设生成</button>
+        </div>
+
+        <div class="q-bank-panel active" id="panel-preset1">
+          <div class="q-hint" data-i18n="gameQuizBankPresetHint">内置 80 道预设题目</div>
+        </div>
+
+        <div class="q-bank-panel" id="panel-preset2">
+          <div class="q-hint" data-i18n="gameQuizBankCustomHint">每行一道题，可上传 txt</div>
+          <textarea class="mz-textarea" id="customInput" rows="5" data-i18n-placeholder="gameQuizBankCustomHint" placeholder="每行一道题，可上传 txt"></textarea>
+          <div class="q-toolbar">
+            <button type="button" class="mz-btn mz-btn-sm" id="uploadBtn" data-i18n="gameQuizUpload">上传 txt</button>
+            <input type="file" id="fileInput" accept=".txt" hidden>
+            <button type="button" class="mz-btn mz-btn-sm" id="saveCustomBtn" data-i18n="gameQuizSave">保存</button>
+            <span class="q-status" id="customStatus" data-i18n="gameQuizNotSaved">未保存</span>
+          </div>
+        </div>
+
+        <div class="q-bank-panel" id="panel-preset3">
+          <div class="q-hint" data-i18n="gameQuizBankAIHint">从双方人设生成题目</div>
+          <input class="mz-input" id="directionInput" data-i18n-placeholder="gameQuizDirectionPh" placeholder="例如：第一次约会…">
+          <div class="q-toolbar">
+            <button type="button" class="mz-btn mz-btn-sm mz-btn-primary" id="genQuestionsBtn" data-i18n="gameQuizGenerate">生成问题</button>
+            <button type="button" class="mz-btn mz-btn-sm" id="regenBtn" hidden data-i18n="gameQuizRegenerate">重新生成</button>
+            <button type="button" class="mz-btn mz-btn-sm" id="saveGenBtn" data-i18n="gameQuizSave">保存</button>
+            <span class="q-status" id="genStatus" data-i18n="gameQuizGenerateEmpty">点击「生成问题」创建题目</span>
+          </div>
+          <div class="q-gen-list" id="genList"></div>
+        </div>
+      </div>
+
+      <div class="q-toolbar q-start-tools">
+        <button type="button" class="mz-btn mz-btn-sm" id="tutorialBtn" data-i18n="gameQuizTutorial">使用教程</button>
+        <button type="button" class="mz-btn mz-btn-sm" id="historyBtn" data-i18n="gameQuizHistory">历史</button>
+        <span class="q-status" id="readyStatus" data-i18n="gameQuizReady">就绪</span>
+      </div>
+
+      <button type="button" class="mz-btn mz-btn-primary mz-btn-block" id="startBtn" data-i18n="gameQuizStart">开始</button>
+    </div>
+
+    <!-- ===== 答題 ===== -->
+    <div id="quizArea" hidden>
+      <div class="q-progress">
+        <div class="mz-progress"><div class="mz-progress-fill" id="progressFill"></div></div>
+        <div class="q-progress-label">
+          <span id="qCounter"></span>
+          <span id="styleHint"></span>
+        </div>
+      </div>
+
+      <div class="q-question" id="questionText"></div>
+      <textarea class="mz-textarea q-answer" id="answerInput" data-i18n-placeholder="gameQuizAnswerPh" placeholder="写下你的答案…"></textarea>
+      <button type="button" class="mz-btn mz-btn-primary mz-btn-block" id="submitBtn" data-i18n="gameQuizSubmit">提交</button>
+
+      <div class="q-block">
+        <div class="q-block-label" id="partnerAnswerLabel"></div>
+        <div class="q-block-text loading" id="partnerAnswerContent"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-block-label" id="partnerEvalLabel"></div>
+        <div class="q-block-text loading" id="partnerEvalContent"></div>
+      </div>
+
+      <div class="q-statusbar" id="statusBar" hidden></div>
+
+      <div class="q-nav">
+        <button type="button" class="mz-btn mz-btn-sm" id="replaceBtn" data-i18n="gameQuizReplace">换一题</button>
+        <button type="button" class="mz-btn mz-btn-sm mz-btn-primary" id="nextBtn" data-i18n="gameQuizNext">下一题</button>
+      </div>
+    </div>
+
+    <!-- ===== 完成 ===== -->
+    <div id="finishScreen" hidden>
+      <div class="q-title" data-i18n="gameQuizFinish">问答完成</div>
+      <div class="q-subtitle" id="finishSubtitle"></div>
+
+      <div class="q-summary" id="finishSummary"></div>
+      <div class="q-scores" id="scoreCards"></div>
+
+      <div class="q-block" id="partnerSummaryBox" hidden>
+        <div class="q-block-label" data-i18n="gameQuizSummary">第三方总结</div>
+        <div class="q-block-text loading" id="partnerSummaryContent"></div>
+      </div>
+
+      <div class="q-nav">
+        <button type="button" class="mz-btn mz-btn-sm" id="backBtn" data-i18n="gameQuizBackToSetup">返回设置</button>
+        <button type="button" class="mz-btn mz-btn-sm mz-btn-primary" id="restartBtn" data-i18n="gameQuizRestart">重新开始</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 歷史 ===== -->
+<div class="q-sheet" id="historySheet" hidden>
+  <div class="q-sheet-panel">
+    <div class="q-sheet-head">
+      <div class="q-sheet-title" data-i18n="gameQuizHistory">历史</div>
+      <button type="button" class="q-sheet-close" id="closeHistoryBtn">✕</button>
+    </div>
+    <div class="q-sheet-body" id="historyList"></div>
+  </div>
+</div>
+
+<!-- ===== 教程 ===== -->
+<div class="q-sheet" id="tutorialSheet" hidden>
+  <div class="q-sheet-panel">
+    <div class="q-sheet-head">
+      <div class="q-sheet-title" data-i18n="gameQuizTutorial">使用教程</div>
+      <button type="button" class="q-sheet-close" id="closeTutorialBtn">✕</button>
+    </div>
+    <div class="q-sheet-body">
+      <div class="q-step">
+        <span class="q-step-num">1 / 3</span>
+        <span class="q-step-text" data-i18n="gameQuizTutorialStep1">以你自己的身份回答每一题。</span>
+      </div>
+      <div class="q-step">
+        <span class="q-step-num">2 / 3</span>
+        <span class="q-step-text" data-i18n="gameQuizTutorialStep2">过程中可以换题或跳过。</span>
+      </div>
+      <div class="q-step">
+        <span class="q-step-num">3 / 3</span>
+        <span class="q-step-text" data-i18n="gameQuizTutorialStep3">完成后会生成总结与三项评分。</span>
+      </div>
+      <div class="q-hint" data-i18n="gameQuizHistoryHint">按账号保存；点记录可载入当时的设置。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== 題庫（原始 80 題，未改動） ===== */
+  var PRESET1 = [
+"两人的名字？","你们第一次见面的场景是？","对彼此的第一印象是？","开始在一起的契机？","对对方的称呼？","谁更黏人？","谁更擅长撒娇？","最喜欢对方哪一个部位？","说出对方一个优点。","谁在家中是老大？",
+"kiss时谁更主动？","最喜欢在哪种氛围下kiss？","在独处时谁更失控？","彼此最无法抗拒的瞬间是？","在亲密时你更偏向哪种模式？","谁做饭更好吃？","约会时谁负责选地方？","为彼此做过最浪漫的事是？","吵架时谁先低头？","两个人在一起做过最无聊的事是？",
+"对方做过最让你脸红的事是？","最有趣的一次亲密互动是？","如果对方突然挑衅你，你会怎样？","彼此最致命的武器？","两人最喜欢的共同活动？","一起去过最有趣的地方是？","第一次约会印象最深的一幕是？","彼此最想改掉的一个小毛病是？","生活中谁更会制造惊喜？","吵架时对方最常说的一句话是？",
+"两人谁更有耐心？","谁更擅长安慰对方？","两人能同时想到的一部电影是？","对方有什么无法抵抗的事情？","对方的酒量如何？","彼此的底线在哪？","谁更容易在公众场合失控？","亲密互动时谁更大胆？","对方最让你欲罢不能的瞬间是？","有做过什么疯狂的事吗？",
+"如果可以交换一天身份，你想做什么？","觉得自己和对方最像的地方是？","最想偷走对方的一个特点是？","你觉得对方的动物塑是什么？","对方有没有什么让你想打人的瞬间？","最想和对方尝试的新活动是？","两人有一起养过什么东西吗？","对方穿哪种风格的衣服最迷人？","在家谁做的家务更多？","最想偷偷观察对方的一个瞬间是？",
+"觉得对方什么时候最可爱？","有为对方偷偷做过什么事吗？","谁更容易被感动？","对方送过最让你惊喜的礼物是什么？","如果对方哭了，你会做什么？","你觉得对方最需要的东西是什么？","对方做过什么让你差点气炸？","有被对方的一句话戳中心窝吗？","你们最默契的一次合作是什么？","谁更容易吃醋？",
+"两人最荒唐的一次吵架是因为什么？","平时最常调侃对方的一点是？","对方做饭是什么水平？","约会谁更容易迟到？","对方有什么习惯让你又爱又恨？","谁更容易在游戏里面坑队友？","对方最喜欢的颜色是什么？","谁更容易在聚会上成为焦点？","两人第一次看对方手机的反应是？","对方最可爱的一次误解是什么？",
+"你们第一次牵手是什么感觉？","接吻时谁更主动？","觉得对方的声音如何？","有没有对对方一见钟情？","谁更擅长撩对方？","对方在你耳边说过什么让你心跳加速的话？","最想对对方说但是却没有说出口的一句话是？","有没有为了对方拒绝过什么诱惑？","觉得对方最撩人的时刻是？","谁的占有欲更强？"
+];
+
+  /* ===== 來源 / 語系 ===== */
+  var host = window.MizuHost || null;
+  var boot = (host && host.boot) || window.__MIZU_BOOT__ || {};
+  var ctx = boot.context || {};
+  var lang = function () { return host && host.lang ? host.lang() : (boot.lang || 'en'); };
+  var t = function (k, vars) { return host && host.t ? host.t(k, vars) : (k == null ? '' : k); };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  var partnerName = (ctx.character && ctx.character.name) || (lang() === 'zh' ? '伴侣' : 'Partner');
+  var myName = (ctx.user && ctx.user.name) || (lang() === 'zh' ? '我' : 'Me');
+  var partnerBlock = (ctx.character && ctx.character.personaBlock) || '';
+  var userBlock = (ctx.user && ctx.user.personaBlock) || '';
+  var worldbookText = (ctx.worldbook && ctx.worldbook.text) || '';
+  var apiLabel = (ctx.api && (ctx.api.name || ctx.api.model)) || '';
+
+  /* ===== 狀態 ===== */
+  var S = {
+    bank: 'preset1',
+    count: 10,
+    style: '',
+    questions: [],
+    answers: [],
+    partnerAnswers: [],
+    partnerEvals: [],
+    partnerStatus: [],
+    index: 0,
+    finished: false,
+    submitting: false,
+    scores: null,
+    genQuestions: []
+  };
+
+  var toastTimer = null;
+  function toast(msg, dur) {
+    // 用 host toast（App 底部膠囊）；沒有 host 時退回頁內提示
+    if (host && host.toast) { host.toast(msg); return; }
+    var el = $('readyStatus');
+    if (el) {
+      var prev = el.textContent;
+      el.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.textContent = prev; }, dur || 1600);
+    }
+  }
+
+  function pickRandom(arr, n) {
+    var s = arr.slice();
+    for (var i = s.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = s[i]; s[i] = s[j]; s[j] = tmp;
+    }
+    return s.slice(0, n);
+  }
+
+  // 依序執行，避免同一時間打多個 AI 請求（中轉站常因此回 400/429）
+  function runSequential(tasks) {
+    var results = [];
+    return tasks.reduce(function (chain, task) {
+      return chain.then(function () {
+        return task().then(function (v) { results.push(v); });
+      });
+    }, Promise.resolve()).then(function () { return results; });
+  }
+
+  /* ===== 本地資料（localStorage 由 runtime shim 接管，按帳號/遊戲隔離） ===== */
+  function readKv(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw == null) return fallback;
+      return JSON.parse(raw);
+    } catch (e) { return fallback; }
+  }
+
+  function writeKv(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ===== DOM ===== */
+  var startScreen = $('startScreen');
+  var quizArea = $('quizArea');
+  var finishScreen = $('finishScreen');
+  var styleInput = $('styleInput');
+  var countInput = $('countInput');
+  var customInput = $('customInput');
+  var customStatus = $('customStatus');
+  var directionInput = $('directionInput');
+  var genList = $('genList');
+  var genStatus = $('genStatus');
+  var progressFill = $('progressFill');
+  var qCounter = $('qCounter');
+  var styleHint = $('styleHint');
+  var questionText = $('questionText');
+  var answerInput = $('answerInput');
+  var submitBtn = $('submitBtn');
+  var partnerAnswerLabel = $('partnerAnswerLabel');
+  var partnerAnswerContent = $('partnerAnswerContent');
+  var partnerEvalLabel = $('partnerEvalLabel');
+  var partnerEvalContent = $('partnerEvalContent');
+  var statusBar = $('statusBar');
+  var finishSummary = $('finishSummary');
+  var finishSubtitle = $('finishSubtitle');
+  var scoreCards = $('scoreCards');
+  var partnerSummaryBox = $('partnerSummaryBox');
+  var partnerSummaryContent = $('partnerSummaryContent');
+  var historySheet = $('historySheet');
+  var historyList = $('historyList');
+  var tutorialSheet = $('tutorialSheet');
+
+  /* ===== 來源 chips ===== */
+  function renderSourceChips() {
+    var box = $('sourceChips');
+    if (!box) return;
+    var chips = [];
+    function chip(text) {
+      if (!text) return;
+      chips.push('<span class="q-source-chip">' + esc(text) + '</span>');
+    }
+    chip(ctx.character ? ctx.character.name : t('gameQuizNoContext'));
+    chip(ctx.mask ? ctx.mask.name : '');
+    chip((ctx.worldbook && ctx.worldbook.names && ctx.worldbook.names.length)
+      ? ctx.worldbook.names.join(' · ')
+      : '');
+    chip(apiLabel ? (apiLabel + (ctx.api && ctx.api.model ? ' · ' + ctx.api.model : '')) : t('gameRuntimeNoAPI'));
+    box.innerHTML = chips.join('');
+    var hint = $('noContextHint');
+    if (hint) hint.hidden = !!ctx.character;
+  }
+
+  /* ===== 系統提示（角色人設 + 用戶人設 + 世界書 + 風格） ===== */
+  function systemPrompt(inCharacter, short) {
+    var parts = [];
+    if (inCharacter) {
+      parts.push(partnerBlock || ('[Character Profile]\nName: ' + partnerName));
+    }
+    if (userBlock) parts.push(userBlock);
+    if (worldbookText) parts.push(worldbookText);
+    if (S.style) parts.push('Interaction style: ' + S.style);
+    if (inCharacter) {
+      parts.push('You are ' + partnerName + '. Reply in first person as this character, to ' + myName + '. Stay consistent with the persona and world above. Match the language of the conversation.');
+    } else {
+      parts.push('You are a warm, observant mutual friend of ' + myName + ' and ' + partnerName + '.');
+    }
+    if (short) parts.push('Keep the reply 50-100 words. Speech only, no action description, no quotation marks.');
+    return parts.join('\n\n---\n\n');
+  }
+
+  function aiChat(userPrompt, opts) {
+    opts = opts || {};
+    if (!host || !host.chat) return Promise.reject(new Error(t('gameRuntimeNoAPI')));
+    var sys = systemPrompt(opts.inCharacter !== false, !!opts.short);
+    return host.chat([
+      { role: 'system', content: sys },
+      { role: 'user', content: userPrompt }
+    ], { temperature: 0.8, maxTokens: opts.maxTokens || 700 });
+  }
+
+  function setBusy(on) {
+    if (host && host.busy) { try { host.busy(!!on); } catch (e) {} }
+  }
+
+  /* ===== 題庫 UI ===== */
+  function setBank(bank) {
+    S.bank = bank;
+    document.querySelectorAll('.q-bank-tab').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-bank') === bank);
+    });
+    document.querySelectorAll('.q-bank-panel').forEach(function (p) {
+      p.classList.toggle('active', p.id === 'panel-' + bank);
+    });
+    if (bank === 'preset2') loadCustom();
+    if (bank === 'preset3') loadGenerated();
+  }
+
+  function updateCustomStatus() {
+    var list = getCustomBank();
+    if (customStatus) {
+      customStatus.textContent = list.length ? t('gameQuizSavedCount', { n: list.length }) : t('gameQuizNotSaved');
+    }
+  }
+
+  function getCustomBank() {
+    if (customInput && customInput.value.trim()) {
+      return customInput.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    var saved = readKv('quiz_custom', null);
+    return Array.isArray(saved) ? saved : [];
+  }
+
+  function loadCustom() {
+    var saved = readKv('quiz_custom', null);
+    if (Array.isArray(saved) && saved.length && customInput && !customInput.value.trim()) {
+      customInput.value = saved.join('\n');
+    }
+    updateCustomStatus();
+  }
+
+  function saveCustom() {
+    var lines = (customInput ? customInput.value : '').split('\n')
+      .map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!lines.length) { toast(t('gameQuizEmptyBank')); return; }
+    if (writeKv('quiz_custom', lines.slice(0, 200))) {
+      updateCustomStatus();
+      toast(t('gameQuizSaved'));
+    } else {
+      toast(t('gameQuizFailed', { msg: 'quota' }));
+    }
+  }
+
+  function loadGenerated() {
+    var saved = readKv('quiz_gen', null);
+    if (Array.isArray(saved) && saved.length) S.genQuestions = saved.slice(0, 200);
+    renderGenList();
+  }
+
+  function renderGenList() {
+    if (!genList) return;
+    if (!S.genQuestions.length) {
+      genList.innerHTML = '<div class="q-hint" data-i18n="gameQuizGenerateEmpty">' + esc(t('gameQuizGenerateEmpty')) + '</div>';
+      if (genStatus) genStatus.textContent = t('gameQuizGenerateEmpty');
+      var rb = $('regenBtn');
+      if (rb) rb.hidden = true;
+      return;
+    }
+    genList.innerHTML = S.genQuestions.map(function (q, i) {
+      return '<div class="q-gen-item"><span class="q-gen-num">' + (i + 1) + '</span>' +
+        '<input class="q-gen-input" data-index="' + i + '" value="' + esc(q) + '"></div>';
+    }).join('');
+    if (genStatus) genStatus.textContent = t('gameQuizGeneratedCount', { n: S.genQuestions.length });
+    var rb2 = $('regenBtn');
+    if (rb2) rb2.hidden = false;
+  }
+
+  function readGenList() {
+    if (!genList) return;
+    genList.querySelectorAll('.q-gen-input').forEach(function (el) {
+      var i = parseInt(el.getAttribute('data-index'), 10);
+      if (!isNaN(i) && i >= 0 && i < S.genQuestions.length) {
+        S.genQuestions[i] = el.value.trim();
+      }
+    });
+  }
+
+  function saveGenerated() {
+    readGenList();
+    var list = S.genQuestions.filter(function (q) { return q; });
+    if (!list.length) { toast(t('gameQuizEmptyBank')); return; }
+    S.genQuestions = list;
+    if (writeKv('quiz_gen', list.slice(0, 200))) {
+      renderGenList();
+      toast(t('gameQuizSaved'));
+    } else {
+      toast(t('gameQuizFailed', { msg: 'quota' }));
+    }
+  }
+
+  /* ===== AI：生成風格 / 生成題目 ===== */
+  function generateStyle() {
+    if (!host || !host.chat) { toast(t('gameRuntimeNoAPI')); return; }
+    var btn = $('styleBtn');
+    if (btn && btn.disabled) return;
+    if (btn) { btn.disabled = true; btn.textContent = t('gameQuizGenerating'); }
+    setBusy(true);
+    aiChat(
+      'Write one short sentence describing how ' + myName + ' and ' + partnerName +
+      ' interact day to day, based on both personas. Max 30 characters. No quotes, no labels.',
+      { inCharacter: false, maxTokens: 120 }
+    ).then(function (text) {
+      var clean = String(text || '').replace(/["'“”]/g, '').trim().slice(0, 120);
+      if (clean && styleInput) styleInput.value = clean;
+      toast(t('gameQuizSaved'));
+    }).catch(function (e) {
+      toast(t('gameQuizFailed', { msg: (e && e.message) || 'error' }));
+    }).then(function () {
+      setBusy(false);
+      if (btn) { btn.disabled = false; btn.textContent = t('gameQuizStyleGenerate'); }
+    });
+  }
+
+  function generateQuestions() {
+    if (!host || !host.chat) { toast(t('gameRuntimeNoAPI')); return; }
+    var btn = $('genQuestionsBtn');
+    if (btn && btn.disabled) return;
+    var count = clampCount();
+    var genCount = Math.min(80, Math.max(count + 5, count * 2));
+    var direction = (directionInput && directionInput.value.trim()) || 'daily couple life';
+    if (btn) { btn.disabled = true; btn.textContent = t('gameQuizGenerating'); }
+    if (genStatus) genStatus.textContent = t('gameQuizGenerating');
+    setBusy(true);
+    aiChat(
+      'Generate ' + genCount + ' couple quiz questions.\n' +
+      'User: ' + myName + '.\nPartner: ' + partnerName + '.\n' +
+      'Direction: ' + direction + '.\n' +
+      'Requirements: questionnaire style, start with "you" or "who", never "I"; fit both personas; each question on its own line; no numbering, no extra text. Write the questions in the same language as the direction text.',
+      { inCharacter: false, maxTokens: 1600 }
+    ).then(function (text) {
+      var lines = String(text || '').split('\n')
+        .map(function (s) { return s.replace(/^\s*\d+[\.、\)]\s*/, '').trim(); })
+        .filter(Boolean);
+      if (!lines.length) throw new Error('EMPTY');
+      S.genQuestions = lines.slice(0, 200);
+      renderGenList();
+      toast(t('gameQuizGeneratedCount', { n: S.genQuestions.length }));
+    }).catch(function (e) {
+      if (genStatus) genStatus.textContent = t('gameQuizFailed', { msg: (e && e.message) || 'error' });
+      toast(t('gameQuizFailed', { msg: (e && e.message) || 'error' }));
+    }).then(function () {
+      setBusy(false);
+      if (btn) { btn.disabled = false; btn.textContent = t('gameQuizGenerate'); }
+    });
+  }
+
+  /* ===== 開始 / 重置 ===== */
+  function clampCount() {
+    var n = parseInt(countInput && countInput.value, 10);
+    if (!isFinite(n)) n = 10;
+    n = Math.max(1, Math.min(50, n));
+    if (countInput) countInput.value = n;
+    return n;
+  }
+
+  function pickBank() {
+    if (S.bank === 'preset2') {
+      var custom = getCustomBank();
+      if (!custom.length) { toast(t('gameQuizEmptyBank')); return null; }
+      return custom;
+    }
+    if (S.bank === 'preset3') {
+      readGenList();
+      var gen = S.genQuestions.filter(Boolean);
+      if (!gen.length) { toast(t('gameQuizEmptyBank')); return null; }
+      return gen;
+    }
+    return PRESET1;
+  }
+
+  function startQuiz() {
+    var count = clampCount();
+    if (host && host.isStandalone && host.isStandalone()) {
+      // 允許在 App 外預覽題庫，但無法呼叫 AI
+    }
+    if (!ctx.api && host && !host.isStandalone()) {
+      toast(t('gameRuntimeNoAPI'));
+    }
+    var bank = pickBank();
+    if (!bank) return;
+
+    S.count = count;
+    S.style = (styleInput && styleInput.value.trim()) || '';
+    writeKv('quiz_style', S.style);
+    writeKv('quiz_bank', S.bank);
+    writeKv('quiz_count', S.count);
+
+    var picked = pickRandom(bank, Math.min(count, bank.length));
+    S.questions = picked;
+    S.answers = new Array(picked.length).fill('');
+    S.partnerAnswers = new Array(picked.length).fill(null);
+    S.partnerEvals = new Array(picked.length).fill(null);
+    S.partnerStatus = new Array(picked.length).fill(null);
+    S.index = 0;
+    S.finished = false;
+    S.submitting = false;
+    S.scores = null;
+
+    startScreen.hidden = true;
+    finishScreen.hidden = true;
+    quizArea.hidden = false;
+    partnerSummaryBox.hidden = true;
+    partnerSummaryContent.textContent = '';
+    scoreCards.innerHTML = '';
+    finishSummary.innerHTML = '';
+    renderQuestion();
+  }
+
+  function backToStart() {
+    startScreen.hidden = false;
+    quizArea.hidden = true;
+    finishScreen.hidden = true;
+    S.finished = false;
+    S.questions = [];
+    S.answers = [];
+    S.partnerAnswers = [];
+    S.partnerEvals = [];
+    S.partnerStatus = [];
+    S.index = 0;
+    S.scores = null;
+  }
+
+  /* ===== 答題 ===== */
+  function renderLabels() {
+    if (partnerAnswerLabel) partnerAnswerLabel.textContent = partnerName + ' · ' + t('gameQuizPartnerAnswer');
+    if (partnerEvalLabel) partnerEvalLabel.textContent = partnerName + ' · ' + t('gameQuizPartnerEval');
+  }
+
+  function renderQuestion() {
+    if (S.finished) return;
+    var i = S.index;
+    var total = S.questions.length;
+    questionText.textContent = (i + 1) + '. ' + S.questions[i];
+    answerInput.value = S.answers[i] || '';
+    submitBtn.disabled = false;
+    submitBtn.textContent = t('gameQuizSubmit');
+
+    if (S.partnerAnswers[i]) {
+      partnerAnswerContent.textContent = S.partnerAnswers[i];
+      partnerAnswerContent.className = 'q-block-text';
+    } else {
+      partnerAnswerContent.textContent = t('gameQuizWaiting');
+      partnerAnswerContent.className = 'q-block-text loading';
+    }
+    if (S.partnerEvals[i]) {
+      partnerEvalContent.textContent = S.partnerEvals[i];
+      partnerEvalContent.className = 'q-block-text';
+    } else {
+      partnerEvalContent.textContent = t('gameQuizWaiting');
+      partnerEvalContent.className = 'q-block-text loading';
+    }
+
+    if (S.partnerStatus[i]) renderStatusBar(i);
+    else statusBar.hidden = true;
+
+    var pct = total ? ((i + 1) / total) * 100 : 0;
+    progressFill.style.width = pct + '%';
+    qCounter.textContent = t('gameQuizProgress', { n: i + 1, total: total });
+    if (styleHint) styleHint.textContent = S.style || '';
+    renderLabels();
+    try { answerInput.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function renderStatusBar(i) {
+    var st = S.partnerStatus[i];
+    if (!st) { statusBar.hidden = true; return; }
+    statusBar.hidden = false;
+    var parts = [
+      [t('gameQuizStatusThought'), st.thought],
+      [t('gameQuizStatusLove'), st.love],
+      [t('gameQuizStatusHeartbeat'), st.heartbeat],
+      [t('gameQuizStatusPossession'), st.possession]
+    ];
+    statusBar.innerHTML = parts.map(function (p, idx) {
+      return '<span class="s-item"><span class="s-key">' + esc(p[0]) + '</span>' +
+        '<span class="s-val">' + esc(p[1] || '—') + '</span></span>' +
+        (idx < parts.length - 1 ? '<span class="s-div">|</span>' : '');
+    }).join('');
+  }
+
+  function parseStatus(text) {
+    var parts = String(text || '').split('|').map(function (s) { return s.trim(); });
+    return {
+      thought: parts[0] || '—',
+      love: parts[1] || '—',
+      heartbeat: parts[2] || '—',
+      possession: parts[3] || '—'
+    };
+  }
+
+  function setPartnerLoading() {
+    partnerAnswerContent.textContent = '…';
+    partnerAnswerContent.className = 'q-block-text loading';
+    partnerEvalContent.textContent = '…';
+    partnerEvalContent.className = 'q-block-text loading';
+    statusBar.hidden = false;
+    statusBar.innerHTML = '<span class="s-key">' + esc(t('gameQuizGenerating')) + '</span>';
+  }
+
+  function submitAnswer() {
+    if (S.finished || S.submitting) return;
+    var i = S.index;
+    var ans = (answerInput.value || '').trim();
+    if (!ans) { toast(t('gameQuizSubmitFirst')); return; }
+    S.answers[i] = ans;
+
+    S.submitting = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = t('gameQuizGenerating');
+    setPartnerLoading();
+    setBusy(true);
+
+    var q = S.questions[i];
+    runSequential([
+      function () {
+        return aiChat('Answer this question as yourself, in first person. Question: ' + q, { short: true, maxTokens: 260 });
+      },
+      function () {
+        return aiChat('As my partner, react to my answer below. Speak your feelings directly.\nQuestion: ' + q + '\nMy answer: ' + ans, { short: true, maxTokens: 260 });
+      },
+      function () {
+        return aiChat('Produce a short status report as my partner, in exactly four parts separated by "|":\n1. one sentence of what you are thinking\n2. affection (number + word)\n3. heartbeat (number + word)\n4. possessiveness (number + word)\nExample: thinking how cute you are | 90 completely smitten | 82 slightly faster | 75 want you all to myself', { short: true, maxTokens: 200 });
+      }
+    ]).then(function (res) {
+      S.partnerAnswers[i] = String(res[0] || '').trim();
+      S.partnerEvals[i] = String(res[1] || '').trim();
+      S.partnerStatus[i] = parseStatus(res[2]);
+      if (S.index === i && !S.finished) {
+        partnerAnswerContent.textContent = S.partnerAnswers[i] || '—';
+        partnerAnswerContent.className = 'q-block-text';
+        partnerEvalContent.textContent = S.partnerEvals[i] || '—';
+        partnerEvalContent.className = 'q-block-text';
+        renderStatusBar(i);
+      }
+    }).catch(function (e) {
+      if (S.index === i && !S.finished) {
+        var msg = t('gameQuizFailed', { msg: (e && e.message) || 'error' });
+        partnerAnswerContent.textContent = msg;
+        partnerAnswerContent.className = 'q-block-text';
+        partnerEvalContent.textContent = '—';
+        partnerEvalContent.className = 'q-block-text';
+        statusBar.hidden = true;
+      }
+    }).then(function () {
+      setBusy(false);
+      S.submitting = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = t('gameQuizSubmit');
+    });
+  }
+
+  function goNext() {
+    if (S.finished || S.submitting) return;
+    if (!S.answers[S.index]) { toast(t('gameQuizSubmitFirst')); return; }
+    if (S.index < S.questions.length - 1) {
+      S.index++;
+      renderQuestion();
+    } else {
+      showFinish();
+    }
+  }
+
+  function replaceQuestion() {
+    if (S.finished || S.submitting) return;
+    var i = S.index;
+    var proceed = function () {
+      var bank = pickBank() || PRESET1;
+      var pool = bank.filter(function (q) { return q !== S.questions[i]; });
+      if (!pool.length) pool = bank;
+      S.questions[i] = pool[Math.floor(Math.random() * pool.length)];
+      S.answers[i] = '';
+      S.partnerAnswers[i] = null;
+      S.partnerEvals[i] = null;
+      S.partnerStatus[i] = null;
+      renderQuestion();
+    };
+    if ((S.answers[i] || '').trim() && host && host.confirm) {
+      host.confirm({
+        title: t('gameQuizReplace'),
+        text: t('gameQuizSubmitFirst'),
+        ok: t('gameConfirm'),
+        cancel: t('gameCancel')
+      }).then(function (ok) { if (ok) proceed(); });
+    } else {
+      proceed();
+    }
+  }
+
+  /* ===== 完成 ===== */
+  function showFinish() {
+    S.finished = true;
+    quizArea.hidden = true;
+    finishScreen.hidden = false;
+    finishSubtitle.textContent = partnerName + ' × ' + myName + ' · ' + S.questions.length;
+    progressFill.style.width = '100%';
+
+    finishSummary.innerHTML = S.questions.map(function (q, i) {
+      var ua = S.answers[i] || '';
+      var pa = S.partnerAnswers[i] || '—';
+      var ev = S.partnerEvals[i] || '—';
+      return '<div class="q-qa">' +
+        '<div class="q-qa-q">' + (i + 1) + '. ' + esc(q) + '</div>' +
+        '<div class="q-qa-line"><span class="q-qa-who">' + esc(myName) + '</span>' + esc(ua || '—') + '</div>' +
+        '<div class="q-qa-line"><span class="q-qa-who">' + esc(partnerName) + '</span>' + esc(pa) + '</div>' +
+        '<div class="q-qa-line"><span class="q-qa-who">' + esc(t('gameQuizPartnerEval')) + '</span>' + esc(ev) + '</div>' +
+      '</div>';
+    }).join('');
+
+    partnerSummaryBox.hidden = false;
+    partnerSummaryContent.textContent = t('gameQuizSummaryLoading');
+    partnerSummaryContent.className = 'q-block-text loading';
+    setBusy(true);
+
+    var qaText = '';
+    S.questions.forEach(function (q, i) {
+      qaText += 'Q: ' + q + '\n' + myName + ': ' + (S.answers[i] || '—') + '\n' + partnerName + ': ' + (S.partnerAnswers[i] || '—') + '\n\n';
+    });
+
+    var summaryPromise = aiChat(
+      'As a mutual friend, write a 100-300 character summary of this couple questionnaire. ' +
+      'Write from the perspective of "the two of you as I see you" — warm, observant, not second person.\n\n' + qaText,
+      { inCharacter: false, maxTokens: 600 }
+    );
+    var scorePromise = aiChat(
+      'Score this couple questionnaire on three metrics, each 0-100, separated by "|":\n1. compatibility\n2. chemistry\n3. sweetness\nFormat: 85|72|90\n\n' + qaText,
+      { inCharacter: false, maxTokens: 60 }
+    );
+
+    Promise.all([summaryPromise, scorePromise]).then(function (res) {
+      var summary = String(res[0] || '').trim();
+      partnerSummaryContent.textContent = summary || '—';
+      partnerSummaryContent.className = 'q-block-text';
+      var parts = String(res[1] || '').split('|').map(function (s) { return s.trim(); });
+      S.scores = {
+        compatibility: parts[0] || '—',
+        chemistry: parts[1] || '—',
+        sweetness: parts[2] || '—'
+      };
+      renderScores(S.scores);
+      saveHistory(summary);
+      toast(t('gameQuizSummary'));
+    }).catch(function (e) {
+      partnerSummaryContent.textContent = t('gameQuizFailed', { msg: (e && e.message) || 'error' });
+      partnerSummaryContent.className = 'q-block-text';
+      saveHistory('');
+    }).then(function () {
+      setBusy(false);
+    });
+  }
+
+  function renderScores(scores) {
+    if (!scores || !scoreCards) return;
+    var items = [
+      { label: t('gameQuizScoreCompat'), value: scores.compatibility },
+      { label: t('gameQuizScoreChemistry'), value: scores.chemistry },
+      { label: t('gameQuizScoreSweet'), value: scores.sweetness }
+    ];
+    scoreCards.innerHTML = items.map(function (it) {
+      var n = Math.max(0, Math.min(100, parseInt(it.value, 10) || 0));
+      return '<div class="q-score">' +
+        '<div class="q-score-value">' + esc(it.value || '—') + '</div>' +
+        '<div class="q-score-label">' + esc(it.label) + '</div>' +
+        '<div class="q-score-bar"><div class="q-score-fill" style="width:' + n + '%"></div></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ===== 歷史（存 kv，不含 API key） ===== */
+  function getHistory() {
+    var h = readKv('quiz_history', []);
+    return Array.isArray(h) ? h : [];
+  }
+
+  function saveHistory(summary) {
+    var rec = {
+      ts: Date.now(),
+      partnerName: partnerName,
+      myName: myName,
+      bank: S.bank,
+      style: S.style,
+      summary: String(summary || '').slice(0, 800),
+      scores: S.scores || null,
+      qa: S.questions.slice(0, 8).map(function (q, i) {
+        return {
+          q: String(q).slice(0, 100),
+          u: String(S.answers[i] || '').slice(0, 200),
+          p: String(S.partnerAnswers[i] || '').slice(0, 200),
+          e: String(S.partnerEvals[i] || '').slice(0, 150)
+        };
+      })
+    };
+    var list = getHistory();
+    list.unshift(rec);
+    var ok = writeKv('quiz_history', list.slice(0, 5));
+    if (!ok) writeKv('quiz_history', list.slice(0, 2));
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts).toLocaleString(lang() === 'zh' ? 'zh-CN' : undefined, { hour12: false });
+    } catch (e) { return ''; }
+  }
+
+  function renderHistory() {
+    var list = getHistory();
+    if (!list.length) {
+      historyList.innerHTML = '<div class="mz-empty">' + esc(t('gameQuizHistoryEmpty')) + '</div>';
+      return;
+    }
+    historyList.innerHTML = list.map(function (item, idx) {
+      var preview = item.summary ? esc(item.summary.slice(0, 80)) + (item.summary.length > 80 ? '…' : '') : '—';
+      return '<div class="q-history-item">' +
+        '<div class="q-history-meta"><b>' + esc(item.partnerName || partnerName) + '</b> · ' +
+          esc(formatTime(item.ts)) + ' · ' + esc(item.bank || 'preset1') + '</div>' +
+        '<div class="q-history-preview">' + preview + '</div>' +
+        '<div class="q-history-actions">' +
+          '<button type="button" class="mz-btn mz-btn-sm" data-use="' + idx + '">' + esc(t('gameQuizUseConfig')) + '</button>' +
+          '<button type="button" class="mz-btn mz-btn-sm" data-view="' + idx + '">' + esc(t('gameQuizViewDetail')) + '</button>' +
+          '<button type="button" class="mz-btn mz-btn-sm" data-del="' + idx + '">' + esc(t('delete')) + '</button>' +
+        '</div>' +
+        '<div class="q-history-detail" id="q-detail-' + idx + '" hidden>' +
+          (item.qa || []).map(function (p, i) {
+            return '<div>' + (i + 1) + '. ' + esc(p.q) + '\n  ' + esc(item.myName || myName) + ': ' + esc(p.u || '—') +
+              '\n  ' + esc(item.partnerName || partnerName) + ': ' + esc(p.p || '—') + '</div>';
+          }).join('') +
+          (item.summary ? '\n\n' + esc(t('gameQuizSummary')) + ': ' + esc(item.summary) : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    historyList.querySelectorAll('[data-use]').forEach(function (btn) {
+      btn.onclick = function () {
+        var idx = parseInt(btn.getAttribute('data-use'), 10);
+        var rec = getHistory()[idx];
+        if (!rec) return;
+        if (styleInput) styleInput.value = rec.style || '';
+        if (rec.bank) setBank(rec.bank);
+        toast(t('gameQuizUseConfig'));
+        hideHistory();
+      };
+    });
+    historyList.querySelectorAll('[data-view]').forEach(function (btn) {
+      btn.onclick = function () {
+        var idx = parseInt(btn.getAttribute('data-view'), 10);
+        var d = $('q-detail-' + idx);
+        if (!d) return;
+        var open = !d.hidden;
+        d.hidden = open;
+        btn.textContent = open ? t('gameQuizViewDetail') : t('gameQuizCollapse');
+      };
+    });
+    historyList.querySelectorAll('[data-del]').forEach(function (btn) {
+      btn.onclick = function () {
+        var idx = parseInt(btn.getAttribute('data-del'), 10);
+        var list2 = getHistory();
+        if (host && host.confirm) {
+          host.confirm({ title: t('gameQuizDeleteRecord'), text: '', ok: t('delete'), cancel: t('gameCancel') })
+            .then(function (ok) {
+              if (!ok) return;
+              list2.splice(idx, 1);
+              writeKv('quiz_history', list2);
+              renderHistory();
+            });
+        } else {
+          list2.splice(idx, 1);
+          writeKv('quiz_history', list2);
+          renderHistory();
+        }
+      };
+    });
+  }
+
+  function showHistory() { renderHistory(); historySheet.hidden = false; }
+  function hideHistory() { historySheet.hidden = true; }
+  function showTutorial() { tutorialSheet.hidden = false; }
+  function hideTutorial() { tutorialSheet.hidden = true; }
+
+  /* ===== 初始化 ===== */
+  function init() {
+    // 先套用字典，再渲染動態文字（避免 applyI18n 蓋掉 JS 算出來的狀態文字）
+    if (host && host.applyI18n) host.applyI18n();
+
+    renderSourceChips();
+
+    var savedStyle = readKv('quiz_style', '');
+    if (typeof savedStyle === 'string' && styleInput) styleInput.value = savedStyle;
+    S.style = (styleInput && styleInput.value.trim()) || '';
+
+    var savedBank = readKv('quiz_bank', null);
+    if (savedBank) S.bank = savedBank;
+    else if (boot.options && boot.options.bank) S.bank = boot.options.bank;
+
+    var savedCount = readKv('quiz_count', null);
+    var count = savedCount || (boot.options && boot.options.questionCount) || 10;
+    count = Math.max(1, Math.min(50, parseInt(count, 10) || 10));
+    if (countInput) countInput.value = count;
+
+    setBank(S.bank || 'preset1');
+    loadCustom();
+    loadGenerated();
+    renderLabels();
+    renderSourceChips();
+
+    // 事件
+    $('startBtn').addEventListener('click', startQuiz);
+    $('styleBtn').addEventListener('click', generateStyle);
+    $('genQuestionsBtn').addEventListener('click', generateQuestions);
+    $('regenBtn').addEventListener('click', generateQuestions);
+    $('saveCustomBtn').addEventListener('click', saveCustom);
+    $('saveGenBtn').addEventListener('click', saveGenerated);
+    $('uploadBtn').addEventListener('click', function () { $('fileInput').click(); });
+    $('fileInput').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var lines = String(ev.target.result || '').split('\n')
+          .map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!lines.length) { toast(t('gameQuizEmptyBank')); return; }
+        customInput.value = lines.join('\n');
+        updateCustomStatus();
+        toast(t('gameQuizSavedCount', { n: lines.length }));
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.querySelectorAll('.q-bank-tab').forEach(function (b) {
+      b.addEventListener('click', function () { setBank(b.getAttribute('data-bank')); });
+    });
+
+    submitBtn.addEventListener('click', submitAnswer);
+    answerInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitAnswer(); }
+    });
+    $('replaceBtn').addEventListener('click', replaceQuestion);
+    $('nextBtn').addEventListener('click', goNext);
+    $('restartBtn').addEventListener('click', startQuiz);
+    $('backBtn').addEventListener('click', backToStart);
+    $('historyBtn').addEventListener('click', showHistory);
+    $('closeHistoryBtn').addEventListener('click', hideHistory);
+    historySheet.addEventListener('click', function (e) { if (e.target === historySheet) hideHistory(); });
+    $('tutorialBtn').addEventListener('click', showTutorial);
+    $('closeTutorialBtn').addEventListener('click', hideTutorial);
+    tutorialSheet.addEventListener('click', function (e) { if (e.target === tutorialSheet) hideTutorial(); });
+
+    if (host && host.onLangChange) {
+      host.onLangChange(function () {
+        if (host.applyI18n) host.applyI18n();
+        renderSourceChips();
+        renderLabels();
+        renderGenList();
+        updateCustomStatus();
+        if (!quizArea.hidden) renderQuestion();
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

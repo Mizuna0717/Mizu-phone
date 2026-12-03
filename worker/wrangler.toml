@@ -1,0 +1,11 @@
+name = "mizuphone-social-link"
+main = "social-link-worker.js"
+compatibility_date = "2024-11-01"
+
+# 選用設定（建議用 wrangler secret put 設定，不要寫死在檔案裡）
+#   wrangler secret put SOCIAL_LINK_TOKEN     # 設定後請求需帶 ?token=...
+#
+# [vars]
+# CACHE_TTL_SECONDS = "300"
+# PARSE_TIMEOUT_MS = "12000"
+# RATE_LIMIT_PER_MINUTE = "30"

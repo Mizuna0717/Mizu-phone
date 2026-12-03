@@ -16,6 +16,16 @@ function esc(s) {
   return d.innerHTML;
 }
 
+// ★ 屬性值跳脫（for value="..." / placeholder="..."）
+function escAttr(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function fmtMsg(t) {
   return esc(t).replace(/\n/g, '<br>');
 }
@@ -59,3 +69,24 @@ function previewAvatarFile(inp, cb) {
     r.readAsDataURL(inp.files[0]);
   }
 }
+
+// ★ 修复 iOS 光标乱跳的终极 autoGrow
+window.autoGrow = function(el) {
+  if (!el) return;
+  // 不要用 'auto'，用 '1px' 可以避免 iOS 瞬间重绘导致光标跳到开头
+  el.style.height = '1px';
+  // 加上 padding 修正
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px'; 
+};
+
+// ★ 防止 iOS 输入法拼音阶段触发发送或重绘
+document.addEventListener('compositionstart', function(e) {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') {
+    e.target.dataset.isComposing = 'true';
+  }
+});
+document.addEventListener('compositionend', function(e) {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') {
+    e.target.dataset.isComposing = 'false';
+  }
+});

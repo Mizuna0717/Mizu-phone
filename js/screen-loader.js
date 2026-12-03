@@ -146,6 +146,39 @@ function onRealLoadComplete() {
 }
 
 // ══════════════════════════════════════════════
+//  ★ 破快取版本號（SW 是 cache-first，URL 不變就永遠吃舊檔）
+//  用 /version.json 的 current 當 build stamp，附加到每個 screen / script 的 URL，
+//  部署後新版本自然成為新的 cache key，不會再「改了程式碼卻還跑舊版」。
+// ══════════════════════════════════════════════
+async function _resolveBuildStamp() {
+    if (window.__MIZU_BUILD) return window.__MIZU_BUILD;
+    try {
+        var r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) {
+            var d = await r.json();
+            var v = d && (d.current || d.buildTime || d.version);
+            if (v) {
+                window.__MIZU_BUILD = String(v);
+                return window.__MIZU_BUILD;
+            }
+        }
+    } catch (e) {
+        console.warn('[screen-loader] version.json 讀取失敗，改用日期戳:', e && e.message);
+    }
+    window.__MIZU_BUILD = new Date().toISOString().slice(0, 10);
+    return window.__MIZU_BUILD;
+}
+
+var BUILD_STAMP = await _resolveBuildStamp();
+
+function _withBuild(url) {
+    if (!BUILD_STAMP) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + encodeURIComponent(BUILD_STAMP);
+}
+
+console.log('[screen-loader] 🏷 build stamp:', BUILD_STAMP);
+
+// ══════════════════════════════════════════════
 //  HTML / JS 加载
 // ══════════════════════════════════════════════
 
@@ -163,8 +196,6 @@ var screenFragments = [
     'screens/game.html',
     'screens/phone.html',
     'screens/meeting.html',
-    'screens/meeting-settings.html',
-    'screens/meeting-manage.html',
     'screens/couple.html',
     'screens/archive.html',
     'screens/cloud.html',
@@ -180,7 +211,18 @@ var screenFragments = [
     'screens/chat-config.html',
     'screens/phone-message.html',
     'screens/together.html',
+    'screens/plaza.html',
+    'screens/channel.html',
     'screens/chat-settings.html',
+    'screens/yume.html',
+    'screens/yume-settings.html',
+    'screens/yume-feed-detail.html',
+    'screens/yume-chat.html',
+    'screens/yume-chat-settings.html',
+    'screens/yume-memory.html',
+    'screens/yume-memory-edit.html',
+    'screens/yume-worldbook.html',
+    'screens/yume-wb-edit.html',
 ];
 
 var globalFragments = [
@@ -190,17 +232,18 @@ var globalFragments = [
 ];
 
 function loadFragment(url) {
+    var target = _withBuild(url);
     return new Promise(function (resolve) {
         if (typeof fetch === 'function' && location.protocol !== 'file:') {
-            fetch(url)
+            fetch(target)
                 .then(function (r) {
                     if (!r.ok) throw new Error(r.status);
                     return r.text();
                 })
                 .then(resolve)
-                .catch(function () { loadByXHR(url, resolve); });
+                .catch(function () { loadByXHR(target, resolve); });
         } else {
-            loadByXHR(url, resolve);
+            loadByXHR(target, resolve);
         }
     });
 }
@@ -268,6 +311,7 @@ var scripts = [
     'js/state.js',
     'js/utils.js',
     'js/i18n.js',
+    'js/api-error.js',
     'js/ui.js',
     'js/prompt.js',
     'js/api.js',
@@ -279,6 +323,7 @@ var scripts = [
     'js/chat-parse.js',
     'js/chat-render.js',
     'js/chat-actions.js',
+    'js/chat-together-invite.js',
     'js/chat-ai.js',
     'js/bubble-menu.js',
     'js/chat-extras.js',
@@ -291,7 +336,11 @@ var scripts = [
     'js/meeting.js',
     'js/home.js',
     'js/phone.js',
+    'js/phone-context.js',
+    'js/phone-app-utils.js',
+    'js/phone-detail.js',
     'js/memory.js',
+    'js/mood.js',
     'js/chat-config.js',
     'js/chat-settings.js',
     'js/social-utils.js',
@@ -313,20 +362,59 @@ var scripts = [
     'js/phone-music.js',
     'js/phone-travel.js',
     'js/phone-shopping.js',
+    'js/phone-diary.js',
+    'js/phone-photos.js',
+    'js/phone-videos.js',
+    'js/phone-browser.js',
+    'js/phone-books.js',
+    'js/phone-games.js',
+    'js/phone-podcast.js',
+    'js/phone-maps.js',
+    'js/phone-clock.js',
+    'js/phone-health.js',
+    'js/phone-fitness.js',
+    'js/phone-meditation.js',
+    'js/phone-recipes.js',
+    'js/phone-translator.js',
+    'js/phone-files.js',
+    'js/phone-recorder.js',
+    'js/phone-news.js',
+    'js/phone-settings.js',
+    'js/phone-check-agent.js',
+    'js/phone-contacts.js',
+    'js/phone-reminders.js',
     'js/together.js',
+    'js/together-bridge.js',
     'js/shop.js',
     'js/char-import.js',
     'js/forum.js',
+    'js/mcp-core.js',
     'js/mcp.js',
+    'js/plaza.js',
+    'js/channel-data.js',
+    'js/channel.js',
+    'js/channel-ai.js',
+    'js/ao3-prompt.js',
+    'js/ao3.js',
+    'js/ao3-chat-bridge.js',
+    'js/silent-keepalive.js',
+    'js/yume.js',
+    'js/yume-ai.js',
+    'js/yume-memory.js',
+    'js/yume-worldbook.js',
+    'js/game-catalog.js',
+    'js/game-bridge.js',
+    'js/game.js',
     'js/init.js',
 ];
 
 scripts.forEach(function(src) {
-    if (!document.querySelector('link[rel="preload"][href="' + src + '"]')) {
+    var href = _withBuild(src);
+    if (!document.querySelector('link[rel="preload"][href="' + href + '"]')) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'script';
-        link.href = src;
+        link.href = href;
         document.head.appendChild(link);
     }
 });
@@ -336,7 +424,8 @@ var _dupeCount = 0;
 for (var k = 0; k < scripts.length; k++) {
     await (function(scriptSrc) {
         return new Promise(function (resolve) {
-            if (document.querySelector('script[src="' + scriptSrc + '"]')) {
+            var src = _withBuild(scriptSrc);
+            if (document.querySelector('script[src="' + src + '"]')) {
                 _dupeCount++;
                 console.warn('[screen-loader] ⚠️ 跳过重复脚本:', scriptSrc);
                 resolve();
@@ -344,7 +433,7 @@ for (var k = 0; k < scripts.length; k++) {
             }
 
             var s = document.createElement('script');
-            s.src = scriptSrc;
+            s.src = src;
             s.onload = function () { resolve(); };
             s.onerror = function () {
                 console.error('❌ JS 加载失败:', scriptSrc);

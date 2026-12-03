@@ -63,26 +63,28 @@
     _connected = false;
 
     if (!url || !key) {
-      throw new Error('URL 和 Key 不能为空');
+      throw new Error(T('cloudEmptyUrl'));
     }
 
     url = String(url).trim().replace(/\/+$/, '');
     key = String(key).trim();
 
     if (!/^https?:\/\/.+/i.test(url)) {
-      throw new Error('URL 格式无效，须以 https:// 开头');
+      throw new Error(T('cloudUrlInvalid'));
     }
     if (key.length < 30) {
-      throw new Error('Key 太短，请使用完整的 anon public key');
+      throw new Error(T('cloudKeyShort'));
     }
 
     var lib = window.supabase;
     if (!lib || typeof lib.createClient !== 'function') {
+      // i18n-ignore-start
       throw new Error(
         'Supabase JS 库未加载。\n' +
         '请确认 HTML 中已引入:\n' +
         '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>'
       );
+      // i18n-ignore-end
     }
 
     _client = lib.createClient(url, key);
@@ -144,46 +146,46 @@
   //  4. 友好错误信息（Storage 版）
   // ═══════════════════════════════════════════
   function _friendlyError(err) {
-    if (!err) return '未知错误';
+    if (!err) return T('apiErrUnknownTitle');
     var m      = err.message || err.msg || err.error || String(err);
     var code   = err.code || '';
     var status = err.statusCode || err.status || '';
 
     // Bucket 不存在
     if (m.indexOf('Bucket not found') > -1 || m.indexOf('bucket') > -1 && m.indexOf('not found') > -1) {
-      return '存储桶 "' + BUCKET + '" 不存在。\n请在 Supabase → Storage 中创建名为 "' + BUCKET + '" 的公共桶。';
+      return Tf('cloudBucketNotFound', { bucket: BUCKET });
     }
     // 对象不存在
     if (m.indexOf('Object not found') > -1 || m.indexOf('not found') > -1 && String(status) === '404') {
-      return '云端未找到该账号的备份文件。';
+      return T('cloudToast4eb1c3');
     }
     // RLS / 权限
     if (m.indexOf('permission denied') > -1 || m.indexOf('policy') > -1 ||
         m.indexOf('Unauthorized') > -1 || m.indexOf('security') > -1 ||
         String(status) === '403') {
-      return '权限不足。请检查存储桶 "' + BUCKET + '" 的 RLS 策略是否允许匿名读写。';
+      return Tf('cloudRlsPermission', { bucket: BUCKET });
     }
     if (m.indexOf('violates') > -1 && m.indexOf('policy') > -1) {
-      return '操作被 RLS 策略拒绝。请为存储桶 "' + BUCKET + '" 添加允许匿名访问的策略。';
+      return Tf('cloudRlsRejected', { bucket: BUCKET });
     }
     // 网络
     if (m.indexOf('FetchError') > -1 || m.indexOf('Failed to fetch') > -1 ||
         m.indexOf('NetworkError') > -1 || m.indexOf('ERR_NAME') > -1 ||
         m.indexOf('ENOTFOUND') > -1) {
-      return '网络错误 — 请检查网络连接和 Supabase URL 是否正确。';
+      return T('cloudNetworkError');
     }
     // API Key
     if (m.indexOf('Invalid API key') > -1 || m.indexOf('apikey') > -1 ||
         m.indexOf('invalid_api_key') > -1 || String(status) === '401') {
-      return 'API Key 无效 — 请使用 Supabase → Settings → API 中的 anon public key。';
+      return T('cloudApiKeyInvalid');
     }
     // JWT
     if (m.indexOf('JWT') > -1 || m.indexOf('token') > -1) {
-      return 'Key 格式错误 — 应为以 eyJ 开头的长 JWT 字符串。';
+      return T('cloudKeyFormat');
     }
     // 文件过大（Storage 默认 50MB 限制，可在 Supabase 项目设置中调整）
     if (m.indexOf('Payload Too Large') > -1 || String(status) === '413') {
-      return '文件过大。Supabase Storage 默认单文件上限 50MB，请在项目设置中调整。';
+      return T('cloudFileTooLarge');
     }
     // 泛用
     return m.length > 300 ? m.substring(0, 300) + '…' : m;
@@ -194,7 +196,7 @@
   // ═══════════════════════════════════════════
   function _fmtTime(iso) {
     if (typeof window._shortTime === 'function') return window._shortTime(iso);
-    if (!iso) return '暂无';
+    if (!iso) return T('cloudTextb8d614');
     var d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
     var p = function (n) { return String(n).padStart(2, '0'); };
@@ -234,6 +236,10 @@
       keys.forEach(function (k) { if (data[k] !== undefined) state[k] = data[k]; });
     }
 
+    // ★ 舊雲端備份沒有車道資料 → 重置為預設（避免沿用目前帳號的懸空綁定）
+    if (data.apiLanes === undefined) {
+      state.apiLanes = { version: 1, memory: null, vision: null, custom: {} };
+    }
     if (typeof window._validateState === 'function') window._validateState();
     return true;
   }
@@ -257,8 +263,8 @@
 
     var us = document.getElementById('cloudUploadSub');
     var ds = document.getElementById('cloudDownloadSub');
-    if (us) us.textContent = enabled ? '将当前数据备份到云端存储' : '请先配置云端连接';
-    if (ds) ds.textContent = enabled ? '从云端存储恢复备份数据' : '请先配置云端连接';
+    if (us) us.textContent = enabled ? T('cloudDomeeecb7') : T('cloudText9899f2');
+    if (ds) ds.textContent = enabled ? T('cloudDom073313') : T('cloudText9899f2');
   }
 
   // ═══════════════════════════════════════════
@@ -277,12 +283,12 @@
       else                          dot.style.background = '#c7c7cc';
     }
     if (text) {
-      if (connected === true)       text.textContent = '已连接';
-      else if (connected === false) text.textContent = '连接失败';
-      else                          text.textContent = '未连接云端';
+      if (connected === true)       text.textContent = T('cloudDom3a0391');
+      else if (connected === false) text.textContent = T('cloudDomaf073a');
+      else                          text.textContent = T('cloudDom9b8a51');
     }
-    if (upEl) upEl.textContent = lastUpload  || '暂无';
-    if (dnEl) dnEl.textContent = lastDownload || '暂无';
+    if (upEl) upEl.textContent = lastUpload || T('cloudTextb8d614');
+    if (dnEl) dnEl.textContent = lastDownload || T('cloudTextb8d614');
     if (szEl) szEl.textContent = dataSize     || '--';
 
     _connected = !!connected;
@@ -317,12 +323,12 @@
     var key = keyEl.value.trim();
 
     if (!url || !key) {
-      showToast('请填写完整的 URL 和 Anon Key');
+      showToast(T('cloudToast69bbf9'));
       return;
     }
 
     _saveConfig(url, key);
-    showToast('配置已保存');
+    showToast(T('cloudToast7fe631'));
     testCloudConnection();
   }
 
@@ -333,14 +339,14 @@
     var cfg = _loadConfig();
     if (!cfg || !cfg.url || !cfg.anonKey) {
       _updateStatus(null);
-      showToast('请先配置连接信息');
+      showToast(T('cloudToastf4d382'));
       return;
     }
 
     var dot  = document.getElementById('cloudStatusDot');
     var text = document.getElementById('cloudStatusText');
     if (dot)  dot.style.background = '#ff9500';
-    if (text) text.textContent     = '连接中…';
+    if (text) text.textContent     = T('cloudDom0aff14');
 
     // 1) 创建客户端
     try {
@@ -348,7 +354,7 @@
     } catch (e) {
       console.error('[Cloud] Init failed:', e.message);
       _updateStatus(false);
-      showToast('初始化失败: ' + e.message);
+      showToast(Tf('cloudInitFailed', { error: e.message }));
       return;
     }
 
@@ -374,12 +380,12 @@
 
       var meta = _loadMeta();
       _updateStatus(true, meta.lastUpload, meta.lastDownload, meta.dataSize);
-      showToast('云端连接成功');
+      showToast(T('cloudToaste30252'));
 
     } catch (e) {
       console.error('[Cloud] Connection test exception:', e);
       _updateStatus(false);
-      showToast('连接失败: ' + _friendlyError(e));
+      showToast(Tf('cloudConnectFailed', { error: _friendlyError(e) }));
       _client = null;
     }
   }
@@ -389,13 +395,13 @@
   // ═══════════════════════════════════════════
   async function cloudUpload() {
     if (!_connected || !_client) {
-      showToast('请先连接云端');
+      showToast(T('cloudToast066c8b'));
       return;
     }
 
     var accountId = accountStore.currentAccountId;
     if (!accountId) {
-      showToast('无活动账号');
+      showToast(T('cloudToaste022a2'));
       return;
     }
 
@@ -403,12 +409,12 @@
     var sizeStr   = _fmtBytes(sizeBytes);
 
     _showConfirm(
-      '上传至云端',
-      '将当前账号的所有数据上传至云端存储。\n如果云端已有该账号的备份，将被覆盖。\n\n当前数据大小：' + sizeStr,
-      '开始上传',
+      T('cloudText51ee68'),
+      Tf('cloudUploadConfirm', { size: sizeStr }),
+      T('cloudStartUpload'),
       async function () {
         var sub = document.getElementById('cloudUploadSub');
-        if (sub) sub.textContent = '正在上传…';
+        if (sub) sub.textContent = T('cloudDomeed60f');
         _setButtonsEnabled(false);
 
         var startTime = Date.now();
@@ -449,15 +455,15 @@
           var chats = Object.keys(payload.chats || {}).length;
           console.log('[Cloud] ✅ Upload OK |', _fmtBytes(jsonStr.length),
             '|', chars, 'chars |', chats, 'chats | took', elapsed + 's');
-          showToast('上传成功 (' + _fmtBytes(jsonStr.length) + ', ' + elapsed + 's)');
+          showToast(Tf('cloudUploadOk', { size: _fmtBytes(jsonStr.length), secs: elapsed }));
 
         } catch (e) {
           console.error('[Cloud] Upload failed:', e);
-          showToast('上传失败: ' + _friendlyError(e));
+          showToast(Tf('cloudUploadFailed', { error: _friendlyError(e) }));
         }
 
         _setButtonsEnabled(true);
-        if (sub) sub.textContent = '将当前数据备份到云端存储';
+        if (sub) sub.textContent = T('cloudDomeeecb7');
       }
     );
   }
@@ -467,18 +473,18 @@
   // ═══════════════════════════════════════════
   async function cloudDownload() {
     if (!_connected || !_client) {
-      showToast('请先连接云端');
+      showToast(T('cloudToast066c8b'));
       return;
     }
 
     var accountId = accountStore.currentAccountId;
     if (!accountId) {
-      showToast('无活动账号');
+      showToast(T('cloudToaste022a2'));
       return;
     }
 
     var sub = document.getElementById('cloudDownloadSub');
-    if (sub) sub.textContent = '正在检查云端数据…';
+    if (sub) sub.textContent = T('cloudDom0afeed');
 
     try {
       var filePath = _getFilePath(accountId);
@@ -494,8 +500,8 @@
         // 404 = 文件不存在
         if (errMsg.indexOf('Object not found') > -1 || errMsg.indexOf('not found') > -1 ||
             String(resp.error.statusCode || resp.error.status) === '404') {
-          showToast('云端暂无该账号的备份文件');
-          if (sub) sub.textContent = '从云端存储恢复备份数据';
+          showToast(T('cloudToast4eb1c3'));
+          if (sub) sub.textContent = T('cloudDom073313');
           return;
         }
         console.error('[Cloud] Download error:', JSON.stringify(resp.error));
@@ -508,12 +514,12 @@
       try {
         cloudData = JSON.parse(text);
       } catch (parseErr) {
-        throw new Error('云端文件 JSON 解析失败: ' + parseErr.message);
+        throw new Error(Tf('cloudJsonParseFailed', { error: parseErr.message }));
       }
 
       if (!cloudData || typeof cloudData !== 'object') {
-        showToast('云端数据为空或已损坏');
-        if (sub) sub.textContent = '从云端存储恢复备份数据';
+        showToast(T('cloudToast9f2083'));
+        if (sub) sub.textContent = T('cloudDom073313');
         return;
       }
 
@@ -523,7 +529,7 @@
       var cloudMasks = (cloudData.masks || []).length;
       var cloudSize  = _fmtBytes(text.length);
 
-      if (sub) sub.textContent = '从云端存储恢复备份数据';
+      if (sub) sub.textContent = T('cloudDom073313');
 
       console.log('[Cloud] Cloud data downloaded |', cloudSize,
         '| time:', cloudTime,
@@ -531,22 +537,16 @@
 
       // 弹出确认框
       _showConfirm(
-        '从云端下载',
-        '云端备份信息：\n'
-          + '• 备份时间：' + _fmtTime(cloudTime) + '\n'
-          + '• 角色数量：' + cloudChars + '\n'
-          + '• 对话数量：' + cloudChats + '\n'
-          + '• 面具数量：' + cloudMasks + '\n'
-          + '• 文件大小：' + cloudSize + '\n\n'
-          + '⚠️ 下载将覆盖当前本地所有数据！',
-        '确认下载',
+        T('cloudTextf2f914'),
+        Tf('cloudDownloadConfirm', { time: _fmtTime(cloudTime), chars: cloudChars, chats: cloudChats, masks: cloudMasks, size: cloudSize }),
+        T('cloudConfirmDownload'),
         function () {
-          if (sub) sub.textContent = '正在恢复数据…';
+          if (sub) sub.textContent = T('cloudDom70faa6');
           _setButtonsEnabled(false);
 
           try {
             var ok = _importState(cloudData);
-            if (!ok) throw new Error('数据导入失败');
+            if (!ok) throw new Error(T('cloudImportFailed'));
 
             saveState(true);
 
@@ -568,22 +568,22 @@
             }
 
             console.log('[Cloud] ✅ Download OK | chars:', cloudChars, '| chats:', cloudChats);
-            showToast('下载成功，数据已恢复');
+            showToast(T('cloudToastaeccd0'));
 
           } catch (e) {
             console.error('[Cloud] Import failed:', e);
-            showToast('数据恢复失败: ' + e.message);
+            showToast(Tf('cloudRestoreFailed', { error: e.message }));
           }
 
           _setButtonsEnabled(true);
-          if (sub) sub.textContent = '从云端存储恢复备份数据';
+          if (sub) sub.textContent = T('cloudDom073313');
         }
       );
 
     } catch (e) {
       console.error('[Cloud] Download error:', e);
-      showToast('下载失败: ' + _friendlyError(e));
-      if (sub) sub.textContent = '从云端存储恢复备份数据';
+      showToast(Tf('cloudDownloadFailed', { error: _friendlyError(e) }));
+      if (sub) sub.textContent = T('cloudDom073313');
     }
   }
 
@@ -645,10 +645,10 @@
         '<div style="display:flex;border-top:1px solid #ececec">' +
           '<button id="cloudConfirmCancelBtn" style="flex:1;padding:14px;border:none;' +
             'background:none;font-size:15px;color:#888;cursor:pointer;font-family:inherit;' +
-            'border-right:1px solid #ececec;transition:background .12s">取消</button>' +
+            'border-right:1px solid #ececec;transition:background .12s">' + T('cancel') + '</button>' +
           '<button id="cloudConfirmOkBtn" style="flex:1;padding:14px;border:none;' +
             'background:none;font-size:15px;color:#1d1d1f;font-weight:600;cursor:pointer;' +
-            'font-family:inherit;transition:background .12s">' + (confirmText || '确认') + '</button>' +
+            'font-family:inherit;transition:background .12s">' + (confirmText || T('chatText051831')) + '</button>' +
         '</div>' +
       '</div>';
 

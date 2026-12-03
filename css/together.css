@@ -1043,6 +1043,14 @@
   padding-top: 2px;
   min-width: 0;
 }
+.tg-vl-meta {
+  font-size: 11px;
+  color: #8e8e93;
+  margin-top: 2px;
+  min-height: 14px;
+}
+.tg-vl-item.active .tg-vl-meta { color: #007aff; }
+.tg-vl-item.active .tg-vl-thumb { outline: 2px solid #007aff; outline-offset: -2px; }
 
 
 /* ═══════════════════════════════════════
@@ -1370,6 +1378,175 @@
 .tg-parse-playlist-btn:disabled {
   opacity: .45;
   cursor: not-allowed;
+}
+
+
+/* ═══════════════════════════════════════
+   Phase 1 · Listen / Watch / Read polish
+   ═══════════════════════════════════════ */
+
+/* ── 歌詞卡：限制高度 + 平滑滾動，長歌詞不撐爆頁面 ── */
+.tg-lyrics-card {
+  max-height: 264px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-right: 14px;
+}
+.tg-lyrics-card::-webkit-scrollbar { width: 0; height: 0; }
+.tg-lyric-line { transition: opacity .25s ease; }
+.tg-lyric-line:not(.active) { opacity: .62; }
+
+/* ── ALL TRACKS：播放中高亮 + 跳動動畫 ── */
+.tg-playlist-item { transition: background .18s, transform .12s; }
+.tg-playlist-item:active { transform: scale(.995); }
+.tg-playlist-item.tg-pl-active .tg-pl-title  { color: #007aff; }
+.tg-playlist-item.tg-pl-active .tg-pl-artist { color: #5a5a5f; }
+.tg-playlist-item.tg-pl-active .tg-pl-cover  { box-shadow: 0 0 0 2px rgba(0,122,255,.4); }
+.tg-pl-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.tg-pl-bars span {
+  width: 3px;
+  border-radius: 1.5px;
+  background: #007aff;
+  animation: tg-bar .9s ease-in-out infinite;
+}
+.tg-pl-bars span:nth-child(1) { height: 55%;  animation-delay: -.35s; }
+.tg-pl-bars span:nth-child(2) { height: 100%; animation-delay: -.10s; }
+.tg-pl-bars span:nth-child(3) { height: 70%;  animation-delay: -.55s; }
+@keyframes tg-bar {
+  0%, 100% { transform: scaleY(.35); }
+  50%      { transform: scaleY(1); }
+}
+#togetherListen.tg-paused .tg-pl-bars span { animation-play-state: paused; }
+
+/* ── 音量條：可點擊 / 可拖曳 ── */
+.tg-volume-track { cursor: pointer; position: relative; touch-action: none; }
+.tg-volume-track::after {           /* 加大可點範圍，不影響外觀 */
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -9px; bottom: -9px;
+}
+.tg-volume-fill { transition: width .08s linear; }
+
+/* ── 影片清單：縮圖 + 可點 ── */
+.tg-vl-item { cursor: pointer; border-radius: 10px; }
+.tg-vl-item:active { background: rgba(0,0,0,.03); }
+.tg-vl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* ── 影片進度條：加大可點 / 可拖曳範圍 ── */
+.tg-vc-progress { cursor: pointer; position: relative; touch-action: none; }
+.tg-vc-progress::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -10px; bottom: -10px;
+}
+.tg-vc-fill { transition: width .1s linear; }
+.tg-video-controls #tgVideoPlayBtn svg path { fill: rgba(255,255,255,.85); stroke: none; }
+.tg-video-controls .tg-vc-btn:disabled { opacity: .35; cursor: default; }
+
+/* ── 閱讀器：固定版心高度 + 分頁文字區 ── */
+.tg-page-card {
+  /* 有明確高度～分頁才有依據；用 clamp 讓小螢幕不會超過視窗 */
+  height: clamp(300px, 56vh, 440px);
+  min-height: 0;
+  overflow: hidden;
+}
+.tg-chapter-title {
+  min-height: 20px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3a3a3c;
+}
+.tg-novel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: var(--tg-read-fs, 16px);
+  line-height: 1.9;
+  color: #3a3a3c;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  letter-spacing: .2px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* 量測用的隱藏節點（分頁計算） */
+.tg-novel-measure {
+  position: absolute !important;
+  left: -9999px !important;
+  top: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  letter-spacing: .2px;
+}
+.tg-page-btn:disabled { opacity: .4; }
+
+/* ── 目錄（章節） ── */
+.tg-toc {
+  max-height: 320px;                 /* 章節多時自己捲動，不把整頁撐長 */
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.tg-toc::-webkit-scrollbar { width: 0; height: 0; }
+.tg-toc-item { cursor: pointer; }
+.tg-toc-item:active { background: rgba(255,255,255,.7); }
+.tg-toc-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #8e8e93;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-toc-item.active .tg-toc-name { color: #3a3a3c; font-weight: 600; }
+.tg-toc-empty { font-size: 12px; color: #a0a0a5; padding: 10px 2px; }
+
+/* ── 書本切換 chips ── */
+.tg-book-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.tg-book-list:empty { display: none; }
+.tg-book-chip {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6e6e73;
+  background: rgba(255,255,255,.5);
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.tg-book-chip.active {
+  background: #3a3a3c;
+  border-color: #3a3a3c;
+  color: #fff;
 }
 
 

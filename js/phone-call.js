@@ -162,8 +162,8 @@
     return '<div class="pcall-detail">' +
       '<div class="pcall-detail-scroll">' +
         '<div class="pcall-detail-error">' +
-          '<div class="pcall-detail-error-text">详情未生成或生成失败</div>' +
-          '<button class="pcall-detail-retry-btn" onclick="event.stopPropagation();pcallRetryDetail(\'' + _pcallEscape(call.id) + '\')">生成详情</button>' +
+          '<div class="pcall-detail-error-text">' + T('phoneCallHtml3bab69') + '</div>' +
+          '<button class="pcall-detail-retry-btn" onclick="event.stopPropagation();pcallRetryDetail(\'' + _pcallEscape(call.id) + '\')">' + T('phoneCallGenDetail') + '</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -179,22 +179,22 @@
     if (call.status === 'missed') {
       if (d.voicemail && String(d.voicemail).trim()) {
         h += '<div class="pcall-voicemail">' +
-          '<div class="pcall-voicemail-label">留言</div>' +
+          '<div class="pcall-voicemail-label">' + T('phoneCallHtml260622') + '</div>' +
           '<div class="pcall-voicemail-text">' + _pcallEscape(d.voicemail) + '</div>' +
         '</div>';
       } else {
-        h += '<div class="pcall-voicemail-empty">（无留言）</div>';
+        h += '<div class="pcall-voicemail-empty">' + T('phoneCallHtmle2734c') + '</div>';
       }
     } else {
       var transcript = Array.isArray(d.transcript) ? d.transcript : [];
       if (transcript.length === 0) {
-        h += '<div class="pcall-voicemail-empty">（无对白）</div>';
+        h += '<div class="pcall-voicemail-empty">' + T('phoneCallHtml524a83') + '</div>';
       } else {
         transcript.forEach(function(line){
           var speakerRaw = (line.speaker || '').toLowerCase();
           var isOwner = (speakerRaw === 'owner');
           var speakerName = isOwner
-            ? (d._ownerName || '我')
+            ? (d._ownerName || T('forumMe'))
             : (call.contactNickname && call.contactNickname !== call.contactName
                 ? call.contactNickname
                 : call.contactName);
@@ -274,14 +274,14 @@
     })();
 
     var contactLabel = call.contactNickname && call.contactNickname !== call.contactName
-      ? call.contactName + ' (备注: ' + call.contactNickname + ')'
+      ? call.contactName + ' (备注: ' + call.contactNickname + ')' // i18n-ignore
       : call.contactName;
 
     var langRule = ownerLang === 'zh'
       ? '   - Phone owner is Chinese → write Chinese ONLY.\n'
       : '   - Phone owner speaks a NON-Chinese language.\n' +
         '     ALL text MUST be in native language FIRST, then Chinese translation in parentheses.\n' +
-        '     Format: "こんにちは (你好)" / "Hello (你好)"\n';
+        '     Format: "こんにちは (你好)" / "Hello (你好)"\n'; // i18n-ignore
 
     var taskBlock = isMissed
       ? '=== TASK (MISSED CALL) ===\n' +
@@ -324,13 +324,10 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); call._detailLoading = false; call._detail = { _error: true }; return; }
 
-    var oid = (typeof _pmsgOwnerCharId === 'function') ? _pmsgOwnerCharId() : '__no_owner__';
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(oid, 15) : [];
-    var historyBlock = '';
-    if (recent.length > 0) {
-      historyBlock = '=== RECENT iMESSAGE ===\n';
-      recent.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 15 });
+    var historyBlock = _pctx.chatHistoryBlock;
+    if (_pctx.memoryBlock) {
+      historyBlock = '=== MEMORY (long-term & recent) ===\n' + _pctx.memoryBlock + '\n\n' + historyBlock;
     }
 
     var prompt = _pcallBuildDetailPrompt(call, ownerInfo, historyBlock);
@@ -422,13 +419,13 @@
   // ══════════════════════════════════════════════
   //  9. 一次性 Prompt（列表 + 全部详情）
   // ══════════════════════════════════════════════
-  function _pcallBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk) {
+  function _pcallBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk, memoryBlock) {
     var ownerName = ownerInfo.name;
     var ownerLang = ownerInfo.lang;
     var ownerBlock = ownerInfo.block;
 
     var contactsText = contacts.map(function(c, i){
-      var nick = (c.nickname && c.nickname !== c.name) ? ' (备注: ' + c.nickname + ')' : '';
+      var nick = (c.nickname && c.nickname !== c.name) ? ' (备注: ' + c.nickname + ')' : ''; // i18n-ignore
       return (i + 1) + '. ' + c.name + nick + ' [familiarity: ' + c.familiarity + ']';
     }).join('\n');
 
@@ -437,7 +434,7 @@
       : '   - Phone owner speaks a NON-Chinese language.\n' +
         '     ALL text (dialogue, voicemail, thoughts) MUST be in the speaker\'s native language FIRST,\n' +
         '     then a Chinese translation in parentheses on the SAME line.\n' +
-        '     Format: "こんにちは (你好)" / "Hello (你好)" / "안녕 (你好)"\n';
+        '     Format: "こんにちは (你好)" / "Hello (你好)" / "안녕 (你好)"\n'; // i18n-ignore
 
     var prompt =
       'You are generating a REALISTIC CALL HISTORY for a phone owner.\n' +
@@ -446,6 +443,8 @@
       '=== PHONE OWNER ===\n' + ownerBlock + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent) ===\n' + memoryBlock + '\n\n' : '') +
 
       historyBlock +
 
@@ -457,11 +456,11 @@
       'NOT every contact needs a call.\n\n' +
 
       '=== HOW MANY CALLS TOTAL — read phone owner personality ===\n' +
-      '   - Very social / extroverted / outgoing / talkative / 热情开朗 / 社交达人\n' +
+      '   - Very social / extroverted / outgoing / talkative / 热情开朗 / 社交达人\n' + // i18n-ignore
       '       → 12-16 calls total\n' +
       '   - Moderately social / ordinary\n' +
       '       → 8-12 calls total\n' +
-      '   - Introverted / quiet / cold / antisocial / 孤僻冷漠 / 不善社交\n' +
+      '   - Introverted / quiet / cold / antisocial / 孤僻冷漠 / 不善社交\n' + // i18n-ignore
       '       → 5-8 calls total\n\n' +
 
       '=== CALLS PER CONTACT (by familiarity) ===\n' +
@@ -534,21 +533,17 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recentHistory = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 15) : [];
-    var historyBlock = '';
-    if (recentHistory.length > 0) {
-      historyBlock = '=== RECENT iMESSAGE (owner ↔ user) ===\n';
-      recentHistory.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 15 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
-    var prompt = _pcallBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk);
+    var prompt = _pcallBuildPrompt(ownerInfo, contacts, historyBlock, worldbookBlk, memoryBlock);
     console.log('[rollCallHistory] prompt 长度:', prompt.length, '| 联系人数:', contacts.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollCallHistory] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollCallHistory] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollCallHistory] raw reply 长度:', rawReply.length);
 

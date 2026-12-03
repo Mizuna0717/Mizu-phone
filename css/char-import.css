@@ -371,3 +371,211 @@
   fill: none;
   display: block;
 }
+
+/* ═══════════════════════════════════════
+   世界書條目編輯器（input / textarea 版）
+   ═══════════════════════════════════════ */
+.wb-entry-list {
+  padding: 0 16px;
+}
+
+.wb-entry-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 12px 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+}
+
+.wb-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.wb-entry-idx {
+  font-size: 12px;
+  color: #8e8e93;
+  min-width: 18px;
+}
+
+.wb-entry-mini {
+  border: none;
+  background: #f2f2f7;
+  color: #3a3a3c;
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.wb-entry-mini:active { background: #e5e5ea; }
+.wb-entry-mini.danger { color: #8e8e93; margin-left: auto; }
+
+/* 觸發模式列 + 關鍵詞輸入框（僅關鍵詞觸發時顯示） */
+.wb-entry-trigger-row {
+  display: flex;
+  margin-bottom: 8px;
+}
+.wb-entry-trigger { width: 100%; }
+
+.wb-entry-kw-wrap { margin-bottom: 8px; }
+.wb-entry-kw-wrap .wb-entry-kw { margin-bottom: 0; }
+
+.wb-entry-kw {
+  width: 100%;
+  border: 1px solid #e5e5ea;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: #f2f2f7;
+  outline: none;
+  box-sizing: border-box;
+}
+.wb-entry-kw:focus { border-color: #c7c7cc; background: #fff; }
+
+.wb-entry-content {
+  width: 100%;
+  min-height: 64px;
+  border: 1px solid #e5e5ea;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #1d1d1f;
+  background: #f2f2f7;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+.wb-entry-content:focus { border-color: #c7c7cc; background: #fff; }
+
+.wb-entry-opts {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-entry-sel {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e5e5ea;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+  color: #1d1d1f;
+  background: #f2f2f7;
+  outline: none;
+}
+
+.wb-entry-depth {
+  width: 70px;
+  border: 1px solid #e5e5ea;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+  color: #1d1d1f;
+  background: #f2f2f7;
+  outline: none;
+  box-sizing: border-box;
+}
+
+/* 世界書所有下拉/輸入：focus 一律黑白灰（避免系統藍） */
+.wb-entry-sel:focus,
+.wb-entry-depth:focus {
+  border-color: #c7c7cc;
+  background: #fff;
+}
+#screen-wb-edit .form-input:focus { color: #1d1d1f; }
+#screen-wb-edit .form-input,
+.wb-entry-sel,
+.wb-entry-depth,
+.wb-entry-kw,
+.wb-entry-content {
+  accent-color: #1d1d1f;
+}
+/* 下拉選單選項：盡量壓成黑白灰（系統 picker 仍由 OS 控制） */
+#screen-wb-edit select.form-input option,
+.wb-entry-sel option {
+  color: #1d1d1f;
+  background: #fff;
+}
+
+/* ═══════════════════════════════════════
+   世界書列表：多選 / 批次操作
+   ═══════════════════════════════════════ */
+.wb-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #c7c7cc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  transition: background .15s, border-color .15s;
+}
+.wb-check svg {
+  width: 13px;
+  height: 13px;
+  display: none;
+}
+.wb-check.checked {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+}
+.wb-check.checked svg { display: block; }
+
+.wb-select-item { cursor: pointer; }
+
+.wb-batch-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid #e5e5ea;
+  z-index: 50;
+}
+
+.wb-batch-cancel,
+.wb-batch-move,
+.wb-batch-del {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.wb-batch-cancel { background: #f2f2f7; color: #1d1d1f; }
+.wb-batch-move { background: #f2f2f7; color: #1d1d1f; }
+.wb-batch-del { background: #1d1d1f; color: #fff; }
+
+/* ═══════════════════════════════════════
+   世界書編輯頁：注入設定說明文字
+   ═══════════════════════════════════════ */
+.wb-help-text {
+  margin: 0 20px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8e8e93;
+}
+.wb-help-text p { margin: 0 0 4px; }
+.wb-help-text p:last-child { margin-bottom: 0; }

@@ -243,11 +243,11 @@
 
   function _pwalCategoryLabel(cat) {
     var map = {
-      food:'餐饮', transport:'交通', shopping:'购物',
-      entertainment:'娱乐', bills:'账单', health:'医疗',
-      education:'教育', income:'收入', transfer:'转账', other:'其他'
+      food: T('phoneWalletCatFood'), transport: T('phoneWalletCatTransport'), shopping: T('phoneWalletCatShopping'),
+      entertainment: T('phoneWalletCatEntertainment'), bills: T('phoneWalletCatBills'), health: T('phoneWalletCatHealth'),
+      education: T('phoneWalletCatEducation'), income: T('phoneWalletCatIncome'), transfer: T('phoneWalletCatTransfer'), other: T('phoneWalletCatOther')
     };
-    return map[cat] || '其他';
+    return map[cat] || T('phoneWalletCatOther');
   }
 
   function _pwalFormatFullTime(ts) {
@@ -309,12 +309,12 @@
 
     h += '<div class="pwallet-field-row">';
     h += '<span class="pwallet-field-label">Type</span>';
-    h += '<span class="pwallet-field-value">' + (isIncome ? '收入' : '支出') + '</span>';
+    h += '<span class="pwallet-field-value">' + (isIncome ? T('phoneWalletCatIncome') : T('phoneWalletCatExpense')) + '</span>';
     h += '</div>';
 
     h += '<div class="pwallet-field-row">';
     h += '<span class="pwallet-field-label">Status</span>';
-    h += '<span class="pwallet-field-value pwallet-field-status">已完成</span>';
+    h += '<span class="pwallet-field-value pwallet-field-status">' + T('phoneWalletHtml4575f6') + '</span>';
     h += '</div>';
 
     if (tx.note) {
@@ -329,7 +329,7 @@
     // ── 交易明细区 ──
     if (tx.items && tx.items.length > 0) {
       h += '<div class="pwallet-items-section">';
-      h += '<div class="pwallet-items-label">交易明细</div>';
+      h += '<div class="pwallet-items-label">' + T('phoneWalletHtml461162') + '</div>';
       h += '<div class="pwallet-items-list">';
       tx.items.forEach(function(it) {
         var linePrice = it.price * (it.qty || 1);
@@ -346,7 +346,7 @@
       if (Math.abs(sum - tx.amount) > 0.5) {
         // 有差额时显示小计（可能含税/服务费）
         h += '<div class="pwallet-items-summary">';
-        h += '<span>小计</span>';
+        h += '<span>' + T('phoneWalletHtml587bdd') + '</span>';
         h += '<span>' + _pwalFormatAmount(sum, tx.currency, false) + '</span>';
         h += '</div>';
       }
@@ -356,7 +356,7 @@
     // ── 想法区 ──
     if (tx.thoughts && String(tx.thoughts).trim()) {
       h += '<div class="pwallet-detail-thoughts">';
-      h += '<div class="pwallet-thoughts-label">内心想法</div>';
+      h += '<div class="pwallet-thoughts-label">' + T('phoneWalletHtml3ca1b1') + '</div>';
       h += '<div class="pwallet-thoughts-text">' + _pwalEscape(tx.thoughts) + '</div>';
       h += '</div>';
     }
@@ -391,7 +391,7 @@
   // ══════════════════════════════════════════════
   //  9. Prompt 构建
   // ══════════════════════════════════════════════
-  function _pwalBuildPrompt(ownerInfo, historyBlock, worldbookBlk) {
+  function _pwalBuildPrompt(ownerInfo, historyBlock, worldbookBlk, memoryBlock) {
     var ownerName = ownerInfo.name;
     var ownerBlock = ownerInfo.block;
 
@@ -402,6 +402,8 @@
       '=== PHONE OWNER ===\n' + ownerBlock + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent) ===\n' + memoryBlock + '\n\n' : '') +
 
       historyBlock +
 
@@ -417,12 +419,12 @@
       '=== STEP 2: ACCOUNTS (2-4 accounts) ===\n' +
       'Generate 2-4 payment accounts that fit the owner. Mix these types:\n' +
       '  - "card"     : a real bank card (name + last4 digits)\n' +
-      '  - "ewallet"  : mobile payment (LINE Pay / PayPay / Apple Pay / 微信支付 / Alipay / PayPal / 카카오페이 etc — pick those that fit the region)\n' +
+      '  - "ewallet"  : mobile payment (LINE Pay / PayPay / Apple Pay / 微信支付 / Alipay / PayPal / 카카오페이 etc — pick those that fit the region)\n' + // i18n-ignore
       '  - "balance"  : a stored balance / savings\n' +
       '  - "cash"     : physical cash (no last4)\n\n' +
       'Each account:\n' +
       '  - "type"     : card / ewallet / balance / cash\n' +
-      '  - "name"     : display name (e.g. "Visa Debit", "PayPay", "现金", "微信支付")\n' +
+      '  - "name"     : display name (e.g. "Visa Debit", "PayPay", "现金", "微信支付")\n' + // i18n-ignore
       '  - "last4"    : 4 digits, ONLY for card type\n' +
       '  - "balance"  : number — the CURRENT balance in this account\n' +
       '  - "currency" : ISO code (default same as main currency)\n\n' +
@@ -471,7 +473,7 @@
       '=== STEP 6: LANGUAGE ===\n' +
       'ALL text (merchant names, thoughts) MUST be in the owner\'s NATIVE language.\n' +
       'Non-Chinese text → native language FIRST, Chinese translation in parentheses on the SAME line.\n' +
-      'Format: "コンビニ (便利店)" / "Convenience store (便利店)"\n' +
+      'Format: "コンビニ (便利店)" / "Convenience store (便利店)"\n' + // i18n-ignore
       'Pure Chinese → no translation.\n\n' +
 
       '=== STEP 7: CONTENT BOUNDARY ===\n' +
@@ -521,21 +523,17 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 15) : [];
-    var historyBlock = '';
-    if (recent.length > 0) {
-      historyBlock = '=== RECENT iMESSAGE (owner ↔ user) ===\n';
-      recent.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 15 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
-    var prompt = _pwalBuildPrompt(ownerInfo, historyBlock, worldbookBlk);
+    var prompt = _pwalBuildPrompt(ownerInfo, historyBlock, worldbookBlk, memoryBlock);
     console.log('[rollWalletData] prompt 长度:', prompt.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollWalletData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollWalletData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollWalletData] raw reply 长度:', rawReply.length);
 

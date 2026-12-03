@@ -41,7 +41,7 @@
 		</div>
 		<div style="padding:16px 20px 8px">
 			<div style="font-size:13px;color:#8e8e93;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">GROUP NAME</div>
-			<input id="createGroupName" type="text" value="New Group" style="width:100%;padding:10px 14px;border:1px solid #ececec;border-radius:10px;font-size:15px;outline:none;background:#fff;color:#1d1d1f;box-sizing:border-box;font-family:inherit">
+			<input id="createGroupName" type="text" value="New Group" style="width:100%;padding:10px 14px;border:1px solid #ececec;border-radius:10px;font-size:14px;outline:none;background:#fff;color:#1d1d1f;box-sizing:border-box;font-family:inherit">
 		</div>
 		<div style="padding:8px 20px 4px">
 			<div style="font-size:13px;color:#8e8e93;font-weight:600;letter-spacing:.5px;text-transform:uppercase">SELECT MEMBERS <span style="font-weight:400;text-transform:none;letter-spacing:0">(min 2)</span></div>
@@ -60,7 +60,7 @@
         <button class="nav-btn" onclick="closeGroupManagePanel()">
             <svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" stroke="#1d1d1f" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
-        <span class="nav-title">群管理</span>
+        <span class="nav-title" data-i18n="groupModalsTextee6dbe">群管理</span>
         <div class="nav-group-right">
             <button class="nav-btn" onclick="saveGroupInfo();saveGroupNickname()">
                 <svg viewBox="0 0 20 20" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4 4 8-8"/></svg>
@@ -76,7 +76,7 @@
      onclick="document.getElementById('gmAvatarInput').click()">
     <svg viewBox="0 0 32 32" id="gmAvatarSvg"><circle cx="16" cy="12" r="5"/><path d="M6 28c0-6 4-10 10-10s10 4 10 10"/></svg>
 </div>
-<div class="gm-avatar-hint">点击更换头像</div>
+<div class="gm-avatar-hint" data-i18n="groupModalsText8ce1b8">点击更换头像</div>
 <input type="file" id="gmAvatarInput" accept="image/*"
        onchange="previewGroupAvatar(this)" style="display:none">
         </div>
@@ -87,18 +87,18 @@
                 <svg viewBox="0 0 16 16"><circle cx="8" cy="6" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5"/></svg>
             </div>
             <div class="cs-section-text">
-                <span class="cs-section-title">群信息</span>
-                <span class="cs-section-sub">修改群名称和你的群昵称</span>
+                <span class="cs-section-title" data-i18n="groupModalsText82aad3">群信息</span>
+                <span class="cs-section-sub" data-i18n="groupModalsText469c8f">修改群名称和你的群昵称</span>
             </div>
         </div>
         <div class="cs-card">
             <div class="cs-row">
-                <span class="cs-row-label">群名称</span>
-                <input class="cs-input" type="text" id="gmGroupName" placeholder="群名称" onchange="saveGroupInfo()" oninput="debouncedSaveGroupInfo()">
+                <span class="cs-row-label" data-i18n="groupModalsTextba6693">群名称</span>
+                <input class="cs-input" type="text" id="gmGroupName" data-i18n-placeholder="groupModalsAttrPlaceholderdbf6ce" placeholder="群名称" onchange="saveGroupInfo()" oninput="debouncedSaveGroupInfo()">
             </div>
             <div class="cs-row cs-row-last">
-                <span class="cs-row-label">我的群昵称</span>
-                <input class="cs-input" type="text" id="gmNickname" placeholder="我的昵称" onchange="saveGroupNickname()" oninput="debouncedSaveGroupNickname()">
+                <span class="cs-row-label" data-i18n="groupModalsTextc1543c">我的群昵称</span>
+                <input class="cs-input" type="text" id="gmNickname" data-i18n-placeholder="groupModalsAttrPlaceholder89dd57" placeholder="我的昵称" onchange="saveGroupNickname()" oninput="debouncedSaveGroupNickname()">
             </div>
         </div>
 
@@ -108,7 +108,7 @@
                 <svg viewBox="0 0 16 16"><circle cx="6" cy="6" r="2.5"/><circle cx="12" cy="7" r="2"/><path d="M1 14c0-2.8 2.2-5 5-5s5 2.2 5 5M12 12c2 0 3 1.3 3 3"/></svg>
             </div>
             <div class="cs-section-text">
-                <span class="cs-section-title">群成员</span>
+                <span class="cs-section-title" data-i18n="groupModalsText413168">群成员</span>
                 <span class="cs-section-sub">共 <span id="gmMemberCount">0</span> 人</span>
             </div>
         </div>
@@ -119,7 +119,7 @@
         <!-- 添加成员 -->
         <button class="cs-action-btn" id="gmAddMemberBtn" onclick="toggleAddMemberView()">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
-            <span>添加成员</span>
+            <span data-i18n="groupModalsTexted5f56">添加成员</span>
         </button>
         <div class="gm-add-view" id="gmAddMemberView" style="display:none">
             <div class="gm-available-list" id="gmAvailableCharList"></div>
@@ -131,13 +131,13 @@
                 <svg viewBox="0 0 16 16"><path d="M8 2L1.5 13h13z" stroke-linejoin="round"/><path d="M8 7v3" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".6" fill="#ff3b30" stroke="none"/></svg>
             </div>
             <div class="cs-section-text">
-                <span class="cs-section-title">危险操作</span>
-                <span class="cs-section-sub">此操作无法撤销</span>
+                <span class="cs-section-title" data-i18n="groupModalsTextfcd83e">危险操作</span>
+                <span class="cs-section-sub" data-i18n="groupModalsTextc87c19">此操作无法撤销</span>
             </div>
         </div>
         <div class="cs-card cs-card-danger">
             <div class="cs-row cs-row-last cs-row-danger" onclick="confirmLeaveGroup()">
-                <span class="cs-row-label cs-danger-text">退出群聊</span>
+                <span class="cs-row-label cs-danger-text" data-i18n="groupModalsText276951">退出群聊</span>
                 <svg class="cs-danger-arrow" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
         </div>
@@ -151,7 +151,7 @@
 	<div class="modal-box" style="max-height:70vh;display:flex;flex-direction:column;padding:0;overflow:hidden;width:calc(100% - 32px);max-width:420px">
 		<div style="padding:16px 20px;border-bottom:1px solid #f2f2f7;display:flex;align-items:center;justify-content:space-between">
 			<div style="width:28px"></div>
-			<span style="font-size:17px;font-weight:700;color:#1d1d1f">添加成员</span>
+			<span style="font-size:17px;font-weight:700;color:#1d1d1f" data-i18n="groupModalsTexted5f56">添加成员</span>
 			<button onclick="closeModal('addGroupMemberModal')" style="width:28px;height:28px;border:none;background:#f2f2f7;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0">
 				<svg viewBox="0 0 14 14" style="width:10px;height:10px"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
 			</button>
@@ -164,17 +164,17 @@
 <div class="modal-mask" id="gmMemberManageModal">
   <div class="modal-box" style="max-width:320px">
     <div class="gmm-header">
-      <div class="gmm-title">管理成员</div>
+      <div class="gmm-title" data-i18n="groupModalsText2a1aef">管理成员</div>
       <div class="gmm-sub" id="gmMemberManageName"></div>
     </div>
     <div class="gmm-body">
-      <label class="gmm-label">群昵称</label>
-      <input class="gmm-input" type="text" id="gmMemberNicknameInput" placeholder="输入群昵称，留空则用角色名">
+      <label class="gmm-label" data-i18n="groupModalsTextf8eefb">群昵称</label>
+      <input class="gmm-input" type="text" id="gmMemberNicknameInput" data-i18n-placeholder="groupModalsAttrPlaceholder1e38b1" placeholder="输入群昵称，留空则用角色名">
     </div>
     <div class="gmm-actions">
-      <button class="gmm-btn gmm-btn-primary" onclick="saveMemberGroupNickname()">保存昵称</button>
-      <button class="gmm-btn gmm-btn-danger" onclick="removeMemberFromGroupFromManage()">移出群聊</button>
-      <button class="gmm-btn gmm-btn-cancel" onclick="closeModal('gmMemberManageModal')">取消</button>
+      <button class="gmm-btn gmm-btn-primary" onclick="saveMemberGroupNickname()" data-i18n="groupModalsTextfeb22c">保存昵称</button>
+      <button class="gmm-btn gmm-btn-danger" onclick="removeMemberFromGroupFromManage()" data-i18n="groupModalsText598128">移出群聊</button>
+      <button class="gmm-btn gmm-btn-cancel" onclick="closeModal('gmMemberManageModal')" data-i18n="groupModalsTextf49967">取消</button>
     </div>
   </div>
 </div>

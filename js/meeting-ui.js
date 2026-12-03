@@ -180,6 +180,20 @@ function openMeetingNewArchive() {
   var ident = document.getElementById('mtgNewIdentity');
   if (ident) ident.value = '';
 
+  // ★ 修正：新建存檔時把所有開關歸零，不再繼承上一份存檔的設定
+  _mtgTempCotPrompt = '';
+  ['mtgNewToggleCoT', 'mtgNewToggleOptions', 'mtgNewToggleBanNsfw', 'mtgNewToggleAntiSnatch']
+    .forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    });
+  var cotPanel = document.getElementById('mtgNewCoTConfig');
+  if (cotPanel) cotPanel.classList.remove('show');
+  var cotTa = document.getElementById('mtgNewCotPrompt');
+  if (cotTa) cotTa.value = '';
+  var cotHint = document.getElementById('mtgNewCotPromptHint');
+  if (cotHint) cotHint.textContent = T('meetingCotPromptDefault');
+
   mtgRenderCharSelectList('mtgNewCharList', []);
   mtgNewModeChanged();
   nav('screen-meeting-new');
@@ -202,14 +216,101 @@ function mtgNewSummaryToggled() {
   if (toggle && wrap) wrap.style.display = toggle.classList.contains('active') ? '' : 'none';
 }
 
+/* ══════════════════════════════════
+   Shared UI sync helpers
+   ══════════════════════════════════ */
+
+/* 劇情選項開關：舊存檔沒有這個欄位 → 沿用「開 CoT 才有選項」的舊行為 */
+function mtgIsOptionsEnabled(session) {
+  if (!session) return false;
+  if (session.enableOptions !== undefined && session.enableOptions !== null) {
+    return !!session.enableOptions;
+  }
+  return !!session.enableCoT;
+}
+
+/* 存檔設定頁：CoT 區塊（toggle 與面板都靠 .show class，不再用 style.display 打架） */
+function _mtgSyncSettingsCotUI(session) {
+  var s = session || mtgCurrentSession;
+  var on = !!(s && s.enableCoT);
+
+  var toggle = document.getElementById('mtgSettingsToggleCoT');
+  if (toggle) toggle.classList.toggle('active', on);
+
+  var panel = document.getElementById('mtgSettingsCoTConfig');
+  if (panel) panel.classList.toggle('show', on);
+
+  var ta = document.getElementById('mtgSettingsCotPrompt');
+  if (ta) ta.value = (s && s.cotPrompt) || '';
+
+  var hint = document.getElementById('mtgSettingsCotPromptHint');
+  if (hint) {
+    hint.textContent = (s && s.cotPrompt) ? T('meetingCotPromptCustom') : T('meetingCotPromptDefault');
+  }
+
+  var optToggle = document.getElementById('mtgSettingsToggleOptions');
+  if (optToggle) optToggle.classList.toggle('active', mtgIsOptionsEnabled(s));
+}
+
+/* 存檔設定頁：Summary 區塊（關閉時把 interval 變灰而不是藏起來，避免「以為消失了」） */
+function _mtgSyncSettingsSummaryUI(session) {
+  var s = session || mtgCurrentSession;
+  var on = !!(s && s.turnSummary);
+
+  var toggle = document.getElementById('mtgSettingsToggleSummary');
+  if (toggle) toggle.classList.toggle('active', on);
+
+  var wrap = document.getElementById('mtgSettingsSummaryIntervalWrap');
+  if (wrap) {
+    wrap.style.display = '';
+    wrap.classList.toggle('mtg-row-disabled', !on);
+  }
+
+  var inp = document.getElementById('mtgSettingsSummaryInterval');
+  if (inp) {
+    inp.value = (s && s.summaryInterval) || MTG_DEFAULT_SUMMARY_INTERVAL;
+    inp.disabled = !on;
+  }
+
+  var hint = document.getElementById('mtgSettingsSummaryHint');
+  if (hint && s) {
+    var pending = 0;
+    try { pending = mtgCountUnsummarizedTurns(s); } catch (e) {}
+    hint.textContent = (typeof Tf === 'function')
+      ? Tf('meetingSummaryPending', { n: pending })
+      : (pending + ' turn(s) pending');
+  }
+}
+
 function mtgSettingsSummaryToggled() {
   var toggle = document.getElementById('mtgSettingsToggleSummary');
+  if (!toggle) return;
+  toggle.classList.toggle('active');
+  var on = toggle.classList.contains('active');
+
   var wrap = document.getElementById('mtgSettingsSummaryIntervalWrap');
-  if (toggle) {
-    toggle.classList.toggle('active');
-    console.log('[Meeting-Fix] Settings turnSummary toggled to:', toggle.classList.contains('active'));
-  }
-  if (toggle && wrap) wrap.style.display = toggle.classList.contains('active') ? '' : 'none';
+  if (wrap) wrap.classList.toggle('mtg-row-disabled', !on);
+
+  var inp = document.getElementById('mtgSettingsSummaryInterval');
+  if (inp) inp.disabled = !on;
+
+  console.log('[Meeting] turnSummary toggled to:', on);
+}
+
+/* 「立即總結」：不等 interval，直接把待總結的輪次寫成摘要 */
+function mtgSummarizeNow() {
+  var s = mtgCurrentSession;
+  if (!s) { showToast(T('error')); return; }
+  if (typeof mtgCheckAutoSummarize !== 'function') { showToast(T('error')); return; }
+
+  var pending = 0;
+  try { pending = mtgCountUnsummarizedTurns(s); } catch (e) {}
+  if (pending <= 0) { showToast(T('meetingSummaryNothingPending')); return; }
+
+  Promise.resolve(mtgCheckAutoSummarize(s, { force: true })).then(function () {
+    try { mtgRenderSettingsMemory(); } catch (e) {}
+    if (typeof _mtgQuickRefresh === 'function') _mtgQuickRefresh();
+  });
 }
 
 
@@ -248,10 +349,19 @@ function mtgCreateArchive() {
     ident = (document.getElementById('mtgNewIdentity') || {}).value || '';
   }
 
-    var banNsfwEl = document.getElementById('mtgNewToggleBanNsfw');
+  // ★ 新增：读取 CoT 和 Options
+  var banNsfwEl = document.getElementById('mtgNewToggleBanNsfw');
   var banNsfw = banNsfwEl ? banNsfwEl.classList.contains('active') : false;
   var antiSnatchEl = document.getElementById('mtgNewToggleAntiSnatch');
   var antiSnatch = antiSnatchEl ? antiSnatchEl.classList.contains('active') : false;
+  var cotEl = document.getElementById('mtgNewToggleCoT');
+  var enableCoT = cotEl ? cotEl.classList.contains('active') : false;
+  var optEl = document.getElementById('mtgNewToggleOptions');
+  var enableOptions = optEl ? optEl.classList.contains('active') : enableCoT;
+  var cotTa = document.getElementById('mtgNewCotPrompt');
+  var cotPrompt = cotTa ? cotTa.value.trim() : (_mtgTempCotPrompt || '');
+
+  summaryInterval = Math.max(1, Math.min(50, summaryInterval));
 
   var now = new Date();
   var session = {
@@ -272,6 +382,9 @@ function mtgCreateArchive() {
     identity: ident.trim(),
     banNsfw: banNsfw,
     antiSnatch: antiSnatch,
+    enableCoT: enableCoT,
+    cotPrompt: cotPrompt,
+    enableOptions: enableOptions,
     history: [],
     turnCount: 0,
     status: 'active',
@@ -285,10 +398,7 @@ function mtgCreateArchive() {
   state.meetings.unshift(session);
   saveState();
 
-    console.log('[Meeting-Memory] Archive created:', session.id,
-    '| turnSummary:', turnSummary, '| interval:', summaryInterval,
-    '| banNsfw:', banNsfw, '| antiSnatch:', antiSnatch);
-
+  _mtgTempCotPrompt = ''; // 清空临时变量
   showToast(T('meetingArchiveCreated'));
   mtgRenderArchiveList();
   nav('screen-meeting');
@@ -392,16 +502,8 @@ function mtgFillSettingsPage(s) {
   var ccEl = document.getElementById('mtgSettingsContextCount');
   if (ccEl) ccEl.value = s.contextCount || 50;
 
-  // ★★★ 修复 Bug 1：回填 turnSummary 开关状态 ★★★
-  var tsToggle = document.getElementById('mtgSettingsToggleSummary');
-  if (tsToggle) {
-    tsToggle.classList.toggle('active', !!s.turnSummary);
-    console.log('[Meeting-Fix] Settings page loaded turnSummary:', !!s.turnSummary);
-  }
-  var siWrap = document.getElementById('mtgSettingsSummaryIntervalWrap');
-  if (siWrap) {
-    siWrap.style.display = s.turnSummary ? '' : 'none';
-  }
+  // ★ 記憶總結（自動總結開關 + 幾輪總結一次）
+  _mtgSyncSettingsSummaryUI(s);
 
   mtgRenderSettingsMemory();
 
@@ -409,6 +511,9 @@ function mtgFillSettingsPage(s) {
   if (banNsfwToggle) banNsfwToggle.classList.toggle('active', !!s.banNsfw);
   var antiSnatchToggle = document.getElementById('mtgManageToggleAntiSnatch');
   if (antiSnatchToggle) antiSnatchToggle.classList.toggle('active', !!s.antiSnatch);
+
+  // ★ CoT（開關 + 自訂 Prompt + 劇情選項）
+  _mtgSyncSettingsCotUI(s);
 }
 
 
@@ -484,22 +589,38 @@ function mtgSaveSettings() {
   s.wc = s.wc || {};
   s.wc.min = parseInt((document.getElementById('mtgSettingsWcMin') || {}).value) || 100;
   s.wc.max = parseInt((document.getElementById('mtgSettingsWcMax') || {}).value) || 300;
-  s.summaryInterval = parseInt((document.getElementById('mtgSettingsSummaryInterval') || {}).value) || MTG_DEFAULT_SUMMARY_INTERVAL;
   s.contextCount = parseInt((document.getElementById('mtgSettingsContextCount') || {}).value) || 50;
 
-    // ★★★ 修复 Bug 1：保存 turnSummary 开关状态 ★★★
+  // ★ 記憶總結：開關 + 間隔（1–50 輪，避免 0 或負數造成永不總結）
   var tsToggle = document.getElementById('mtgSettingsToggleSummary');
-  if (tsToggle) {
-    s.turnSummary = tsToggle.classList.contains('active');
-    console.log('[Meeting-Fix] turnSummary saved:', s.turnSummary);
-  }
+  if (tsToggle) s.turnSummary = tsToggle.classList.contains('active');
+
+  var _siVal = parseInt((document.getElementById('mtgSettingsSummaryInterval') || {}).value);
+  if (!isNaN(_siVal)) s.summaryInterval = Math.max(1, Math.min(50, _siVal));
+  if (!(s.summaryInterval > 0)) s.summaryInterval = MTG_DEFAULT_SUMMARY_INTERVAL;
 
   var banNsfwToggle = document.getElementById('mtgManageToggleBanNsfw');
   if (banNsfwToggle) s.banNsfw = banNsfwToggle.classList.contains('active');
   var antiSnatchToggle = document.getElementById('mtgManageToggleAntiSnatch');
   if (antiSnatchToggle) s.antiSnatch = antiSnatchToggle.classList.contains('active');
 
-  console.log('[Meeting] banNsfw saved:', s.banNsfw, '| antiSnatch saved:', s.antiSnatch);
+  // ★ CoT：開關 + 自訂 Prompt（改成 inline textarea，存檔時一起寫入）
+  var cotToggle = document.getElementById('mtgSettingsToggleCoT');
+  if (cotToggle) s.enableCoT = cotToggle.classList.contains('active');
+
+  var cotTa = document.getElementById('mtgSettingsCotPrompt');
+  if (cotTa) s.cotPrompt = cotTa.value.trim();
+
+  var optToggle = document.getElementById('mtgSettingsToggleOptions');
+  if (optToggle) s.enableOptions = optToggle.classList.contains('active');
+
+  console.log('[Meeting] saved | banNsfw:', s.banNsfw,
+    '| antiSnatch:', s.antiSnatch,
+    '| enableCoT:', !!s.enableCoT,
+    '| cotPrompt:', (s.cotPrompt || '').length + ' chars',
+    '| enableOptions:', mtgIsOptionsEnabled(s),
+    '| turnSummary:', !!s.turnSummary,
+    '| summaryInterval:', s.summaryInterval);
 
   saveState();
   showToast(T('meetingSaveChanges'));
@@ -577,55 +698,304 @@ function _mtgAvatarHTML(role, entry) {
     if (ua) return '<div class="mtg-msg-avatar"><img src="' + ua + '" alt=""></div>';
     return '<div class="mtg-msg-avatar"><div class="mtg-msg-avatar-placeholder"><svg viewBox="0 0 16 16"><circle cx="8" cy="6" r="3"/><path d="M2.5 15c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/></svg></div></div>';
   }
-  if (role === 'char' && entry && entry.charId) {
-    var ca = mtgGetCharAvatar(entry.charId);
-    if (ca) return '<div class="mtg-msg-avatar"><img src="' + ca + '" alt=""></div>';
+  if (role === 'char' && entry) {
+    var avId = entry.charId || (entry.charIds && entry.charIds.length ? entry.charIds[0] : null);
+    if (avId) {
+      var ca = mtgGetCharAvatar(avId);
+      if (ca) return '<div class="mtg-msg-avatar"><img src="' + ca + '" alt=""></div>';
+    }
   }
   return '<div class="mtg-msg-avatar"><div class="mtg-msg-avatar-placeholder"><svg viewBox="0 0 16 16"><circle cx="8" cy="6" r="3"/><path d="M2.5 15c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/></svg></div></div>';
 }
 
+/* ── 版本徽章（卡片 header，有歷史版本時顯示） ── */
+function _mtgVerBadgeHTML(entry) {
+  if (!entry || !Array.isArray(entry.versions) || entry.versions.length < 2) return '';
+  var latest = entry.version || 1;
+  var cur = _mtgViewVersion[entry.id];
+  if (cur === undefined || cur === null || !_mtgGetVersion(entry, cur)) cur = latest;
+  return '<span class="mtg-ver-badge">V' + cur + '/' + latest + '</span>';
+}
+
+/* ── More（⋯）圖示 ── */
+function _mtgMoreIconSVG() {
+  return '<svg viewBox="0 0 16 16" class="mtg-dots"><circle cx="3.5" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="12.5" cy="8" r="1.35"/></svg>';
+}
+
+/* ── Action Sheet 項目圖示 ── */
+function _mtgSheetIconSVG(key) {
+  if (key === 'retry') return '<svg viewBox="0 0 16 16"><path d="M2 8a6 6 0 0111-3"/><path d="M14 8a6 6 0 01-11 3"/><path d="M13 2v3h-3"/><path d="M3 14v-3h3"/></svg>';
+  if (key === 'edit') return '<svg viewBox="0 0 16 16"><path d="M11 2l3 3M3 10l8-8 3 3-8 8H3v-3z"/></svg>';
+  if (key === 'delete') return '<svg viewBox="0 0 16 16"><path d="M3 4h10"/><path d="M6 4V3a1 1 0 011-1h2a1 1 0 011 1v1"/><path d="M5 4v9a1 1 0 001 1h4a1 1 0 001-1V4"/></svg>';
+  if (key === 'prev') return '<svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (key === 'next') return '<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return '';
+}
+
 function _mtgMsgCardHTML(entry) {
-  var isUser   = entry.role === 'user';
-  var isChar   = entry.role === 'char';
+  var isUser = entry.role === 'user';
+  var isChar = entry.role === 'char';
   var isSystem = entry.role === 'system';
+  var eid = entry.id || '';
+
+  // 版本檢視：若正在查看某個歷史版本，顯示該版本內容
+  var viewV = _mtgViewVersion[eid];
+  var shown = null;
+  if (viewV !== undefined && viewV !== null && Array.isArray(entry.versions)) {
+    shown = _mtgGetVersion(entry, viewV);
+  }
+  var shownContent = shown ? shown.content : entry.content;
+  var shownReasoning = shown ? shown.reasoning : entry.reasoning;
+  var shownOptions = shown ? shown.options : entry.options;
 
   var cardCls = isSystem ? 'mtg-msg-card mtg-msg-card-system' : 'mtg-msg-card';
-    var sender  = isUser ? (typeof mtgGetUserName === 'function' ? mtgGetUserName() : T('meetingYou')) :
-                isChar ? (entry.charName || 'Character') :
-                T('meetingSystem');
+  var sender = isUser ? (typeof mtgGetUserName === 'function' ? mtgGetUserName() : T('meetingYou')) :
+               isChar ? (entry.group ? (entry.charName || T('meetingGroupBadge')) : (entry.charName || 'Character')) :
+               T('meetingSystem');
   var time = mtgFormatTime(entry.timestamp);
-  var eid = entry.id || '';
+  var isGroupCard = isChar && (entry.group || (entry.charIds && entry.charIds.length > 1));
+
+  var verBadge = _mtgVerBadgeHTML(entry);
 
   var h = '<div class="' + cardCls + '" data-entry-id="' + eid + '">';
   h += '<div class="mtg-msg-header">';
   h += _mtgAvatarHTML(entry.role, entry);
   h += '<div class="mtg-msg-meta">';
   h += '<span class="mtg-msg-sender">' + mtgEsc(sender) + '</span>';
+  if (isGroupCard) h += '<span class="mtg-group-badge">' + mtgEsc(T('meetingGroupBadge')) + '</span>';
+  if (verBadge) h += verBadge;
   if (time) h += '<span class="mtg-msg-time">' + time + '</span>';
   h += '</div></div>';
-  h += '<div class="mtg-msg-body">' + mtgEsc(entry.content) + '</div>';
 
+  // ★ CoT 卡片（可摺疊）
+  //   顯示規則：只要有思考就顯示（原生 reasoning_content 收不回去，也不該白算）。
+  //   CoT 開關只控制「Prompt 要不要要求思考」，不用來隱藏已經產生的思考。
+  if (shownReasoning) {
+    var _cotMax = (typeof COT_DISPLAY_MAX === 'number') ? COT_DISPLAY_MAX : 12000;
+    var _cotText = String(shownReasoning);
+    var _cotClip = '';
+    if (_cotText.length > _cotMax) {
+      _cotText = _cotText.slice(0, _cotMax);
+      _cotClip = '<div class="mtg-cot-clip">' + mtgEsc(T('cotClipped')) + '</div>';
+    }
+    h += '<div class="mtg-cot-card collapsed" onclick="this.classList.toggle(\'collapsed\')">' +
+      '<div class="mtg-cot-head">' +
+        '<svg viewBox="0 0 14 14"><path d="M4 5l3 4 3-4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<span>' + mtgEsc(T('meetingCotTitle') || 'CoT') + '</span>' +
+      '</div>' +
+      '<div class="mtg-cot-body">' + mtgEsc(_cotText) + '</div>' +
+      _cotClip +
+    '</div>';
+  }
+
+  // ★ 只有思考、沒有正文（輸出被截斷）
+  if (entry.cotOnly && !String(shownContent || '').trim()) {
+    h += '<div class="mtg-msg-body mtg-cot-only">' +
+      mtgEsc(entry.truncated ? T('cotOnlyTruncated') : T('cotOnlyNoBody')) +
+    '</div>';
+  } else {
+    h += '<div class="mtg-msg-body">' + mtgEsc(shownContent) + '</div>';
+  }
+
+  // ★ 渲染选项（inline onclick 已移除，改由 document 委派監聽）
+  if (shownOptions && shownOptions.length > 0) {
+    h += '<div class="mtg-options-wrap">';
+    shownOptions.forEach(function(opt, idx) {
+      h += '<div class="mtg-option-btn">';
+      h += '<span class="mtg-opt-num">' + (idx + 1) + '</span>';
+      h += '<span class="mtg-opt-text">' + mtgEsc(opt) + '</span>';
+      h += '</div>';
+    });
+    h += '</div>';
+  }
+
+  // ★ 版本切換改由 More 選單（不再顯示獨立版本列）
   if (isUser) {
     h += '<div class="mtg-msg-actions">';
-    h += '<button class="mtg-msg-action-btn" onclick="mtgDeleteEntry(\'' + eid + '\')">';
-    h += '<svg viewBox="0 0 16 16"><path d="M3 4h10"/><path d="M6 4V3a1 1 0 011-1h2a1 1 0 011 1v1"/><path d="M5 4v9a1 1 0 001 1h4a1 1 0 001-1V4"/></svg>';
-    h += '<span>' + T('meetingDelete') + '</span></button>';
     h += '<button class="mtg-msg-action-btn" onclick="mtgEditEntry(\'' + eid + '\')">';
     h += '<svg viewBox="0 0 16 16"><path d="M11 2l3 3M3 10l8-8 3 3-8 8H3v-3z"/></svg>';
-    h += '<span>' + T('meetingEdit') + '</span></button></div>';
+    h += '<span>' + T('meetingEdit') + '</span></button>';
+    h += '<button class="mtg-msg-action-btn mtg-action-more" onclick="mtgOpenActionSheet(\'' + eid + '\')">';
+    h += _mtgMoreIconSVG();
+    h += '<span>' + T('meetingMore') + '</span></button></div>';
   } else if (isChar) {
     h += '<div class="mtg-msg-actions">';
     h += '<button class="mtg-msg-action-btn" onclick="mtgRegenerateEntry(\'' + eid + '\')">';
     h += '<svg viewBox="0 0 16 16"><path d="M2 8a6 6 0 0111-3"/><path d="M14 8a6 6 0 01-11 3"/><path d="M13 2v3h-3"/><path d="M3 14v-3h3"/></svg>';
     h += '<span>' + T('meetingRetry') + '</span></button>';
-    h += '<button class="mtg-msg-action-btn" onclick="mtgEditEntry(\'' + eid + '\')">';
-    h += '<svg viewBox="0 0 16 16"><path d="M11 2l3 3M3 10l8-8 3 3-8 8H3v-3z"/></svg>';
-    h += '<span>' + T('meetingEdit') + '</span></button></div>';
+    h += '<button class="mtg-msg-action-btn mtg-action-more" onclick="mtgOpenActionSheet(\'' + eid + '\')">';
+    h += _mtgMoreIconSVG();
+    h += '<span>' + T('meetingMore') + '</span></button></div>';
   }
 
   h += '</div>';
   return h;
 }
+
+/* ── 切換版本：更新純 UI 檢視狀態並局部重繪該卡片 ── */
+function mtgVersionStep(entryId, delta) {
+  if (!mtgCurrentSession) return;
+  var entry = null;
+  for (var i = 0; i < mtgCurrentSession.history.length; i++) {
+    if (mtgCurrentSession.history[i].id === entryId) { entry = mtgCurrentSession.history[i]; break; }
+  }
+  if (!entry || !Array.isArray(entry.versions) || entry.versions.length < 2) return;
+
+  var latest = entry.version || 1;
+  var cur = _mtgViewVersion[entryId];
+  if (cur === undefined || cur === null || !_mtgGetVersion(entry, cur)) cur = latest;
+
+  var next = cur + delta;
+  if (next < 1) next = 1;
+  if (next > latest) next = latest;
+  if (next === cur) return;
+
+  _mtgViewVersion[entryId] = next;
+  mtgRerenderCard(entryId);
+}
+
+function mtgRerenderCard(entryId) {
+  if (!mtgCurrentSession) return;
+  var entry = null;
+  for (var i = 0; i < mtgCurrentSession.history.length; i++) {
+    if (mtgCurrentSession.history[i].id === entryId) { entry = mtgCurrentSession.history[i]; break; }
+  }
+  if (!entry) return;
+  var old = document.querySelector('.mtg-msg-card[data-entry-id="' + entryId + '"]');
+  if (!old || !old.parentNode) return;
+  var tmp = document.createElement('div');
+  tmp.innerHTML = _mtgMsgCardHTML(entry);
+  var newCard = tmp.firstChild;
+  if (newCard) old.parentNode.replaceChild(newCard, old);
+}
+
+/* ── 卡片內 loading（Retry 期間，不插入底部氣泡） ── */
+function mtgSetCardLoading(entryId, on) {
+  var card = document.querySelector('.mtg-msg-card[data-entry-id="' + entryId + '"]');
+  if (!card) return;
+  if (on) card.classList.add('mtg-regenerating');
+  else card.classList.remove('mtg-regenerating');
+}
+
+/* ── Action Sheet（iOS 風格） ── */
+var _mtgSheetEntryId = null;
+var _mtgSheetEl = null;
+
+function _mtgActionItemsFor(entry) {
+  var items = [];
+  if (!entry) return items;
+  var latest = entry.version || 1;
+  var cur = _mtgViewVersion[entry.id];
+  if (cur === undefined || cur === null || !_mtgGetVersion(entry, cur)) cur = latest;
+
+  if (entry.role === 'char') {
+    items.push({ key: 'edit', label: T('meetingEdit'), icon: 'edit' });
+    if (entry.versions && entry.versions.length > 1) {
+      items.push({ key: 'prevVersion', label: T('meetingPrevVersion'), icon: 'prev', disabled: cur <= 1 });
+      items.push({ key: 'nextVersion', label: T('meetingNextVersion'), icon: 'next', disabled: cur >= latest });
+    }
+    items.push({ key: 'delete', label: T('meetingDelete'), icon: 'delete', danger: true });
+  } else if (entry.role === 'user') {
+    items.push({ key: 'retry', label: T('meetingRetry'), icon: 'retry', disabled: !!mtgGenerating });
+    items.push({ key: 'delete', label: T('meetingDelete'), icon: 'delete', danger: true });
+  }
+  return items;
+}
+
+function mtgCloseActionSheet() {
+  var el = _mtgSheetEl;
+  _mtgSheetEl = null;
+  _mtgSheetEntryId = null;
+  if (!el) return;
+  el.classList.remove('active');
+  setTimeout(function() {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, 220);
+}
+
+function mtgActionSheetRun(action) {
+  var id = _mtgSheetEntryId;
+  mtgCloseActionSheet();
+  if (!id) return;
+  if (action === 'edit') return mtgEditEntry(id);
+  if (action === 'delete') return mtgDeleteEntry(id);
+  if (action === 'retry') return mtgRetryUserReply(id);
+  if (action === 'prevVersion') return mtgVersionStep(id, -1);
+  if (action === 'nextVersion') return mtgVersionStep(id, 1);
+}
+
+function mtgOpenActionSheet(entryId) {
+  mtgCloseActionSheet();
+  if (!mtgCurrentSession) return;
+
+  var entry = null;
+  for (var i = 0; i < mtgCurrentSession.history.length; i++) {
+    if (mtgCurrentSession.history[i].id === entryId) { entry = mtgCurrentSession.history[i]; break; }
+  }
+  if (!entry) return;
+
+  var items = _mtgActionItemsFor(entry);
+  if (!items.length) return;
+
+  _mtgSheetEntryId = entryId;
+
+  var latest = entry.version || 1;
+  var cur = _mtgViewVersion[entryId];
+  if (cur === undefined || cur === null || !_mtgGetVersion(entry, cur)) cur = latest;
+
+  var overlay = document.createElement('div');
+  overlay.className = 'mtg-sheet-overlay';
+
+  var sheet = document.createElement('div');
+  sheet.className = 'mtg-sheet';
+
+  var h = '<div class="mtg-sheet-title">';
+  if (entry.role === 'char' && latest > 1) {
+    h += 'Version ' + cur + ' / ' + latest;
+  } else {
+    h += mtgEsc(T('meetingMore'));
+  }
+  h += '</div>';
+
+  items.forEach(function(it) {
+    var cls = 'mtg-sheet-item' + (it.danger ? ' danger' : '') + (it.disabled ? ' disabled' : '');
+    h += '<button class="' + cls + '" data-action="' + it.key + '"' + (it.disabled ? ' disabled' : '') + '>' +
+      '<span class="mtg-sheet-item-icon">' + _mtgSheetIconSVG(it.icon) + '</span>' +
+      '<span class="mtg-sheet-item-label">' + mtgEsc(it.label) + '</span>' +
+      '</button>';
+  });
+  h += '<button class="mtg-sheet-cancel" data-action="cancel">' + mtgEsc(T('meetingCancel')) + '</button>';
+  sheet.innerHTML = h;
+
+  overlay.appendChild(sheet);
+  document.body.appendChild(overlay);
+  _mtgSheetEl = overlay;
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function() { overlay.classList.add('active'); });
+  } else {
+    setTimeout(function() { overlay.classList.add('active'); }, 0);
+  }
+
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) mtgCloseActionSheet();
+  });
+
+  sheet.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    if (action === 'cancel') { mtgCloseActionSheet(); return; }
+    if (btn.disabled) return;
+    mtgActionSheetRun(action);
+  });
+}
+
+window.mtgSetCardLoading = mtgSetCardLoading;
+window.mtgOpenActionSheet = mtgOpenActionSheet;
+window.mtgCloseActionSheet = mtgCloseActionSheet;
+
+window.mtgVersionStep = mtgVersionStep;
 
 function mtgRenderChat(s) {
   var content = document.getElementById('mtgChatContent');
@@ -709,3 +1079,203 @@ function mtgSetSendEnabled(v) {
   var btn = document.getElementById('meetingWriteSendBtn');
   if (btn) btn.disabled = !v;
 }
+
+// ★ 点击选项，填入输入框
+function mtgSelectOption(text) {
+  var inp = document.getElementById('meetingWriteInput');
+  if (inp) {
+    inp.value = text;
+    inp.focus();
+    inp.style.height = 'auto';
+    inp.style.height = Math.min(inp.scrollHeight, 100) + 'px';
+  }
+}
+window.mtgSelectOption = mtgSelectOption;
+
+
+/* ══════════════════════════════════
+   6. QUICK SESSION SETTINGS
+   ── 聊天畫面齒輪：不用離開聊天即可切換 CoT / 記憶總結
+   ══════════════════════════════════ */
+var _mtgQuickOverlay = null;
+
+function _mtgQuickPending(session) {
+  var n = 0;
+  try { n = mtgCountUnsummarizedTurns(session); } catch (e) {}
+  return n;
+}
+
+function _mtgQuickBodyHTML(s) {
+  var cotOn = !!s.enableCoT;
+  var sumOn = !!s.turnSummary;
+  var iv = s.summaryInterval || MTG_DEFAULT_SUMMARY_INTERVAL;
+  var pending = _mtgQuickPending(s);
+  var optsOn = mtgIsOptionsEnabled(s);
+  var hasCustom = !!(s.cotPrompt || '').trim();
+  var dis = sumOn ? '' : ' mtg-row-disabled';
+
+  var h = '';
+  h += '<div class="mtg-sheet-title">' + mtgEsc(T('meetingQuickTitle')) + '</div>';
+
+  h += '<div class="mtg-quick-row" data-q="toggle-cot">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingCoTEnable')) + '</span>' +
+    '<span class="mtg-toggle' + (cotOn ? ' active' : '') + '"></span></div>';
+
+  h += '<div class="mtg-quick-row" data-q="edit-cot">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingCoTCustom')) + '</span>' +
+    '<span class="mtg-quick-sub">' + mtgEsc(hasCustom ? T('meetingCotPromptCustom') : T('meetingCotPromptDefault')) + '</span>' +
+    '<svg viewBox="0 0 16 16" class="mtg-quick-chevron"><path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+
+  h += '<div class="mtg-quick-row" data-q="toggle-opt">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingOptionsEnable')) + '</span>' +
+    '<span class="mtg-toggle' + (optsOn ? ' active' : '') + '"></span></div>';
+
+  h += '<div class="mtg-quick-divider"></div>';
+
+  h += '<div class="mtg-quick-row" data-q="toggle-sum">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingTurnSummaryEnable')) + '</span>' +
+    '<span class="mtg-toggle' + (sumOn ? ' active' : '') + '"></span></div>';
+
+  h += '<div class="mtg-quick-row mtg-quick-stepper' + dis + '" data-q="noop">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingSummaryInterval')) + '</span>' +
+    '<button class="mtg-quick-step" data-q="iv-minus"' + (sumOn ? '' : ' disabled') + '>\u2212</button>' +
+    '<span class="mtg-quick-val">' + iv + '</span>' +
+    '<button class="mtg-quick-step" data-q="iv-plus"' + (sumOn ? '' : ' disabled') + '>+</button></div>';
+
+  h += '<div class="mtg-quick-row mtg-quick-action" data-q="sum-now">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingSummarizeNow')) + '</span>' +
+    '<span class="mtg-quick-sub">' +
+      mtgEsc((typeof Tf === 'function')
+        ? Tf('meetingSummaryPending', { n: pending })
+        : (pending + ' turn(s) pending')) +
+    '</span></div>';
+
+  h += '<div class="mtg-quick-row mtg-quick-action" data-q="full">' +
+    '<span class="mtg-quick-label">' + mtgEsc(T('meetingQuickFull')) + '</span></div>';
+
+  h += '<button class="mtg-sheet-cancel" data-q="cancel">' + mtgEsc(T('meetingCancel')) + '</button>';
+  return h;
+}
+
+function _mtgQuickRefresh() {
+  if (!_mtgQuickOverlay) return;
+  var s = mtgCurrentSession;
+  if (!s) { mtgCloseQuickSettings(); return; }
+  var sheet = _mtgQuickOverlay.querySelector('.mtg-sheet');
+  if (sheet) sheet.innerHTML = _mtgQuickBodyHTML(s);
+}
+
+function mtgQuickAction(q) {
+  var s = mtgCurrentSession;
+  if (!s) return;
+
+  if (q === 'cancel') { mtgCloseQuickSettings(); return; }
+
+  if (q === 'toggle-cot') {
+    s.enableCoT = !s.enableCoT;
+    // 舊存檔沒有 enableOptions：沿用「開 CoT 才有選項」的舊行為
+    if (s.enableOptions === undefined || s.enableOptions === null) s.enableOptions = s.enableCoT;
+    saveState();
+    _mtgQuickRefresh();
+    showToast(s.enableCoT ? T('cotEnabledToast') : T('cotDisabledToast'));
+    return;
+  }
+
+  if (q === 'toggle-opt') {
+    s.enableOptions = !mtgIsOptionsEnabled(s);
+    saveState();
+    _mtgQuickRefresh();
+    return;
+  }
+
+  if (q === 'toggle-sum') {
+    s.turnSummary = !s.turnSummary;
+    if (!s.summaryInterval) s.summaryInterval = MTG_DEFAULT_SUMMARY_INTERVAL;
+    saveState();
+    _mtgQuickRefresh();
+    return;
+  }
+
+  if (q === 'iv-minus' || q === 'iv-plus') {
+    if (!s.turnSummary) return;
+    var cur = s.summaryInterval || MTG_DEFAULT_SUMMARY_INTERVAL;
+    var next = cur + (q === 'iv-plus' ? 1 : -1);
+    s.summaryInterval = Math.max(1, Math.min(50, next));
+    saveState();
+    _mtgQuickRefresh();
+    return;
+  }
+
+  if (q === 'edit-cot') {
+    // 疊在快速面板上開編輯器；存檔後刷新面板
+    if (typeof mtgEditCotPrompt === 'function') {
+      mtgEditCotPrompt('settings', function () {
+        _mtgQuickRefresh();
+      });
+    }
+    return;
+  }
+
+  if (q === 'sum-now') {
+    var pending = _mtgQuickPending(s);
+    if (pending <= 0) { showToast(T('meetingSummaryNothingPending')); return; }
+    if (typeof mtgCheckAutoSummarize !== 'function') return;
+    showToast(T('meetingSummarizing'));
+    Promise.resolve(mtgCheckAutoSummarize(s, { force: true })).then(function () {
+      _mtgQuickRefresh();
+    });
+    return;
+  }
+
+  if (q === 'full') {
+    mtgCloseQuickSettings();
+    openMeetingSettingsFromWrite();
+    return;
+  }
+}
+
+function mtgCloseQuickSettings() {
+  var el = _mtgQuickOverlay;
+  _mtgQuickOverlay = null;
+  if (!el) return;
+  el.classList.remove('active');
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220);
+}
+
+function mtgOpenQuickSettings() {
+  if (!mtgCurrentSession) { showToast(T('error')); return; }
+  mtgCloseQuickSettings();
+
+  var overlay = document.createElement('div');
+  overlay.className = 'mtg-sheet-overlay';
+  overlay.id = 'mtgQuickSettings';
+
+  var sheet = document.createElement('div');
+  sheet.className = 'mtg-sheet';
+  sheet.innerHTML = _mtgQuickBodyHTML(mtgCurrentSession);
+  overlay.appendChild(sheet);
+  document.body.appendChild(overlay);
+  _mtgQuickOverlay = overlay;
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function () { overlay.classList.add('active'); });
+  } else {
+    setTimeout(function () { overlay.classList.add('active'); }, 0);
+  }
+
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) mtgCloseQuickSettings();
+  });
+
+  sheet.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-q]');
+    if (!el) return;
+    mtgQuickAction(el.getAttribute('data-q'));
+  });
+}
+
+window.mtgOpenQuickSettings = mtgOpenQuickSettings;
+window.mtgCloseQuickSettings = mtgCloseQuickSettings;
+window.mtgQuickAction = mtgQuickAction;
+window._mtgQuickRefresh = _mtgQuickRefresh;
+window.mtgSummarizeNow = mtgSummarizeNow;

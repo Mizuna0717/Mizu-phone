@@ -9,10 +9,30 @@
   // ═══════════════════════════════════════════════
   //  常量
   // ═══════════════════════════════════════════════
-  var SUPABASE_URL      = 'https://rnhsuityufzkllaxflgw.supabase.co';
-  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJuaHN1aXR5dWZ6a2xsYXhmbGd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5NzA1NTIsImV4cCI6MjEwMzU0NjU1Mn0.sRHOHePQxhGT4ho8lzQTPukbTTxtLIskyGZKizDFALc';
-  var SUPABASE_REF      = 'rnhsuityufzkllaxflgw';
+  // 預設專案（若 js/supabase-config.js 有填 anonKey，則改用該檔設定）
+  var DEFAULT_SUPABASE_URL      = 'https://rnhsuityufzkllaxflgw.supabase.co';
+  var DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJuaHN1aXR5dWZ6a2xsYXhmbGd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5NzA1NTIsImV4cCI6MjEwMzU0NjU1Mn0.sRHOHePQxhGT4ho8lzQTPukbTTxtLIskyGZKizDFALc';
+
+  // ★ 覆寫來源：js/supabase-config.js（window.MIZU_SUPABASE_CONFIG）
+  var _overrideCfg = window.MIZU_SUPABASE_CONFIG;
+  var _useOverride = !!(_overrideCfg && _overrideCfg.anonKey);
+  if (_useOverride && /service_role/i.test(_overrideCfg.anonKey)) {
+    console.error('[auth] ❌ supabase-config.js 填的是 service_role key！已忽略，請改用 anon public key。');
+    _useOverride = false;
+  }
+
+  var SUPABASE_URL      = (_useOverride && _overrideCfg.url) ? _overrideCfg.url : DEFAULT_SUPABASE_URL;
+  var SUPABASE_ANON_KEY = _useOverride ? _overrideCfg.anonKey : DEFAULT_SUPABASE_ANON_KEY;
+
+  // ★ ref 一律從 URL 推導，避免切換專案後 localStorage 的 session key 對不上
+  var SUPABASE_REF = (function () {
+    var m = /^https?:\/\/([^.\/]+)\.supabase\.(co|in)/i.exec(SUPABASE_URL);
+    return m ? m[1] : 'rnhsuityufzkllaxflgw';
+  })();
+
   var EMAIL_SUFFIX      = '@qq.com';
+
+  console.log('[auth] Supabase project →', SUPABASE_REF, _useOverride ? '(override)' : '(default)');
 
   // ═══════════════════════════════════════════════
   //  1. 初始化 Supabase Client
@@ -200,15 +220,15 @@
     qq   = qq.trim();
     name = name.trim();
 
-    if (!qq)                  { showAuthError('请输入 QQ 号');         return; }
-    if (!/^\d+$/.test(qq))    { showAuthError('QQ 号必须为纯数字');    return; }
-    if (qq.length < 5 || qq.length > 12) { showAuthError('QQ 号长度应为 5~12 位'); return; }
-    if (!name)                { showAuthError('请输入用户名');         return; }
-    if (name.length > 20)     { showAuthError('用户名不超过 20 个字符'); return; }
-    if (!pwd)                 { showAuthError('请输入密码');           return; }
-    if (pwd.length < 6)       { showAuthError('密码至少 6 位');       return; }
-    if (pwd !== pwd2)         { showAuthError('两次密码不一致');      return; }
-    if (!supabaseClient)      { showAuthError('认证服务未初始化');     return; }
+    if (!qq)                  { showAuthError(T('authQqRequired'));         return; }
+    if (!/^\d+$/.test(qq))    { showAuthError(T('authQqDigits'));    return; }
+    if (qq.length < 5 || qq.length > 12) { showAuthError(T('authQqLength')); return; }
+    if (!name)                { showAuthError(T('authNameRequired'));         return; }
+    if (name.length > 20)     { showAuthError(T('authNameTooLong')); return; }
+    if (!pwd)                 { showAuthError(T('authPasswordRequired'));           return; }
+    if (pwd.length < 6)       { showAuthError(T('authPasswordShort'));       return; }
+    if (pwd !== pwd2)         { showAuthError(T('authPasswordMismatch'));      return; }
+    if (!supabaseClient)      { showAuthError(T('authServiceUnavailable'));     return; }
 
     setAuthLoading(true);
 
@@ -231,13 +251,13 @@
         var m = res.error.message || '';
         console.error('[auth][register] Error:', m);
         if (m.indexOf('already') > -1 || m.indexOf('already_exists') > -1) {
-          showAuthError('该 QQ 号已注册，请直接登录');
+          showAuthError(T('authQqRegistered'));
         } else if (m.indexOf('valid email') > -1 || m.indexOf('invalid') > -1) {
-          showAuthError('QQ 号格式不正确，请输入纯数字');
+          showAuthError(T('authQqInvalid'));
         } else if (m.indexOf('password') > -1) {
-          showAuthError('密码不符合要求（至少 6 位）');
+          showAuthError(T('authPasswordInvalid'));
         } else {
-          showAuthError('注册失败: ' + m);
+          showAuthError(Tf('authRegisterFailed', { error: m }));
         }
         setAuthLoading(false);
         return;
@@ -258,7 +278,7 @@
       });
 
       if (si.error) {
-        showAuthError('注册成功，但需要在 Supabase 后台关闭邮箱确认（Confirm email）才能登录');
+        showAuthError(T('authRegisterNeedConfirm'));
         switchAuthMode('login');
       } else {
         setUserFromSession(si.data.session);
@@ -266,7 +286,7 @@
       }
     } catch (e) {
       console.error('[auth][register] Exception:', e);
-      showAuthError('注册失败: ' + (e.message || '网络错误'));
+      showAuthError(Tf('authRegisterFailed', { error: e.message || T('authNetworkError') }));
     } finally {
       setAuthLoading(false);
     }
@@ -288,10 +308,10 @@
     console.log('[auth][login] RAW input | qq:', JSON.stringify(qq), '| pwd length:', pwd.length);
 
     // ── 前端校验 ──
-    if (!qq)                { showAuthError('请输入 QQ 号');       return; }
-    if (!/^\d+$/.test(qq))  { showAuthError('QQ 号必须为纯数字');  return; }
-    if (!pwd)               { showAuthError('请输入密码');         return; }
-    if (!supabaseClient)    { showAuthError('认证服务未初始化');    return; }
+    if (!qq)                { showAuthError(T('authQqRequired'));       return; }
+    if (!/^\d+$/.test(qq))  { showAuthError(T('authQqDigits'));  return; }
+    if (!pwd)               { showAuthError(T('authPasswordRequired'));         return; }
+    if (!supabaseClient)    { showAuthError(T('authServiceUnavailable'));    return; }
 
     setAuthLoading(true);
 
@@ -302,7 +322,7 @@
       // ★ 二次验证：确保 email 包含 @
       if (email.indexOf('@') === -1) {
         console.error('[auth][login] FATAL: qqToEmail failed! email:', email);
-        showAuthError('系统错误：邮箱转换失败，请刷新重试');
+        showAuthError(T('authEmailConvertFailed'));
         setAuthLoading(false);
         return;
       }
@@ -319,13 +339,13 @@
       if (res.error) {
         var m = res.error.message || '';
         if (m.indexOf('Invalid login') > -1 || m.indexOf('invalid') > -1) {
-          showAuthError('QQ 号或密码错误');
+          showAuthError(T('authInvalidCredentials'));
         } else if (m.indexOf('Email not confirmed') > -1) {
-          showAuthError('账号未激活，请在 Supabase 后台关闭邮箱确认');
+          showAuthError(T('authAccountNotActivated'));
         } else if (m.indexOf('too many') > -1 || m.indexOf('rate') > -1) {
-          showAuthError('登录尝试过于频繁，请稍后再试');
+          showAuthError(T('authTooManyAttempts'));
         } else {
-          showAuthError('登录失败: ' + m);
+          showAuthError(Tf('authLoginFailed', { error: m }));
         }
         setAuthLoading(false);
         return;
@@ -336,7 +356,7 @@
       onAuthSuccess();
     } catch (e) {
       console.error('[auth][login] Exception:', e);
-      showAuthError('登录失败: ' + (e.message || '网络错误'));
+      showAuthError(Tf('authLoginFailed', { error: e.message || T('authNetworkError') }));
     } finally {
       setAuthLoading(false);
     }
@@ -424,7 +444,7 @@
     window.__authRequired = true;
     whenReady(function () {
       showAuthScreen();
-      showAuthError('认证服务加载失败，请刷新页面重试');
+      showAuthError(T('authServiceLoadFailed'));
     });
   }
 

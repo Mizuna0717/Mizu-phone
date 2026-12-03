@@ -16,7 +16,7 @@
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, .2);
-  z-index: 300;
+  z-index: var(--z-overlay, 1000);
   display: none;
   align-items: center;
   justify-content: center;
@@ -72,7 +72,7 @@
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 12px;
   padding: 10px 14px;
-  font-size: 15px;
+  font-size: 14px;
   resize: none;
   outline: none;
   font-family: inherit;
@@ -220,7 +220,7 @@
   #createGroupModal .cgm-header-title{font-size:16px;font-weight:600;color:#1d1d1f}
   #createGroupModal .cgm-body{padding:16px;overflow-y:auto;flex:1}
   #createGroupModal .cgm-label{font-size:13px;color:#8e8e93;font-weight:500;text-transform:uppercase;margin-bottom:6px}
-  #createGroupModal .cgm-input{width:100%;padding:11px 14px;border:1px solid #e5e5ea;border-radius:10px;font-size:16px;font-family:inherit;box-sizing:border-box;outline:none;transition:border-color .15s}
+  #createGroupModal .cgm-input{width:100%;padding:11px 14px;border:1px solid #e5e5ea;border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box;outline:none;transition:border-color .15s}
   #createGroupModal .cgm-input:focus{border-color:#007aff}
   #createGroupModal .cgm-charlist{max-height:46vh;overflow-y:auto;border:1px solid #e5e5ea;border-radius:12px;margin-top:4px}
 
@@ -258,4 +258,104 @@
 @keyframes fcLogIn {
   from { opacity: 0; transform: translate(-50%, -50%) scale(.94); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ===== API Error Modal（極簡黑白灰） ===== */
+#apiErrorModal {
+  z-index: 30000;
+}
+
+.api-error-modal {
+  max-width: 340px;
+  background: #fff;
+  border: 1px solid #ececec;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .12);
+}
+
+.api-error-icon {
+  width: 48px;
+  height: 48px;
+  margin: 22px auto 0;
+  border-radius: 50%;
+  background: #f7f7f8;
+  border: 1px solid #ececec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.api-error-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke: #1d1d1f;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.api-error-title {
+  padding: 14px 24px 6px;
+  font-size: 17px;
+}
+
+.api-error-body {
+  padding: 0 24px 20px;
+}
+
+.api-error-reason {
+  font-size: 14px;
+  color: #3a3a3c;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.api-error-suggestion {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #f7f7f8;
+  border-radius: 10px;
+}
+
+.api-error-suggestion-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .8px;
+  color: #8e8e93;
+  margin-bottom: 4px;
+}
+
+.api-error-suggestion-text {
+  font-size: 13px;
+  color: #3a3a3c;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.api-error-meta {
+  margin-top: 12px;
+  font-size: 11px;
+  color: #aeaeb2;
+  text-align: center;
+}
+
+.api-error-detail {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #f2f2f7;
+  border-radius: 8px;
+  font-size: 11px;
+  color: #636366;
+  line-height: 1.45;
+  text-align: left;
+  word-break: break-word;
+  max-height: 72px;
+  overflow-y: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.api-error-modal .modal-actions button {
+  color: #1d1d1f;
+  font-weight: 600;
 }

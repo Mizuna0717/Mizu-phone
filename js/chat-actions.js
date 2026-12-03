@@ -93,13 +93,13 @@ function closeChatMenu() {
 
 function _rebuildMenuDOM(menu) {
   var items = [
-    { label: '记忆设置', action: "closeChatMenu();nav('screen-chat-config')",
+    { label: T('chatActionsMemorySettings'), action: "closeChatMenu();nav('screen-chat-config')",
       icon: '<path d="M10 2a6 6 0 00-6 6c0 2.5 1.5 4.5 3 5.5V16a1 1 0 001 1h4a1 1 0 001-1v-2.5c1.5-1 3-3 3-5.5a6 6 0 00-6-6z"/><path d="M8 19h4"/>' },
-    { label: '聊天设置', action: "closeChatMenu();openChatSettings()",
+    { label: T('chatActionsChatSettings'), action: "closeChatMenu();openChatSettings()",
       icon: '<circle cx="10" cy="10" r="3"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.93 4.93l1.41 1.41M13.66 13.66l1.41 1.41M4.93 15.07l1.41-1.41M13.66 6.34l1.41-1.41"/>' },
-    { label: '角色设置', action: "closeChatMenu();editCharFromChat()",
+    { label: T('chatActionsCharSettings'), action: "closeChatMenu();editCharFromChat()",
       icon: '<circle cx="10" cy="6" r="3.5"/><path d="M3.5 18c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/>' },
-    { label: '信息收藏', action: "closeChatMenu();nav('screen-bookmarks')",
+    { label: T('chatActionsBookmarks'), action: "closeChatMenu();nav('screen-bookmarks')",
       icon: '<path d="M5 3h10a1 1 0 011 1v13l-6-3.5L4 17V4a1 1 0 011-1z"/>' }
   ];
 
@@ -130,7 +130,7 @@ function _rebuildMenuDOM(menu) {
       '<circle cx="7.5" cy="6" r="2.5"/><path d="M2 16c0-3 2.2-5 5.5-5s5.5 2 5.5 5"/>' +
       '<circle cx="14.5" cy="7" r="2"/><path d="M14.5 12c2 0 3.5 1.2 3.5 3"/>' +
     '</svg>' +
-    '<span>群管理</span>';
+    '<span>' + T('chatActionsHtmld21be6') + '</span>';
   menu.appendChild(gDiv);
 }
 
@@ -290,26 +290,56 @@ function autoGrow(el) {
   el.style.height = Math.min(el.scrollHeight, 100) + 'px';
 }
 
+var _chatSendingLock = false; // 放在函数外面
+
 function sendMessage() {
-  // ★FC★ 强控期间阻止用户发送消息
   if (window._fcNavigationLocked && !window._fcEngineNavigating) {
-    showToast('强控中，无法发送消息');
+    showToast(T('chatActionsToaste0d22e'));
     return;
   }
 
   var inp = document.getElementById('chatInput');
+  
+  // 1. 拼音输入拦截
+  if (inp && inp.dataset.isComposing === 'true') return;
+  
+  // 2. 防抖锁拦截（防止连按回车发两次）
+  if (_chatSendingLock) return;
+
   var t = inp.value.trim();
   if (!t || !state.currentCharId) return;
+
+  _chatSendingLock = true; // 上锁
+
   var msg = { id: uid(), role: 'user', content: t, type: 'text', timestamp: Date.now() };
   if (bubbleState.quoteMsg) {
     msg.quoteRef = { id: bubbleState.quoteMsg.id, name: bubbleState.quoteMsg.name, text: bubbleState.quoteMsg.text };
     clearQuote();
   }
+  
   state.chats[state.currentCharId].push(msg);
+  
+  // ★ 立刻清空
   inp.value = '';
-  inp.style.height = 'auto';
+  inp.style.height = '24px'; // 恢复默认高度
+  inp.blur(); // 失去焦点，防止键盘乱跳
+
   saveState();
   renderChat();
+
+  // ★ Phase 2：聊天室貼上網易雲 / B 站連結 → 自動匯入 Together + 角色發邀請卡片
+  if (typeof togetherBridge !== 'undefined' && togetherBridge &&
+      typeof togetherBridge.onUserMessage === 'function') {
+    try {
+      var _tbPending = togetherBridge.onUserMessage(state.currentCharId, t);
+      if (_tbPending && typeof _tbPending.catch === 'function') {
+        _tbPending.catch(function(e) { console.warn('[TogetherBridge] hook failed:', e); });
+      }
+    } catch (e) { console.warn('[TogetherBridge] hook failed:', e); }
+  }
+
+  // 300ms 后解锁
+  setTimeout(function() { _chatSendingLock = false; }, 300);
 }
 
 function editCharFromChat() {
@@ -342,7 +372,7 @@ async function regenerateLastTurn(bubbleId) {
   var charId = state.currentCharId;
   if (!charId) return;
   if (typeof isGroupChat === 'function' && isGroupChat(charId)) {
-    showToast('群聊暂不支持重回');
+    showToast(T('chatActionsToaste03db9'));
     return;
   }
 
@@ -361,7 +391,7 @@ async function regenerateLastTurn(bubbleId) {
   }
   if (targetIdx < 0) return;
   if (msgs[targetIdx].role !== 'assistant') {
-    showToast('只能对AI消息使用重回');
+    showToast(T('chatActionsToastcb2d4b'));
     return;
   }
 
@@ -391,12 +421,12 @@ async function regenerateLastTurn(bubbleId) {
   /* ⑤ 准备重新生成 */
   var api = state.apis ? state.apis.find(function(a) { return a.id === state.activeApiId; }) : null;
   if (!api || !api.url || !api.model) {
-    showToast('请先配置API');
+    showToast(T('chatActionsToasta4e336'));
     return;
   }
 
   var ch = state.characters.find(function(c) { return c.id === charId; });
-  if (!ch) { showToast('角色不存在'); return; }
+  if (!ch) { showToast(T('chatActionsToaste83b9d')); return; }
 
   /* 上下文：取移除后、turnStart 之前的消息（最多 30 条） */
   var ctxEnd = Math.min(turnStart, msgs.length);
@@ -435,9 +465,19 @@ async function regenerateLastTurn(bubbleId) {
     apiCtx = all.map(function(c) { return { role: c.role, content: c.content }; });
   }
 
+  // ★ 世界書：關鍵詞觸發 + 位置/深度（以實際送出的訊息為掃描範圍）
+  var _regenWbInj = (typeof buildWorldbookInjectionFromMessages === 'function')
+    ? buildWorldbookInjectionFromMessages(ch, state.worldbooks, apiCtx) : null;
+
+  // ★ 非同步預取記憶檢索（Embedding 優先）→ buildSystemPrompt 內同步讀取
+  if (typeof prefetchMemoryContext === 'function') {
+    try { await prefetchMemoryContext(state.currentCharId); } catch (e) {}
+  }
+
   var sysPrompt = '';
   if (typeof buildSystemPrompt === 'function') {
-    sysPrompt = buildSystemPrompt(ch, state.worldbooks, state.stickers);
+    sysPrompt = buildSystemPrompt(ch, state.worldbooks, state.stickers,
+      _regenWbInj ? { wbInjection: _regenWbInj } : null);
   }
 
   /* ⑥ 在聊天区显示打字指示器 */
@@ -460,6 +500,11 @@ async function regenerateLastTurn(bubbleId) {
 
   /* ⑦ 调用 API */
   try {
+    // ★ 世界書歷史插入（depth）
+    if (_regenWbInj && _regenWbInj.history && _regenWbInj.history.length &&
+        typeof applyWorldbookHistory === 'function') {
+      applyWorldbookHistory(apiCtx, _regenWbInj.history);
+    }
     var allApiMsgs = [{ role: 'system', content: sysPrompt }].concat(apiCtx);
     var reply = await sendChat(api, allApiMsgs);
 
@@ -468,7 +513,7 @@ async function regenerateLastTurn(bubbleId) {
     if (ti) ti.remove();
 
     if (!reply) {
-      showToast('AI 返回为空，请重试');
+      showToast(T('chatActionsToast87770a'));
       return;
     }
 
@@ -510,12 +555,12 @@ async function regenerateLastTurn(bubbleId) {
       }
     }
 
-    showToast('已重新生成');
+    showToast(T('chatActionsRegenerated'));
 
   } catch (e) {
     var ti2 = document.getElementById('regenTypingIndicator');
     if (ti2) ti2.remove();
-    showToast('重新生成失败');
+    if (!apiErrorWasShown(e)) showToast(T('chatActionsToast470de7'));
     console.error('[regenerateLastTurn] error:', e);
   }
 }

@@ -66,7 +66,7 @@ async function mtgCallSummarize(session, entries, api) {
   var result = await sendChat(api, [
     { role: 'system', content: prompt },
     { role: 'user', content: '\u8bf7\u5f00\u59cb\u8bb0\u5fc6\u3002' }
-  ]);
+  ], { lane: 'memory' });
 
   console.log('[Meeting-Memory] mtgCallSummarize result length:', (result || '').length);
   return result;
@@ -117,14 +117,17 @@ async function mtgCallConsolidate(session, stmList, api) {
   var result = await sendChat(api, [
     { role: 'system', content: prompt },
     { role: 'user', content: '\u8bf7\u5f00\u59cb\u6574\u7406\u8bb0\u5fc6\u3002' }
-  ]);
+  ], { lane: 'memory' });
 
   console.log('[Meeting-Memory] mtgCallConsolidate result length:', (result || '').length);
   return result;
 }
 
 
-async function mtgCheckAutoSummarize(session) {
+// opts.force: 「立即總結」用 —— 忽略 turnSummary 開關與 interval，直接把待總結的輪次寫成摘要
+async function mtgCheckAutoSummarize(session, opts) {
+  var _force = !!(opts && opts.force);
+
   if (!session) {
     console.log('[Meeting-Memory] mtgCheckAutoSummarize: no session, skip');
     return;
@@ -137,7 +140,7 @@ async function mtgCheckAutoSummarize(session) {
 
   mtgEnsureMemoryFields(session);
 
-  if (!session.turnSummary) {
+  if (!_force && !session.turnSummary) {
     console.log('[Meeting-Memory] Turn summary disabled for session:', session.id);
     return;
   }
@@ -145,17 +148,22 @@ async function mtgCheckAutoSummarize(session) {
   var interval = session.summaryInterval || MTG_DEFAULT_SUMMARY_INTERVAL;
   var unsummarizedTurns = mtgCountUnsummarizedTurns(session);
 
-  console.log('[Meeting-Memory] Auto-check | unsummarized:', unsummarizedTurns,
+  console.log('[Meeting-Memory] Auto-check | force:', _force, '| unsummarized:', unsummarizedTurns,
     '| interval:', interval,
     '| lastIdx:', session.lastSummarizedEntryIdx,
     '| totalHistory:', session.history.length);
 
-  if (unsummarizedTurns < interval) {
+  if (unsummarizedTurns <= 0) {
+    console.log('[Meeting-Memory] Nothing to summarize, skip');
+    return;
+  }
+
+  if (!_force && unsummarizedTurns < interval) {
     console.log('[Meeting-Memory] Not yet reached interval (' + unsummarizedTurns + '/' + interval + '), skip');
     return;
   }
 
-  var api = (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
+  var api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
   if (!api || !api.url || !api.model) {
     console.warn('[Meeting-Memory] No active API, cannot auto-summarize');
     return;
@@ -165,10 +173,12 @@ async function mtgCheckAutoSummarize(session) {
 
   try {
     var allUnsummarized = mtgGetUnsummarizedEntries(session);
-    var entriesToSummarize = _mtgSliceByTurns(allUnsummarized, interval);
+    var entriesToSummarize = _force
+      ? allUnsummarized
+      : _mtgSliceByTurns(allUnsummarized, interval);
 
     console.log('[Meeting-Memory] Auto-summarizing', entriesToSummarize.length,
-      'entries (', interval, 'turns)...');
+      'entries (', _force ? 'force' : interval + ' turns', ')...');
 
     var summary = await mtgCallSummarize(session, entriesToSummarize, api);
 
@@ -240,7 +250,7 @@ async function mtgSummarizeRemaining(session) {
     return false;
   }
 
-  var api = (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
+  var api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
   if (!api || !api.url || !api.model) {
     console.warn('[Meeting-Memory] No active API for remaining summarize');
     return false;
@@ -388,7 +398,7 @@ state.memories.push({
         showToast(T('consolidating') || '\u6b63\u5728\u5408\u5e76\u957f\u671f\u8bb0\u5fc6...');
       }
 
-      var api = (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
+      var api = (typeof getApiForLane === 'function') ? getApiForLane('memory') : (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
       if (api && api.url && api.model && typeof sendChat === 'function') {
         var toMerge = unconsolidatedSTMs.slice(0, threshold);
 
@@ -444,7 +454,7 @@ state.memories.push({
     var unwritten = stms.filter(function(s) { return !s.consolidated; });
     if (unwritten.length >= threshold) {
       console.log('[Meeting-Memory] Session-level threshold reached:', unwritten.length, '/', threshold);
-      var api2 = (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
+      var api2 = (typeof getApiForLane === 'function') ? getApiForLane('memory') : (state.apis || []).find(function(a) { return a.id === state.activeApiId; });
       if (api2 && api2.url && api2.model && typeof sendChat === 'function') {
         var toMerge2 = unwritten.slice(0, threshold);
         try {

@@ -414,7 +414,7 @@
   // ══════════════════════════════════════════════
   //  10. Prompt 构建
   // ══════════════════════════════════════════════
-  function _pnoteBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr) {
+  function _pnoteBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr, memoryBlock) {
     return 'You are writing the NOTES APP of a fictional phone owner.\n' +
       'The phone owner is "' + ownerInfo.name + '".\n' +
       'Today is: ' + todayStr + '\n\n' +
@@ -422,6 +422,8 @@
       '=== PHONE OWNER ===\n' + ownerInfo.block + '\n' +
 
       (worldbookBlk ? '=== WORLD SETTING ===\n' + worldbookBlk + '\n\n' : '') +
+
+      (memoryBlock ? '=== MEMORY (long-term & recent, HIGH PRIORITY) ===\n' + memoryBlock + '\n\n' : '') +
 
       historyBlock +
 
@@ -439,9 +441,9 @@
       'EVERY owner has a "Private" folder containing INTIMATE/ADULT content.\n' +
       'It is protected by a 4-digit password (MMDD format).\n\n' +
       'Password extraction priority:\n' +
-      '  1. Look in the PERSONA for any ANNIVERSARY (纪念日 / 記念日 / 기념일)\n' +
-      '     → extract MM DD → password "MMDD" (e.g. "6月15日" → "0615")\n' +
-      '  2. Look in the PERSONA for the OWNER\'S own birthday (生日)\n' +
+      '  1. Look in the PERSONA for any ANNIVERSARY (纪念日 / 記念日 / 기념일)\n' + // i18n-ignore
+      '     → extract MM DD → password "MMDD" (e.g. "6月15日" → "0615")\n' + // i18n-ignore
+      '  2. Look in the PERSONA for the OWNER\'S own birthday (生日)\n' + // i18n-ignore
       '     → extract MM DD → password\n' +
       '  3. Look in the CHAT HISTORY for the USER\'S birthday (mentioned dates)\n' +
       '     → extract MM DD → password\n' +
@@ -449,7 +451,7 @@
 
       '=== STEP 3: FOLDERS ===\n' +
       'Create 3-5 folders. Must include "Private" as one of them.\n' +
-      'Name them in owner\'s native language (e.g. "仕事" / "プライベート" / "アイデア" / "Private").\n' +
+      'Name them in owner\'s native language (e.g. "仕事" / "プライベート" / "アイデア" / "Private").\n' + // i18n-ignore
       'IMPORTANT: The folder named "Private" MUST always be literally spelled "Private".\n\n' +
 
       '=== STEP 4: NOTES CONTENT ===\n' +
@@ -539,24 +541,20 @@
     var api = state.apis && state.apis.find(function(a){ return a.id === state.activeApiId; });
     if (!api || !api.url) { showToast('Please configure API first'); return null; }
 
-    var worldbookBlk = (typeof _pmsgBuildWorldbookBlock === 'function') ? _pmsgBuildWorldbookBlock() : '';
-    var recent = (typeof _pmsgPullOwnerChatHistory === 'function') ? _pmsgPullOwnerChatHistory(ownerCharId, 20) : [];
-    var historyBlock = '';
-    if (recent.length > 0) {
-      historyBlock = '=== CHAT HISTORY (HIGH PRIORITY — extract anniversaries / birthdays / private context) ===\n';
-      recent.forEach(function(m){ historyBlock += '  [' + m.sender + '] ' + m.content + '\n'; });
-      historyBlock += '\n';
-    }
+    var _pctx = await phonePrefetchContext(ownerChar, { chatLimit: 20 });
+    var worldbookBlk = _pctx.worldBlock;
+    var historyBlock = _pctx.chatHistoryBlock;
+    var memoryBlock = _pctx.memoryBlock;
 
     var now = new Date();
     var todayStr = now.getFullYear() + '-' + ('' + (now.getMonth()+1)).padStart(2,'0') + '-' + ('' + now.getDate()).padStart(2,'0');
 
-    var prompt = _pnoteBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr);
+    var prompt = _pnoteBuildPrompt(ownerInfo, historyBlock, worldbookBlk, todayStr, memoryBlock);
     console.log('[rollNotesData] prompt 长度:', prompt.length);
 
     var rawReply;
     try { rawReply = await sendChat(api, [{ role: 'user', content: prompt }]); }
-    catch(e) { console.error('[rollNotesData] API error:', e); showToast('Error: ' + (e.message || String(e))); return null; }
+    catch(e) { console.error('[rollNotesData] API error:', e); if (!apiErrorWasShown(e)) showToast('Error: ' + (e.message || String(e))); return null; }
 
     console.log('[rollNotesData] raw reply 长度:', rawReply.length);
 

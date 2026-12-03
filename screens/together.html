@@ -59,12 +59,12 @@
         <!-- 歌曲名称 -->
         <div class="tg-form-group">
           <label class="tg-form-label" data-i18n="together.songTitle">歌曲名称</label>
-          <input class="tg-form-input" id="songTitleInput" type="text" data-i18n-placeholder="together.songTitlePh" placeholder="请输入歌曲名称">
+          <input class="tg-form-input" id="songTitleInput" type="text" data-i18n-placeholder="together.songTitlePh" data-i18n-placeholder="togetherAttrPlaceholderef161a" placeholder="请输入歌曲名称">
         </div>
         <!-- 歌手名称 -->
         <div class="tg-form-group">
           <label class="tg-form-label" data-i18n="together.artistName">歌手名称</label>
-          <input class="tg-form-input" id="artistNameInput" type="text" data-i18n-placeholder="together.artistNamePh" placeholder="请输入歌手名称">
+          <input class="tg-form-input" id="artistNameInput" type="text" data-i18n-placeholder="together.artistNamePh" data-i18n-placeholder="togetherAttrPlaceholder450526" placeholder="请输入歌手名称">
         </div>
         <!-- 封面图片 -->
         <div class="tg-form-group">
@@ -266,13 +266,13 @@
 
           <!-- 音量 -->
           <div class="tg-volume-wrap">
-            <svg viewBox="0 0 20 20" class="tg-vol-icon">
+            <svg viewBox="0 0 20 20" class="tg-vol-icon" onclick="tgVolumeStep(-0.1)">
               <path d="M3 8v4h3l4 4V4L6 8H3z"/>
             </svg>
-            <div class="tg-volume-track">
-              <div class="tg-volume-fill" style="width:65%"></div>
+            <div class="tg-volume-track" id="tgVolumeTrack">
+              <div class="tg-volume-fill" id="tgVolumeFill" style="width:65%"></div>
             </div>
-            <svg viewBox="0 0 20 20" class="tg-vol-icon">
+            <svg viewBox="0 0 20 20" class="tg-vol-icon" onclick="tgVolumeStep(0.1)">
               <path d="M3 8v4h3l4 4V4L6 8H3z"/>
               <path d="M14 7.5a4 4 0 010 5M16.5 5a8 8 0 010 10"/>
             </svg>
@@ -342,14 +342,14 @@
             </div>
             <!-- 视频控制条 -->
             <div class="tg-video-controls">
-              <button class="tg-vc-btn">
+              <button class="tg-vc-btn" id="tgVideoPlayBtn" onclick="tgVideoTogglePlay()" disabled>
                 <svg viewBox="0 0 20 20"><path d="M4 4l12 7-12 7z"/></svg>
               </button>
-              <div class="tg-vc-progress">
-                <div class="tg-vc-fill" style="width:24%"></div>
+              <div class="tg-vc-progress" id="tgVideoProgress">
+                <div class="tg-vc-fill" id="tgVideoFill" style="width:0%"></div>
               </div>
-              <span class="tg-vc-time">3:42 / 15:20</span>
-              <button class="tg-vc-btn">
+              <span class="tg-vc-time" id="tgVideoTime">--:-- / --:--</span>
+              <button class="tg-vc-btn" id="tgVideoFsBtn" onclick="tgVideoFullscreen()" disabled>
                 <svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="2"/><path d="M6 2v16M2 6h16"/></svg>
               </button>
             </div>
@@ -357,10 +357,8 @@
 
           <!-- 视频信息 -->
           <div class="tg-video-info">
-            <div class="tg-vi-title"><div class="tg-skel" style="width:85%;height:16px"></div></div>
-            <div class="tg-vi-meta">
-              <div class="tg-skel" style="width:120px;height:11px"></div>
-            </div>
+            <div class="tg-vi-title">No video yet</div>
+            <div class="tg-vi-meta" id="tgVideoMeta"></div>
           </div>
 
           <!-- 操作栏 -->
@@ -381,43 +379,9 @@
 
           <div class="tg-divider"></div>
 
-          <!-- 推荐视频列表 -->
-          <div class="tg-section-label">RECOMMENDED</div>
-          <div class="tg-video-list">
-            <div class="tg-vl-item">
-              <div class="tg-vl-thumb">
-                <svg viewBox="0 0 32 32" class="tg-vl-play"><path d="M12 8l12 8-12 8z"/></svg>
-                <span class="tg-vl-badge">12:34</span>
-              </div>
-              <div class="tg-vl-info">
-                <div class="tg-skel" style="width:100%;height:12px"></div>
-                <div class="tg-skel" style="width:70%;height:10px;margin-top:6px"></div>
-                <div class="tg-skel" style="width:45%;height:9px;margin-top:4px"></div>
-              </div>
-            </div>
-            <div class="tg-vl-item">
-              <div class="tg-vl-thumb">
-                <svg viewBox="0 0 32 32" class="tg-vl-play"><path d="M12 8l12 8-12 8z"/></svg>
-                <span class="tg-vl-badge">8:15</span>
-              </div>
-              <div class="tg-vl-info">
-                <div class="tg-skel" style="width:90%;height:12px"></div>
-                <div class="tg-skel" style="width:55%;height:10px;margin-top:6px"></div>
-                <div class="tg-skel" style="width:40%;height:9px;margin-top:4px"></div>
-              </div>
-            </div>
-            <div class="tg-vl-item">
-              <div class="tg-vl-thumb">
-                <svg viewBox="0 0 32 32" class="tg-vl-play"><path d="M12 8l12 8-12 8z"/></svg>
-                <span class="tg-vl-badge">21:07</span>
-              </div>
-              <div class="tg-vl-info">
-                <div class="tg-skel" style="width:80%;height:12px"></div>
-                <div class="tg-skel" style="width:65%;height:10px;margin-top:6px"></div>
-                <div class="tg-skel" style="width:35%;height:9px;margin-top:4px"></div>
-              </div>
-            </div>
-          </div>
+          <!-- 视频列表 -->
+          <div class="tg-section-label">ALL VIDEOS</div>
+          <div class="tg-video-list" id="tgVideoList"></div>
 
         </div>
       </div>
@@ -446,16 +410,17 @@
               </div>
             </div>
             <div class="tg-book-meta">
-              <div class="tg-skel" style="width:130px;height:15px"></div>
-              <div class="tg-skel" style="width:80px;height:11px;margin-top:6px"></div>
-              <div class="tg-book-progress-label">
-                <span>Chapter 3 / 12</span>
-              </div>
+              <div class="tg-book-title" id="readBookTitle" style="font-size:15px;font-weight:600;color:#1d1d1f;">No book added yet</div>
+              <div class="tg-book-sub" id="readBookMeta" style="font-size:11px;color:#a0a0a5;margin-top:2px;">Tap + to add a novel</div>
+              <div class="tg-book-progress-label" id="readProgressLabel">Chapter 0 / 0</div>
               <div class="tg-book-progress-bar">
-                <div class="tg-book-progress-fill" style="width:25%"></div>
+                <div class="tg-book-progress-fill" id="readProgressFill" style="width:0%"></div>
               </div>
             </div>
           </div>
+
+          <!-- 書本切換（多本時才顯示） -->
+          <div class="tg-book-list" id="readBookList"></div>
 
           <!-- 阅读页面卡片 -->
           <div class="tg-page-card">
@@ -465,46 +430,23 @@
             </div>
 
             <!-- 章节标题 -->
-            <div class="tg-chapter-title">
-              <div class="tg-skel" style="width:60%;height:14px;margin:0 auto"></div>
-            </div>
+            <div class="tg-chapter-title" id="readChapterTitle">No chapter</div>
 
-            <!-- 模拟段落 -->
-            <div class="tg-paragraph">
-              <div class="tg-text-line" style="width:100%"></div>
-              <div class="tg-text-line" style="width:95%"></div>
-              <div class="tg-text-line" style="width:88%"></div>
-              <div class="tg-text-line" style="width:100%"></div>
-              <div class="tg-text-line" style="width:72%"></div>
-            </div>
-            <div class="tg-paragraph">
-              <div class="tg-text-line" style="width:100%"></div>
-              <div class="tg-text-line" style="width:92%"></div>
-              <div class="tg-text-line" style="width:100%"></div>
-              <div class="tg-text-line" style="width:85%"></div>
-              <div class="tg-text-line" style="width:100%"></div>
-              <div class="tg-text-line" style="width:64%"></div>
-            </div>
-            <div class="tg-paragraph">
-              <div class="tg-text-line" style="width:100%"></div>
-              <div class="tg-text-line" style="width:96%"></div>
-              <div class="tg-text-line" style="width:78%"></div>
-            </div>
+            <!-- 分頁後的正文（由 JS 依容器高度切分） -->
+            <div class="tg-novel-body" id="readNovelBody"></div>
 
             <!-- 页码 -->
-            <div class="tg-page-num">42</div>
+            <div class="tg-page-num" id="readPageNum"></div>
           </div>
 
           <!-- 翻页控制 -->
           <div class="tg-page-controls">
-            <button class="tg-page-btn">
+            <button class="tg-page-btn" id="readPrevBtn" onclick="tgReadPrev()" disabled>
               <svg viewBox="0 0 20 20"><path d="M13 15l-5-5 5-5"/></svg>
               <span>Prev</span>
             </button>
-            <div class="tg-page-indicator">
-              <span>Page 42 of 186</span>
-            </div>
-            <button class="tg-page-btn">
+            <div class="tg-page-indicator" id="readPageIndicator">Page 0 of 0</div>
+            <button class="tg-page-btn" id="readNextBtn" onclick="tgReadNext()" disabled>
               <span>Next</span>
               <svg viewBox="0 0 20 20"><path d="M7 5l5 5-5 5"/></svg>
             </button>
@@ -517,9 +459,9 @@
               <svg viewBox="0 0 20 20" class="tg-rs-icon"><path d="M3 5h14M3 10h14M3 15h10"/></svg>
               <span>Font Size</span>
               <div class="tg-rs-control">
-                <span class="tg-rs-btn">A-</span>
-                <span class="tg-rs-val">16</span>
-                <span class="tg-rs-btn">A+</span>
+                <span class="tg-rs-btn" onclick="tgReadFontSize(-1)">A-</span>
+                <span class="tg-rs-val" id="readFontVal">16</span>
+                <span class="tg-rs-btn" onclick="tgReadFontSize(1)">A+</span>
               </div>
             </div>
             <div class="tg-rs-row">
@@ -533,31 +475,9 @@
             </div>
           </div>
 
-          <!-- 目录占位 -->
-          <div class="tg-section-label">TABLE OF CONTENTS</div>
-          <div class="tg-toc">
-            <div class="tg-toc-item">
-              <span class="tg-toc-num">1</span>
-              <div class="tg-skel" style="width:120px;height:11px"></div>
-            </div>
-            <div class="tg-toc-item">
-              <span class="tg-toc-num">2</span>
-              <div class="tg-skel" style="width:100px;height:11px"></div>
-            </div>
-            <div class="tg-toc-item active">
-              <span class="tg-toc-num">3</span>
-              <div class="tg-skel" style="width:135px;height:11px"></div>
-              <span class="tg-toc-current">Reading</span>
-            </div>
-            <div class="tg-toc-item">
-              <span class="tg-toc-num">4</span>
-              <div class="tg-skel" style="width:95px;height:11px"></div>
-            </div>
-            <div class="tg-toc-item">
-              <span class="tg-toc-num">5</span>
-              <div class="tg-skel" style="width:115px;height:11px"></div>
-            </div>
-          </div>
+          <!-- 章節目錄 -->
+          <div class="tg-section-label">CHAPTERS</div>
+          <div class="tg-toc" id="readToc"></div>
 
         </div>
       </div>

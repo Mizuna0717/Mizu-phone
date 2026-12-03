@@ -2,113 +2,134 @@
 
 <div class="modal-overlay" id="voiceModal">
 	<div class="modal">
-		<div class="modal-title">语音消息</div>
-		<div class="modal-body"><textarea id="voiceText" placeholder="内容"></textarea></div>
-		<div class="modal-actions"><button onclick="closeModal('voiceModal')">取消</button><button onclick="sendVoice()">发送</button></div>
+		<div class="modal-title" data-i18n="modalsTextddcdc5">语音消息</div>
+		<div class="modal-body"><textarea id="voiceText" data-i18n-placeholder="modalsAttrPlaceholder5ab2ac" placeholder="内容"></textarea></div>
+		<div class="modal-actions"><button onclick="closeModal('voiceModal')" data-i18n="modalsText3c9075">取消</button><button onclick="sendVoice()" data-i18n="modalsTextc97fec">发送</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay" id="transferModal">
 	<div class="modal">
-		<div class="modal-title">转账</div>
+		<div class="modal-title" data-i18n="modalsText186255">转账</div>
 		<div class="modal-body">
-			<span class="modal-label">金额</span><input type="text" id="transferAmount" placeholder="0.00" inputmode="decimal"/>
-			<span class="modal-label">备注</span><input type="text" id="transferNote" placeholder="选填"/>
+			<span class="modal-label" data-i18n="modalsText29b5e9">金额</span><input type="text" id="transferAmount" placeholder="0.00" inputmode="decimal"/>
+			<span class="modal-label" data-i18n="modalsText148e69">备注</span><input type="text" id="transferNote" data-i18n-placeholder="modalsAttrPlaceholdercd7dae" placeholder="选填"/>
 		</div>
-		<div class="modal-actions"><button onclick="closeModal('transferModal')">取消</button><button onclick="sendTransfer()">发送</button></div>
+		<div class="modal-actions"><button onclick="closeModal('transferModal')" data-i18n="modalsText3c9075">取消</button><button onclick="sendTransfer()" data-i18n="modalsTextc97fec">发送</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay" id="imageModal">
     <div class="modal">
-        <div class="modal-title">图片</div>
+        <div class="modal-title" data-i18n="modalsText6cdb33">图片</div>
         <div class="modal-body">
             <div class="img-type-row">
-                <div class="img-type-btn active" id="imgTypeReal" onclick="setImgType('real')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2.5"></circle><path d="M3 17l5-5 3 3 5-6 5 8"></path></svg><span>真实</span></div>
-                <div class="img-type-btn" id="imgTypeSim" onclick="setImgType('sim')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 2"></rect><path d="M8 12h8M12 8v8"></path></svg><span>模拟</span></div>
+                <div class="img-type-btn active" id="imgTypeReal" onclick="setImgType('real')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2.5"></circle><path d="M3 17l5-5 3 3 5-6 5 8"></path></svg><span data-i18n="modalsText004f6e">真实</span></div>
+                <div class="img-type-btn" id="imgTypeSim" onclick="setImgType('sim')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 2"></rect><path d="M8 12h8M12 8v8"></path></svg><span data-i18n="modalsText2e91bd">模拟</span></div>
             </div>
             <div id="imgRealArea">
                 <input type="file" id="realImageInput" accept="image/*" style="display:none" onchange="previewRealImage(this)">
                 <div style="border:2px dashed #d1d1d6;border-radius:12px;padding:20px;text-align:center;cursor:pointer" onclick="document.getElementById('realImageInput').click()">
                     <svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:#c7c7cc;fill:none;stroke-width:1.5;margin-bottom:6px"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M12 8v8M8 12h8"></path></svg>
-                    <div style="font-size:13px;color:#8e8e93">点击选择</div>
+                    <div style="font-size:13px;color:#8e8e93" data-i18n="modalsText7c3b01">点击选择</div>
                 </div>
                 <img id="realImagePreview" style="display:none;width:100%;border-radius:10px;margin-top:8px">
                 <!-- ★ 新增：可选的图片描述提示 -->
-                <textarea id="realImageHint" placeholder="描述这张图片..." style="width:100%;border:1px solid #d1d1d6;border-radius:10px;padding:10px 12px;font-size:15px;resize:none;outline:none;min-height:60px;font-family:inherit;color:#1d1d1f;margin-top:8px;box-sizing:border-box"></textarea>
+                <textarea id="realImageHint" data-i18n-placeholder="modalsAttrPlaceholder90d5e6" placeholder="描述这张图片..." style="width:100%;border:1px solid #d1d1d6;border-radius:10px;padding:10px 12px;font-size:14px;resize:none;outline:none;min-height:60px;font-family:inherit;color:#1d1d1f;margin-top:8px;box-sizing:border-box"></textarea>
             </div>
             <div id="imgSimArea" style="display:none">
-                <textarea id="simImageText" placeholder="描述这张图片..." style="width:100%;border:1px solid #d1d1d6;border-radius:10px;padding:10px 12px;font-size:15px;resize:none;outline:none;min-height:80px;font-family:inherit;color:#1d1d1f"></textarea>
+                <textarea id="simImageText" data-i18n-placeholder="modalsAttrPlaceholder90d5e6" placeholder="描述这张图片..." style="width:100%;border:1px solid #d1d1d6;border-radius:10px;padding:10px 12px;font-size:14px;resize:none;outline:none;min-height:80px;font-family:inherit;color:#1d1d1f"></textarea>
             </div>
         </div>
         <div class="modal-actions">
-            <button onclick="closeModal('imageModal')">取消</button>
-            <button id="imageModalSendBtn" onclick="sendImage()">解析图片</button>
+            <button onclick="closeModal('imageModal')" data-i18n="modalsText3c9075">取消</button>
+            <button id="imageModalSendBtn" onclick="sendImage()" data-i18n="modalsText0362fb">解析图片</button>
         </div>
     </div>
 </div>
 
 <div class="modal-overlay" id="urlImportModal">
 	<div class="modal" style="max-width:340px">
-		<div class="modal-title">URL 导入</div>
+		<div class="modal-title" data-i18n="modalsText4062d9">URL 导入</div>
 		<div class="modal-body">
-			<span class="modal-label">每行一个URL</span>
+			<span class="modal-label" data-i18n="modalsTextb177f4">每行一个URL</span>
 			<textarea id="urlImportText" placeholder="https://example.com/1.png&#10;https://example.com/2.png" style="min-height:120px"></textarea>
 			<div class="url-progress" id="urlProgress" style="display:none"><div class="url-progress-bar" id="urlProgressBar"></div></div>
 			<div class="url-status-text" id="urlStatusText" style="display:none"></div>
 		</div>
-		<div class="modal-actions"><button onclick="closeModal('urlImportModal')">取消</button><button onclick="startUrlImport()" id="urlImportBtn">导入</button></div>
+		<div class="modal-actions"><button onclick="closeModal('urlImportModal')" data-i18n="modalsText3c9075">取消</button><button onclick="startUrlImport()" id="urlImportBtn" data-i18n="modalsTexte119fe">导入</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay" id="nameModal">
 	<div class="modal">
-		<div class="modal-title">编辑名称</div>
-		<div class="modal-body"><input type="text" id="nameModalInput" placeholder="名称"/></div>
-		<div class="modal-actions"><button onclick="closeModal('nameModal')">取消</button><button onclick="confirmEditUserName()">保存</button></div>
+		<div class="modal-title" data-i18n="modalsTexta0c304">编辑名称</div>
+		<div class="modal-body"><input type="text" id="nameModalInput" data-i18n-placeholder="modalsAttrPlaceholder12a860" placeholder="名称"/></div>
+		<div class="modal-actions"><button onclick="closeModal('nameModal')" data-i18n="modalsText3c9075">取消</button><button onclick="confirmEditUserName()" data-i18n="modalsText722c32">保存</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay" id="editMsgModal">
 	<div class="modal">
-		<div class="modal-title">编辑消息</div>
+		<div class="modal-title" data-i18n="modalsTextfe1ff0">编辑消息</div>
 		<div class="modal-body"><textarea id="editMsgInput" placeholder="" style="min-height:80px"></textarea></div>
-		<div class="modal-actions"><button onclick="closeModal('editMsgModal')">取消</button><button onclick="confirmEditMsg()">保存</button></div>
+		<div class="modal-actions"><button onclick="closeModal('editMsgModal')" data-i18n="modalsText3c9075">取消</button><button onclick="confirmEditMsg()" data-i18n="modalsText722c32">保存</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay center-modal-overlay" id="newGroupModal" onclick="if(event.target===this)closeModal('newGroupModal')">
 	<div class="social-modal">
-		<div class="modal-header"><span>新建分组</span><button class="modal-close" onclick="closeModal('newGroupModal')"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div>
-		<div class="social-modal-body"><input type="text" id="newGroupNameInput" placeholder="分组名称"></div>
-		<div class="social-modal-actions"><button onclick="closeModal('newGroupModal')">取消</button><button onclick="confirmNewGroup()">创建</button></div>
+		<div class="modal-header"><span data-i18n="modalsText7220d1">新建分组</span><button class="modal-close" onclick="closeModal('newGroupModal')"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div>
+		<div class="social-modal-body"><input type="text" id="newGroupNameInput" data-i18n-placeholder="modalsAttrPlaceholderfb08a5" placeholder="分组名称"></div>
+		<div class="social-modal-actions"><button onclick="closeModal('newGroupModal')" data-i18n="modalsText3c9075">取消</button><button onclick="confirmNewGroup()" data-i18n="modalsText2bd249">创建</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay center-modal-overlay" id="addCharToGroupModal" onclick="if(event.target===this)closeAddCharToGroupModal()">
 	<div class="social-modal" style="max-width:340px">
-		<div class="modal-header"><span id="addCharToGroupTitle">添加角色</span><button class="modal-close" onclick="closeAddCharToGroupModal()"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div>
+		<div class="modal-header"><span id="addCharToGroupTitle" data-i18n="modalsTexta5238b">添加角色</span><button class="modal-close" onclick="closeAddCharToGroupModal()"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div>
 		<div class="add-char-modal-body" id="addCharToGroupList"></div>
-		<div class="add-char-modal-footer"><button onclick="closeAddCharToGroupModal()">完成</button></div>
+		<div class="add-char-modal-footer"><button onclick="closeAddCharToGroupModal()" data-i18n="modalsText87f3b0">完成</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay center-modal-overlay" id="newMomentModal" onclick="if(event.target===this)closeModal('newMomentModal')">
 	<div class="social-modal">
-		<div class="modal-header"><span>发布朋友圈</span><button class="modal-close" onclick="closeModal('newMomentModal')"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div>
+		<div class="modal-header"><span data-i18n="modalsTexte1b7a6">发布朋友圈</span><button class="modal-close" onclick="closeModal('newMomentModal')"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button></div>
 		<div class="social-modal-body">
-			<textarea id="newMomentContent" placeholder="这一刻的想法…"></textarea>
+			<textarea id="newMomentContent" data-i18n-placeholder="modalsAttrPlaceholder6f21b9" placeholder="这一刻的想法…"></textarea>
 			<select id="newMomentCharSelect"></select>
 		</div>
-		<div class="social-modal-actions"><button onclick="closeModal('newMomentModal')">取消</button><button onclick="confirmNewMoment()">发布</button></div>
+		<div class="social-modal-actions"><button onclick="closeModal('newMomentModal')" data-i18n="modalsText3c9075">取消</button><button onclick="confirmNewMoment()" data-i18n="modalsText2de568">发布</button></div>
 	</div>
 </div>
 
 <div class="modal-overlay" id="errorModal">
 	<div class="modal">
-		<div class="modal-title" id="errorModalTitle">错误</div>
+		<div class="modal-title" id="errorModalTitle" data-i18n="modalsTextede4cd">错误</div>
 		<div class="modal-body"><p id="errorModalBody"></p></div>
-		<div class="modal-actions"><button onclick="closeModal('errorModal')">确定</button></div>
+		<div class="modal-actions"><button onclick="closeModal('errorModal')" data-i18n="modalsText0727e6">确定</button></div>
+	</div>
+</div>
+
+<!-- ========== 全局 API 錯誤友好提示 ========== -->
+<div class="modal-overlay" id="apiErrorModal">
+	<div class="modal api-error-modal" role="alertdialog" aria-modal="true"
+	     aria-labelledby="apiErrorTitle" aria-describedby="apiErrorReason">
+		<div class="api-error-icon" id="apiErrorIcon" aria-hidden="true"></div>
+		<div class="modal-title api-error-title" id="apiErrorTitle"></div>
+		<div class="modal-body api-error-body">
+			<p class="api-error-reason" id="apiErrorReason"></p>
+			<div class="api-error-suggestion">
+				<span class="api-error-suggestion-label" id="apiErrorSuggestionLabel"></span>
+				<p class="api-error-suggestion-text" id="apiErrorSuggestionText"></p>
+			</div>
+			<p class="api-error-meta" id="apiErrorMeta"></p>
+			<p class="api-error-detail" id="apiErrorDetail"></p>
+		</div>
+		<div class="modal-actions">
+			<button type="button" id="apiErrorOkBtn" onclick="closeApiErrorModal()"></button>
+		</div>
 	</div>
 </div>
 
@@ -138,18 +159,18 @@
 <div class="modal-overlay center-modal-overlay" id="importCharModal" onclick="if(event.target===this)closeModal('importCharModal')">
 	<div class="social-modal import-char-modal">
 		<div class="modal-header">
-			<span>添加已有角色</span>
+			<span data-i18n="modalsText6620d6">添加已有角色</span>
 			<button class="modal-close" onclick="closeModal('importCharModal')">
 				<svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="#3a3a3c" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
 			</button>
 		</div>
 		<div class="import-char-search-wrap">
 			<svg viewBox="0 0 18 18"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l4 4"/></svg>
-			<input placeholder="搜索角色名..." id="importCharSearch" oninput="filterImportCharList()"/>
+			<input data-i18n-placeholder="modalsAttrPlaceholder48a795" placeholder="搜索角色名..." id="importCharSearch" oninput="filterImportCharList()"/>
 		</div>
 		<div class="import-char-list" id="importCharListBody"></div>
 		<div class="social-modal-actions">
-			<button onclick="closeModal('importCharModal')">关闭</button>
+			<button onclick="closeModal('importCharModal')" data-i18n="modalsTextc06808">关闭</button>
 		</div>
 	</div>
 </div>

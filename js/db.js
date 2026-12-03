@@ -16,7 +16,14 @@
       async saveChat() { return false; },
       async loadChat() { return null; },
       async loadAllChats() { return {}; },
-      async deleteChat() {}
+      async deleteChat() {},
+      // ── media（Together 音訊/影片/封面 Blob）──
+      async saveMedia() { return false; },
+      async loadMedia() { return null; },
+      async loadMediaUrl() { return ''; },
+      async deleteMedia() {},
+      async listMediaKeys() { return []; },
+      async deleteMediaByAccount() {}
     };
     return;
   }
@@ -32,6 +39,16 @@
     meta: '&key',
     chats: '&[accountId+charId], accountId, charId, updatedAt'
   });
+  // ★ v3：Together 大檔（音訊 / 影片 / 封面）改存 Blob，不進 localStorage
+  db.version(3).stores({
+    accounts: '&accountId, savedAt',
+    meta: '&key',
+    chats: '&[accountId+charId], accountId, charId, updatedAt',
+    media: '&key, accountId, kind, createdAt'
+  });
+
+  // media key → object URL（單一 session 內快取，避免重複建立）
+  var _mediaUrlCache = {};
 
   // ── 对外 API（所有方法都在这个对象里）──
   window.AI_DB = {
@@ -124,6 +141,93 @@
 
     async deleteChat(accountId, charId) {
       try { await db.chats.delete([accountId, charId]); } catch (e) {}
+    },
+
+    // ══════════════════════════════════════════
+    // media：Together 音訊 / 影片 / 封面（Blob）
+    // ══════════════════════════════════════════
+    async saveMedia(key, blob, meta) {
+      if (!key || !blob) return false;
+      var m = meta || {};
+      var ownerId = m.accountId ||
+        (typeof accountStore !== 'undefined' && accountStore && accountStore.currentAccountId) || '';
+      try {
+        await db.media.put({
+          key: key,
+          accountId: ownerId,
+          kind: m.kind || 'blob',
+          name: m.name || '',
+          mime: m.mime || blob.type || '',
+          size: blob.size || 0,
+          blob: blob,
+          createdAt: Date.now()
+        });
+        return true;
+      } catch (e) {
+        console.error('[db] saveMedia 失败:', key, e);
+        return false;
+      }
+    },
+
+    async loadMedia(key) {
+      if (!key) return null;
+      try {
+        var row = await db.media.get(key);
+        return row ? row.blob : null;
+      } catch (e) {
+        console.error('[db] loadMedia 失败:', key, e);
+        return null;
+      }
+    },
+
+    // 取得可直接餵給 <img> / <audio> / <video> 的 object URL
+    async loadMediaUrl(key) {
+      if (!key) return '';
+      if (_mediaUrlCache[key]) return _mediaUrlCache[key];
+      var blob = await window.AI_DB.loadMedia(key);
+      if (!blob) return '';
+      try {
+        var url = URL.createObjectURL(blob);
+        _mediaUrlCache[key] = url;
+        return url;
+      } catch (e) {
+        console.error('[db] loadMediaUrl 失败:', key, e);
+        return '';
+      }
+    },
+
+    async deleteMedia(key) {
+      if (!key) return;
+      try { await db.media.delete(key); } catch (e) {}
+      if (_mediaUrlCache[key]) {
+        try { URL.revokeObjectURL(_mediaUrlCache[key]); } catch (e) {}
+        delete _mediaUrlCache[key];
+      }
+    },
+
+    async listMediaKeys(accountId) {
+      if (!accountId) return [];
+      try {
+        var rows = await db.media.where('accountId').equals(accountId).toArray();
+        return rows.map(function (r) { return r.key; });
+      } catch (e) { return []; }
+    },
+
+    async deleteMediaByAccount(accountId) {
+      if (!accountId) return;
+      try {
+        var rows = await db.media.where('accountId').equals(accountId).toArray();
+        for (var i = 0; i < rows.length; i++) {
+          var k = rows[i].key;
+          try { await db.media.delete(k); } catch (e) {}
+          if (_mediaUrlCache[k]) {
+            try { URL.revokeObjectURL(_mediaUrlCache[k]); } catch (e) {}
+            delete _mediaUrlCache[k];
+          }
+        }
+      } catch (e) {
+        console.error('[db] deleteMediaByAccount 失败:', accountId, e);
+      }
     }
   };
 

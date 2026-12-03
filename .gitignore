@@ -1,1 +1,9 @@
-".vscode/" 
+.vscode/
+tmp/
+.wrangler/
+node_modules/
+*.bak
+*.bak.*
+*.log
+__pycache__/
+*.pyc
